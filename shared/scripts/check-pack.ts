@@ -81,6 +81,18 @@ function checkExports(name: string, dir: string, manifest: Manifest) {
   const entries = entriesOf(manifest);
   if (!entries["."]) fail(`${name}: \`exports\` has no "." entry`);
   for (const [subpath, target] of Object.entries(entries)) {
+    // A stylesheet or other asset has no types: it is exported as a plain path
+    // to a file copied from src/.
+    const file = typeof target === "string" ? target : target.default;
+    if (file && !file.endsWith(".js")) {
+      const built = file.replace(/^\.\/dist\//, "");
+      if (!fs.existsSync(path.join(dir, "src", built))) {
+        fail(
+          `${name}: exports["${subpath}"] points at ${file}, copied from no file in src/`
+        );
+      }
+      continue;
+    }
     if (typeof target !== "object" || !target.types || !target.default) {
       fail(`${name}: exports["${subpath}"] needs both "types" and "default"`);
       continue;
