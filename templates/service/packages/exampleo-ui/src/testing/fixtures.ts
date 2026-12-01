@@ -45,4 +45,5 @@ export const page = <T>(
   hasMore: nextCursor !== null,
   limit: 25,
   nextCursor,
+  prevCursor: null,
 });

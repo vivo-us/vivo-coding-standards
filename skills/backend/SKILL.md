@@ -87,8 +87,25 @@ packages/<service>/
   503 `query_timeout`, Postgres unreachable → 503 `temporarily_unavailable`), then a Redis command
   that got no answer (503 `temporarily_unavailable`); anything else is a 500 `server_error` that
   leaks nothing.
-- **Pagination** is by cursor: `limit` and an opaque base64url `cursor` (`utils/cursor.ts`); the
-  answer is `{ data, hasMore, limit, nextCursor }`. No offsets or page numbers.
+- **Pagination** is by cursor (standards 5.15), through `utils/cursor.ts`. Declare a list once with
+  `defineList({ sortFields, defaultSort, filters })` (sort name → Prisma field; filter name →
+  operators and value schema). Its `schema(extra)` is the endpoint's query schema (`limit` 1–200,
+  default 50; `cursor`; `sort`; `sortDir`; the `filter[…]` keys, parsed by `utils/filters.ts` into
+  `filterWhere`; and `extra`, the endpoint's own parameters such as `includeArchived`); hand its
+  `window(req, query)` to the `db` function (keyset `where`, `orderBy` with `id` ascending as the
+  tie-breaker, `take: limit + 1`), with the organization filter spread last; answer
+  `page(req, query, rows, format, total)`: `{ data, hasMore, limit, nextCursor, prevCursor }`,
+  plus `total` when asked. A `prevCursor` is read in reverse order and `page` puts the rows back.
+  A list offers `includeTotal` with `defineList({ …, total: true })`; the controller runs the `db`
+  count over the window's `countWhere` beside the page (`Promise.all`) only when
+  `query.includeTotal`. Leave `total` off for a list too big to count on request. Cursors are signed
+  with `CURSOR_KEYS` / `CURSOR_KEY_ID` and bound to the request path, the sort and the filters
+  (every other parameter but `limit` and `includeTotal`); anything else is 400 `invalid_cursor`. Filters use only the
+  standard's operators (`equals`, `in`, `contains`, `startsWith`, `endsWith`, `gt`, `gte`, `lt`,
+  `lte`); allow on each field only the operators it needs. A filter that isn't a column of the row
+  (a related row, a derived condition) gives `toWhere`, which turns the parsed condition into its
+  `where` (`changedBy` on projects). A new sort field gets an index on
+  (scope column, field, `id`). No offsets or page numbers.
 - **Request IDs**: `utils/requestId.ts` keeps a well-formed `X-Request-Id` or makes one, returns it
   on every response, puts it on every log line and in every error body.
 - **Limits**: an explicit JSON body limit on every area mount (100 KB unless a route needs more);

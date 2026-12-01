@@ -18,15 +18,41 @@ export interface Project {
 
 export interface Page<T> {
   data: T[];
+  /** Whether a page follows this one. */
   hasMore: boolean;
   limit: number;
+  /** Reads the page after this one; null on the last page. */
   nextCursor: string | null;
+  /** Reads the page before this one; null on the first page. */
+  prevCursor: string | null;
+  /** The rows the filters match across every page, on lists that give it when asked. */
+  total?: number;
 }
 
+export type SortDir = "asc" | "desc";
+
+/**
+ * List filters, sent as `filter[<key>]`: `{ name: "Ann" }`, an operator in
+ * `<field>_op` (`{ name: "an", name_op: "contains" }`), a list for `in` as
+ * comma-separated values, and a range in the key (`{ createdAt_gte: iso }`).
+ * Each list's filters and operators are in its API reference.
+ */
+export type ListFilter = Record<string, string | undefined>;
+
 export interface ListProjectsOptions {
+  /** 1 to 200; 50 by default. */
   limit?: number;
+  /** A page's `nextCursor` or `prevCursor`, read with the same sort and filters. */
   cursor?: string;
+  /** `createdAt` by default. */
+  sort?: "createdAt" | "name";
+  /** `desc` by default. */
+  sortDir?: SortDir;
+  /** On `name`, `createdBy`, `changedBy` and `createdAt`. */
+  filter?: ListFilter;
   includeArchived?: boolean;
+  /** Adds `total` to the page; ask on the first page only. */
+  includeTotal?: boolean;
 }
 
 export interface CreateProjectInput {
@@ -55,8 +81,15 @@ export interface ProjectActivity {
 }
 
 export interface ListActivityOptions {
+  /** 1 to 200; 50 by default. */
   limit?: number;
+  /** A page's `nextCursor` or `prevCursor`, read with the same sort and filters. */
   cursor?: string;
+  sort?: "createdAt";
+  /** `desc` (newest first) by default. */
+  sortDir?: SortDir;
+  /** On `action` and `userId`. */
+  filter?: ListFilter;
 }
 
 export interface WriteOptions {

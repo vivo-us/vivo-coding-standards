@@ -11,10 +11,22 @@
     security:
       - BearerAuth: [exampleo.projects.read]
     parameters:
-      - $ref: "../../components/projects/parameters.yaml#/ProjectsLimitParam"
+      - $ref: "../../components/parameters.yaml#/LimitParam"
       - $ref: "../../components/parameters.yaml#/CursorParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsSortParam"
       - $ref: "../../components/parameters.yaml#/SortDirParam"
       - $ref: "../../components/parameters.yaml#/IncludeArchivedParam"
+      - $ref: "../../components/parameters.yaml#/IncludeTotalParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsNameFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsNameFilterOpParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedByFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedByFilterOpParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsChangedByFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsChangedByFilterOpParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedAtGtFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedAtGteFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedAtLtFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedAtLteFilterParam"
     responses:
       "200":
         description: A page of projects

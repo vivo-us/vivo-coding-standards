@@ -122,6 +122,161 @@ describe("GET /v1/projects", () => {
     expect(page2.body.data[0].id).not.toBe(page1.body.data[0].id);
   });
 
+  it("pages by name, in name order, without repeating a project", async () => {
+    // Names that sort after every other test's, so they come first descending.
+    const prefix = `zzzz ${randomUUID()}`;
+    for (const suffix of ["b", "c", "a"]) {
+      await create({ name: `${prefix} ${suffix}` });
+    }
+
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const after = cursor ? `&cursor=${cursor}` : "";
+      const page: Page<Project> = (
+        await api<Page<Project>>(
+          "GET",
+          `/v1/projects?limit=2&sort=name&sortDir=desc${after}`,
+          { as: "reader" }
+        )
+      ).body;
+      seen.push(...page.data.map((p) => p.id + " " + p.name));
+      cursor = page.nextCursor;
+    } while (cursor && seen.filter((n) => n.includes(prefix)).length < 3);
+
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(
+      seen.filter((n) => n.includes(prefix)).map((n) => n.slice(-1))
+    ).toEqual(["c", "b", "a"]);
+  });
+
+  it("refuses a cursor read with another sort", async () => {
+    await create({ name: uniqueName() });
+    await create({ name: uniqueName() });
+    const page1 = await api<Page<Project>>("GET", "/v1/projects?limit=1", {
+      as: "reader",
+    });
+
+    const res = await api(
+      "GET",
+      `/v1/projects?limit=1&sortDir=asc&cursor=${page1.body.nextCursor}`,
+      { as: "reader" }
+    );
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: "invalid_cursor" });
+  });
+
+  it("filters by name, ignoring case and treating % as itself", async () => {
+    const tag = randomUUID();
+    const match = await create({ name: `Report 100% ${tag}` });
+    await create({ name: `Report 100 ${tag}` });
+
+    const res = await api<Page<Project>>(
+      "GET",
+      `/v1/projects?filter[name]=${encodeURIComponent(`100% ${tag}`.toUpperCase())}&filter[name_op]=contains`,
+      { as: "reader" }
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((p) => p.id)).toEqual([match.body.id]);
+  });
+
+  it("filters by who changed a project, through its activity", async () => {
+    const project = await create({ name: uniqueName() });
+    const ids = async (userId: string) =>
+      (
+        await api<Page<Project>>(
+          "GET",
+          `/v1/projects?limit=200&filter[changedBy]=${userId}`,
+          { as: "reader" }
+        )
+      ).body.data.map((p) => p.id);
+
+    expect(await ids(project.body.createdBy)).toContain(project.body.id);
+    expect(await ids(randomUUID())).toEqual([]);
+  });
+
+  it("pages back with prevCursor to the same pages", async () => {
+    const prefix = `Pager ${randomUUID()}`;
+    for (const n of [1, 2, 3, 4, 5]) await create({ name: `${prefix} ${n}` });
+    const read = async (cursor?: string) =>
+      (
+        await api<Page<Project>>(
+          "GET",
+          `/v1/projects?limit=2&sort=name&sortDir=asc&filter[name]=${encodeURIComponent(prefix)}&filter[name_op]=startsWith${cursor ? `&cursor=${cursor}` : ""}`,
+          { as: "reader" }
+        )
+      ).body;
+    const names = (page: Page<Project>) =>
+      page.data.map((p) => p.name.slice(-1));
+
+    const page1 = await read();
+    const page2 = await read(page1.nextCursor!);
+    const page3 = await read(page2.nextCursor!);
+    expect([page1, page2, page3].map(names)).toEqual([
+      ["1", "2"],
+      ["3", "4"],
+      ["5"],
+    ]);
+    expect(page1.prevCursor).toBeNull();
+
+    const back2 = await read(page3.prevCursor!);
+    const back1 = await read(back2.prevCursor!);
+    expect([back2, back1].map(names)).toEqual([
+      ["3", "4"],
+      ["1", "2"],
+    ]);
+    expect(back1).toMatchObject({ prevCursor: null, hasMore: true });
+  });
+
+  it("gives the total the filters match, on request", async () => {
+    const prefix = `Counted ${randomUUID()}`;
+    for (const n of [1, 2, 3]) await create({ name: `${prefix} ${n}` });
+    const query = `filter[name]=${encodeURIComponent(prefix)}&filter[name_op]=startsWith&limit=1`;
+
+    const page1 = await api<Page<Project>>(
+      "GET",
+      `/v1/projects?${query}&includeTotal=true`,
+      { as: "reader" }
+    );
+    expect(page1.body).toMatchObject({ total: 3, hasMore: true });
+
+    const page2 = await api<Page<Project>>(
+      "GET",
+      `/v1/projects?${query}&cursor=${page1.body.nextCursor}`,
+      { as: "reader" }
+    );
+    expect(page2.status).toBe(200);
+    expect(page2.body).not.toHaveProperty("total");
+  });
+
+  it("returns 400 for a filter the list doesn't allow", async () => {
+    const res = await api("GET", "/v1/projects?filter[apiToken]=x", {
+      as: "reader",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: "invalid_request" });
+  });
+
+  it.each([
+    ["a filter changed", "&filter[name_op]=startsWith&filter[name]=P"],
+    ["includeArchived changed", "&includeArchived=true"],
+  ])("refuses a cursor read with %s", async (_, change) => {
+    await create({ name: uniqueName() });
+    await create({ name: uniqueName() });
+    const page1 = await api<Page<Project>>("GET", "/v1/projects?limit=1", {
+      as: "reader",
+    });
+
+    const res = await api(
+      "GET",
+      `/v1/projects?limit=1${change}&cursor=${page1.body.nextCursor}`,
+      { as: "reader" }
+    );
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: "invalid_cursor" });
+  });
+
   it("leaves archived projects out unless includeArchived=true", async () => {
     const project = await create({ name: uniqueName() });
     await api("POST", `/v1/projects/${project.body.id}/archive`, {

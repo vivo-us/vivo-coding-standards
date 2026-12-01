@@ -18,6 +18,9 @@ tereoClientId: exampleo
 # The key id in ENCRYPTION_KEYS that seals new values (required).
 encryptionKeyId: ""
 
+# The key id in CURSOR_KEYS that signs new list cursors (required).
+cursorKeyId: ""
+
 # Browser origins allowed to call the API and open the socket; empty allows
 # none, which is right when the UI is served by the same pods.
 corsOrigins: []
@@ -42,7 +45,7 @@ otelExporterEndpoint: ""
 
 secrets:
   # A Secret you manage with DATABASE_URL, REDIS_URL, TEREO_CLIENT_SECRET,
-  # REQUEST_HANDLER_KEY and ENCRYPTION_KEYS (required). Every key becomes an
+  # REQUEST_HANDLER_KEY, ENCRYPTION_KEYS and CURSOR_KEYS (required). Every key becomes an
   # environment variable.
   existingSecret: ""
 

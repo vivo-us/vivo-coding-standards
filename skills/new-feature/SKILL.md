@@ -61,9 +61,11 @@ app, through the service's public API and provisioning documents.
 
 Follow the `routes` skill (`routes/v1/projects/`).
 
-- [ ] `schemas.ts`: `z.strictObject` bodies, `z.guid()` params, the cursor list query
+- [ ] `schemas.ts`: `z.strictObject` bodies, `z.guid()` params, the list's `defineList` and its
+      query schema with its filters (`utils/cursor.ts`), with an index for each sort field
 - [ ] `controllers.ts`: `validateBody/Params/Query`; `callerOf(req)`; `db.*`, never Prisma;
-      error classes, never `res.status(…).json(…)`; lists return `{ data, hasMore, limit, nextCursor }`
+      error classes, never `res.status(…).json(…)`; lists answer the list's `page(…)`, `{ data, hasMore, limit, nextCursor, prevCursor }`;
+      decide whether the list offers `includeTotal`
 - [ ] `ETag` on the resource's `GET` and writes; `If-Match` → 412 on updates, checked under a row
       lock (`project/controllers.ts`'s `lockForWrite`)
 - [ ] `index.ts`: `requirePermission(PERMISSIONS.…)` on every route; `idempotent` on `POST`s;
@@ -108,8 +110,9 @@ Follow the `test` skill (`tests/routes/v1/projects/`).
       `// @module-tag` lines first; 800 lines at most per file
 - [ ] Real Tereo tokens of the test clients; a client per access level the feature adds, declared in
       the test provisioning document. No test-mode auth
-- [ ] Cover: create, read, update, archive/restore, list with cursor pagination, 412 on a stale
-      `If-Match`
+- [ ] Cover: create, read, update, archive/restore, list with cursor pagination (each sort and
+      filter, a refused filter, paging back with `prevCursor`, the total or its refusal, and a
+      cursor read with another sort or filters is 400 `invalid_cursor`), 412 on a stale `If-Match`
 - [ ] Cover: 403 without the permission, 400 on bad input, 404 on unknown or unreadable ids
 - [ ] The audit and webhook outbox rows for each mutation, written in its transaction; none after
       a rollback; a socket message after a change, if the feature sends one

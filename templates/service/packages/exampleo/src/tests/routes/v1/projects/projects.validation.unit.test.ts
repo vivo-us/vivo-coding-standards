@@ -39,9 +39,11 @@ describe("CreateProjectSchema", () => {
 describe("ListProjectsQuerySchema", () => {
   it.each([
     [{}, true],
-    [{ limit: "100", sortDir: "asc", includeArchived: "true" }, true],
+    [{ limit: "200", sortDir: "asc", includeArchived: "true" }, true],
+    [{ sort: "name" }, true],
     [{ limit: "0" }, false],
-    [{ limit: "101" }, false],
+    [{ limit: "201" }, false],
+    [{ sort: "homepageUrl" }, false],
     [{ sortDir: "sideways" }, false],
     [{ includeArchived: "yes" }, false],
   ])("%j → valid: %s", (query, valid) => {

@@ -20,8 +20,8 @@ helm install exampleo oci://ghcr.io/vivo-us/charts/exampleo --version <version> 
   restart loses only those, but every pod depends on it while running.
 - **Tereo**, with this release's `tereo-provisioning.json` among its provisioning documents.
 - A Secret (`secrets.existingSecret`) with `DATABASE_URL`, `REDIS_URL`, `TEREO_CLIENT_SECRET`,
-  `REQUEST_HANDLER_KEY` and `ENCRYPTION_KEYS`; `encryptionKeyId` names the key that seals new
-  values.
+  `REQUEST_HANDLER_KEY`, `ENCRYPTION_KEYS` and `CURSOR_KEYS`; `encryptionKeyId` names the key
+  that seals new values and `cursorKeyId` the key that signs new list cursors.
 
 <!-- @ui-start -->
 

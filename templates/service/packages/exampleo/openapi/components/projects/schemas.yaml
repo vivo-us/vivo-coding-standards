@@ -111,7 +111,7 @@ UpdateProjectRequest:
 
 ListProjectsResponse:
   type: object
-  required: [data, hasMore, limit, nextCursor]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
@@ -119,10 +119,19 @@ ListProjectsResponse:
         $ref: "#/Project"
     hasMore:
       type: boolean
+      description: Whether a page follows this one
     limit:
       type: integer
     nextCursor:
       type: [string, "null"]
+      description: Reads the page after this one; null on the last page
+    prevCursor:
+      type: [string, "null"]
+      description: Reads the page before this one; null on the first page
+    total:
+      type: integer
+      description: |
+        How many projects the filters match across every page; only with `includeTotal=true`
 
 ProjectActivity:
   type: object
@@ -147,7 +156,7 @@ ProjectActivity:
 
 ListActivityResponse:
   type: object
-  required: [data, hasMore, limit, nextCursor]
+  required: [data, hasMore, limit, nextCursor, prevCursor]
   properties:
     data:
       type: array
@@ -155,7 +164,12 @@ ListActivityResponse:
         $ref: "#/ProjectActivity"
     hasMore:
       type: boolean
+      description: Whether a page follows this one
     limit:
       type: integer
     nextCursor:
       type: [string, "null"]
+      description: Reads the page after this one; null on the last page
+    prevCursor:
+      type: [string, "null"]
+      description: Reads the page before this one; null on the first page

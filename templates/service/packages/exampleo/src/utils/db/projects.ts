@@ -1,3 +1,4 @@
+import type { ListWindow } from "../cursor.js";
 import { ConflictError } from "../errors.js";
 import type { Prisma } from "./prisma.js";
 import { prisma } from "./prisma.js";
@@ -34,34 +35,36 @@ export const lockInOrganization = async (
   return tx.project.findUniqueOrThrow({ where: { id } });
 };
 
-export const list = async (options: {
+export const list = (options: {
   organizationId: string;
-  limit: number;
-  after?: string;
-  direction: "asc" | "desc";
   includeArchived: boolean;
-}) => {
-  const rows = await prisma.project.findMany({
+  /** From the list's `window` (utils/cursor.ts). */
+  window: ListWindow;
+}) =>
+  prisma.project.findMany({
     // Organization and archive filters come last so nothing overrides them.
     where: {
-      ...(options.after
-        ? {
-            id:
-              options.direction === "asc"
-                ? { gt: options.after }
-                : { lt: options.after },
-          }
-        : {}),
+      ...(options.window.where as Prisma.ProjectWhereInput),
       organizationId: options.organizationId,
       ...(options.includeArchived ? {} : { archivedAt: null }),
     },
-    orderBy: { id: options.direction },
-    // One row past the page says whether another page exists.
-    take: options.limit + 1,
+    orderBy: options.window.orderBy as Prisma.ProjectOrderByWithRelationInput[],
+    take: options.window.take,
   });
-  const hasMore = rows.length > options.limit;
-  return { rows: hasMore ? rows.slice(0, options.limit) : rows, hasMore };
-};
+
+/** How many projects the list's filters match, across every page. */
+export const count = (options: {
+  organizationId: string;
+  includeArchived: boolean;
+  window: ListWindow;
+}) =>
+  prisma.project.count({
+    where: {
+      ...(options.window.countWhere as Prisma.ProjectWhereInput),
+      organizationId: options.organizationId,
+      ...(options.includeArchived ? {} : { archivedAt: null }),
+    },
+  });
 
 export const create = (
   data: {

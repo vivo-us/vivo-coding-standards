@@ -1,17 +1,31 @@
+LimitParam:
+  name: limit
+  in: query
+  required: false
+  description: The most rows a page holds
+  schema:
+    type: integer
+    minimum: 1
+    maximum: 200
+    default: 50
+
 CursorParam:
   name: cursor
   in: query
   required: false
-  description: The `nextCursor` of the previous page
+  description: |
+    A page's `nextCursor` or `prevCursor`, sent with the same `sort`, `sortDir` and filters. A
+    cursor that was changed, came from another list, or is read with another sort or other
+    filters is `400 invalid_cursor`.
   schema:
     type: string
-    maxLength: 200
+    maxLength: 1024
 
 SortDirParam:
   name: sortDir
   in: query
   required: false
-  description: Creation order; `desc` is newest first
+  description: The direction of `sort`; rows that tie are in id order
   schema:
     type: string
     enum: [asc, desc]
@@ -22,6 +36,19 @@ IncludeArchivedParam:
   in: query
   required: false
   description: Include archived rows
+  schema:
+    type: string
+    enum: ["true", "false"]
+    default: "false"
+
+IncludeTotalParam:
+  name: includeTotal
+  in: query
+  required: false
+  description: |
+    Adds `total`, how many rows the filters match across every page. Only lists that list this
+    parameter give a total; any other answers `400 invalid_request`. Ask on the first page only:
+    the count runs on every request that asks.
   schema:
     type: string
     enum: ["true", "false"]

@@ -25,6 +25,8 @@ x-exampleo-env: &exampleo-env
   REQUEST_HANDLER_KEY: dev-request-handler-key-0123456789abcdef
   ENCRYPTION_KEYS: dev1:ZGhip8n766+1yy0pVzXrp9NDBmLG/ID+T9cLDMAa3v8=
   ENCRYPTION_KEY_ID: dev1
+  CURSOR_KEYS: dev1:UyJj62Yc3gqIX1gi5HnPg6wrcJ4ZWIIvlJl1+eeyH9Y=
+  CURSOR_KEY_ID: dev1
 
 services:
   postgres:

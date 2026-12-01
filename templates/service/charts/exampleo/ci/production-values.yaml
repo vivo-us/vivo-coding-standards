@@ -1,5 +1,6 @@
 tereoUrl: http://tereo.tereo.svc.cluster.local
 encryptionKeyId: k2
+cursorKeyId: c2
 corsOrigins: [https://app.example.com]
 ui: # @ui-ignore
   clientId: exampleo-ui # @ui-ignore

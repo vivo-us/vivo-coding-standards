@@ -7,6 +7,7 @@ import type { Redis } from "ioredis";
 import type {
   CreateProjectInput,
   ListActivityOptions,
+  ListFilter,
   ListProjectsOptions,
   Me,
   Page,
@@ -16,6 +17,17 @@ import type {
   UpdateProjectInput,
   WriteOptions,
 } from "./types.js";
+
+/** A list's options as query parameters, `filter` as `filter[<key>]`. */
+const listQuery = <T extends { filter?: ListFilter }>({
+  filter,
+  ...options
+}: T): Record<string, string | number | boolean | undefined> => ({
+  ...(options as Record<string, string | number | boolean | undefined>),
+  ...Object.fromEntries(
+    Object.entries(filter ?? {}).map(([k, v]) => [`filter[${k}]`, v])
+  ),
+});
 
 const writeHeaders = (options: WriteOptions = {}): Record<string, string> => ({
   ...(options.ifMatch ? { "If-Match": options.ifMatch } : {}),
@@ -51,7 +63,7 @@ const buildCalls = (ctx: CallContext) => ({
       send<Page<Project>>(ctx, {
         method: "GET",
         path: "/v1/projects",
-        query: { ...options },
+        query: listQuery(options),
       }),
     get: async (id: string) =>
       send<Project>(ctx, {
@@ -94,7 +106,7 @@ const buildCalls = (ctx: CallContext) => ({
       send<Page<ProjectActivity>>(ctx, {
         method: "GET",
         path: `/v1/projects/${segment(id)}/activity`,
-        query: { ...options },
+        query: listQuery(options),
       }),
   },
 });

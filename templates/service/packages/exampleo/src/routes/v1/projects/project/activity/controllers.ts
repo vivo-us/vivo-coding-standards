@@ -1,8 +1,7 @@
-import { decodeCursor, encodeCursor } from "../../../../../utils/cursor.js";
 import { formatActivity } from "../../../../../utils/transformers.js";
+import { activityList, ListActivityQuerySchema } from "./schemas.js";
 import { NotFoundError } from "../../../../../utils/errors.js";
 import { callerOf } from "../../../../../middleware/auth.js";
-import { ListActivityQuerySchema } from "./schemas.js";
 import { ProjectParamsSchema } from "../schemas.js";
 import db from "../../../../../utils/db/index.js";
 import type { Request, Response } from "express";
@@ -19,15 +18,9 @@ export const listActivity = async (req: Request, res: Response) => {
     callerOf(req).organizationId
   );
   if (!project) throw new NotFoundError("Project not found");
-  const { rows, hasMore } = await db.projectActivity.listForProject({
+  const rows = await db.projectActivity.listForProject({
     projectId,
-    limit: query.limit,
-    before: query.cursor ? decodeCursor(query.cursor) : undefined,
+    window: activityList.window(req, query),
   });
-  res.json({
-    data: rows.map(formatActivity),
-    hasMore,
-    limit: query.limit,
-    nextCursor: hasMore ? encodeCursor(rows[rows.length - 1].id) : null,
-  });
+  res.json(activityList.page(req, query, rows, formatActivity));
 };
