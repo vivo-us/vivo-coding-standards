@@ -219,7 +219,8 @@ For services that push live updates to browsers.
 - **Limits.** Per-user and per-pod connection caps are enforced during the handshake. Sockets are
   drained on shutdown (5.13).
 - **Types in the SDK.** The service's `-sdk` package exports the message names, payload types and
-  room-name helpers, and nothing else for websockets. The server and the UI both use them.
+  room-name helpers, and the error codes a client can receive (connection refusals, refused
+  subscriptions), and nothing else for websockets. The server and the UI both use them.
 - **Tests.** Integration tests connect with `socket.io-client` using real test-client tokens:
   refused without a valid token, a message after a change, nothing after a rolled-back change, a
   subscription refused without permission, and access lost when permission is removed.
