@@ -280,21 +280,30 @@ if (
 
 // Renaming and removing markers change line lengths, so imports (sorted by length) and Markdown
 // tables need sorting and formatting again, with the generated repo's own script and settings.
+// Prettier may then wrap a lengthened import onto several lines, which moves it in the sort order,
+// so imports are sorted once more after it.
 if (!values["skip-format"]) {
-  if (fs.existsSync(path.join(outDir, "scripts", "sort-imports.ts"))) {
-    execFileSync(process.execPath, ["scripts/sort-imports.ts"], {
-      cwd: outDir,
-      stdio: ["ignore", "ignore", "inherit"],
-    });
-  }
-  execFileSync(
-    "npx",
-    ["--yes", "prettier@3", "--write", ".", "--log-level", "warn"],
-    {
-      cwd: outDir,
-      stdio: "inherit",
+  const sortImports = () => {
+    if (fs.existsSync(path.join(outDir, "scripts", "sort-imports.ts"))) {
+      execFileSync(process.execPath, ["scripts/sort-imports.ts"], {
+        cwd: outDir,
+        stdio: ["ignore", "ignore", "inherit"],
+      });
     }
-  );
+  };
+  const prettier = () =>
+    execFileSync(
+      "npx",
+      ["--yes", "prettier@3", "--write", ".", "--log-level", "warn"],
+      {
+        cwd: outDir,
+        stdio: "inherit",
+      }
+    );
+  sortImports();
+  prettier();
+  sortImports();
+  prettier();
 }
 
 const leftover: string[] = [];
