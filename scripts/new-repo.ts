@@ -328,4 +328,4 @@ Next:
   cd ${path.relative(process.cwd(), outDir) || "."}
   git init -b master && git add -A && git commit -m "Initial commit from vivo-coding-standards"
   npm ci
-  Fill in README.md's opening paragraph and Current state, and NOTICE's copyright line.${isPrivate ? "\n  Make the GitHub repository private before the first push." : ""}`);
+  Fill in README.md's opening paragraph and Current state.${isPrivate ? "\n  Make the GitHub repository private before the first push." : ""}`);

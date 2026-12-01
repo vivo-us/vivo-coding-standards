@@ -17,10 +17,13 @@ Every repository has a `NOTICE` file at the root:
 
 ```text
 <Product>
-Copyright <year> <copyright holder>
+Copyright <year> VIVO
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 ```
+
+The copyright holder is always **VIVO**, never a person; `<year>` is the year the repository was
+created.
 
 Add a paragraph below that for each of these:
 
