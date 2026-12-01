@@ -6,7 +6,7 @@ polling. A message never carries the data itself: it says what to refetch.
 ## Connecting
 
 ```ts
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
 import {
   SOCKET_PATH,
   type ServerToClientEvents,

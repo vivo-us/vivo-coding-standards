@@ -11,11 +11,6 @@ const secretOf = (name: TestClientName): string => {
   return secret;
 };
 
-/**
- * A real access token from Tereo for one of the test clients the test
- * provisioning document declares (`support/pure/testClients.ts`), through
- * client_credentials. Cached for the file: Tereo's tokens last an hour.
- */
 /** A new token for the test client, never cached: for a test that revokes it. */
 export const freshClientToken = async (
   name: TestClientName
