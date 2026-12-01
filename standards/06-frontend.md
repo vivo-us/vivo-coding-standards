@@ -23,7 +23,9 @@ src/
 
 Imports flow one way, **shared → features → app**:
 
-- A feature never imports from another feature.
+- A feature never imports from another feature, not even through its barrel. Code two features
+  need moves to `components/`, `hooks/` or `lib/`; screens that combine features are composed in
+  `app/`.
 - `app/` imports a feature only through its barrel (`features/<feature>/index.ts`).
 - Features never import from `app/`.
 - Shared code (`components`, `hooks`, `lib`, `types`, `utils`) never imports from `features/` or

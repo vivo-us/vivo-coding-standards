@@ -7,8 +7,11 @@ imports and CSS is [code-style.md](code-style.md); this section lists the requir
 
 - npm workspaces with **Nx** for tasks and releases, even with a single package.
 - **TypeScript in strict mode** for every package.
-- **ESM only**: every package is `"type": "module"`. Relative imports in Node packages use `.js`
-  extensions, directory imports included (`./oauth/index.js`, not `./oauth`).
+- **ESM only**: every package is `"type": "module"`.
+- **Imports in Node packages** (servers, SDKs, libraries) use `.js` extensions on relative imports,
+  directory imports included (`./oauth/index.js`, not `./oauth`).
+- **Imports in Vite UIs** use the `@/` alias for `src/` and no extensions
+  (`@/features/projects`), since Vite resolves them.
 
 ## 4.2 Formatting and lint
 

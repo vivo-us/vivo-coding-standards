@@ -48,7 +48,8 @@ Sections in this order. Leave out a section that has nothing to say (a library h
   **Changes Made**, **Version Plan** (with the repo's own list of packages that need one),
   **Testing**, **Additional Notes**.
 - PR descriptions are written with the [`pr-description`](../skills/pr-description/SKILL.md)
-  skill and kept under 5,000 characters.
+  skill and kept under 5,000 characters. Sections the template marks **REQUIRED** are always
+  filled in; an **OPTIONAL** section with nothing to say is removed.
 - `.github/workflows/labels.yml` (copy it from this repository) labels PRs `feature`, `bugfix` or
   `hotfix` from the branch name.
 

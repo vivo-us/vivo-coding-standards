@@ -82,14 +82,27 @@ One image runs all three ways. A service with no background work yet still has `
 - They use **`@tereo-io/sdk`** (`createCoreClient`) and verify Tereo tokens.
 - Permissions, system roles, buckets, event types and clients are declared in **provisioning
   documents**, not created over HTTP.
-- Every protected route has `requireAuth` and `requirePermission(…)`.
+- **Where `requireAuth` goes.** Public routes are versioned like the rest (`/v1/status`, not
+  `/status`). When a service has no public routes, `requireAuth` is mounted once, on the `/v1`
+  router. When it has some, the public routes are mounted first and `requireAuth` goes on the
+  highest router that covers no public route. Never per route.
+- **`requirePermission(…)` goes on every protected route.**
+- **Permission levels** are `read < write < archive < delete < admin`; each includes the ones
+  before it. A service declares only the levels it uses, named `<service>.<area>.<level>`
+  (`exampleo.projects.write`).
 - MCP tools are served through **`@tereo-io/mcp`**, each tool gated by a Tereo permission.
 
 ## 5.8 Audit entries and events
 
-Audit entries and webhook events are written through **Tereo's outbox** (`core.outbox`, through
-`@tereo-io/sdk`) **in the same transaction as the change they describe**. Never send them as a
-separate HTTP call after the commit. Event types are declared in the provisioning document.
+Audit entries and webhook events are written through **Tereo's outbox** (the service's own
+`core.core_outbox` table, through `@tereo-io/sdk`) **in the same transaction as the change they
+describe**. Never send them as a separate HTTP call after the commit, and never make a network call
+inside a transaction. Event types are declared in the provisioning document.
+
+**Transactions open in controllers, through one helper**: `utils/transaction.ts` exports
+`withTransaction(async (tx) => …)`. The controller passes `tx` to the `db` functions and to
+`audit(tx, …)` / `emit(tx, …)`. Code outside `utils/` never calls Prisma's `$transaction`
+directly.
 
 ## 5.9 Outbound HTTP
 
@@ -103,6 +116,9 @@ separate HTTP call after the commit. Event types are declared in the provisionin
 - The server package has `openapi/`: the spec split by area, bundled into
   `openapi/bundled-openapi.yaml`.
 - CI lints the spec and bundles it. A route change that doesn't update the spec fails review.
+- Each operation states the permission it needs **twice**: as a security scope
+  (`security: [{ BearerAuth: [exampleo.projects.write] }]`), for tools, and in a **Required
+  permissions** block in its description, for readers. Public operations have `security: []`.
 
 ## 5.11 Tests
 
@@ -110,8 +126,12 @@ separate HTTP call after the commit. Event types are declared in the provisionin
   real Postgres and Redis).
 - `src/tests/` mirrors `src/`. Test files are named `<base>[.<aspect>][.unit].test.ts`. Rules that
   apply across the codebase live in `tests/conventions/` as unit tests.
-- **No test-mode auth shortcut.** Tests sign in as real users and use real tokens, created through
-  test helpers.
+- **No test-mode auth shortcut.** Integration tests run against the **released Tereo image**
+  (started with the test stack), never against a mocked Tereo or a test mode with fake tokens.
+- Tereo issues user tokens only through browser sign-in, so tests use **test clients**: a
+  test-only provisioning document declares one client per access level (none, read, write,
+  archive, …), each with a role, and tests get real tokens for them with the client-credentials
+  grant. Each client acts as its own service-account user.
 
 ## 5.12 Deployment
 
