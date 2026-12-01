@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "Exampleo: projects for apps built on Tereo",
   "license": "Apache-2.0",
+  "author": "VIVO",
   "private": true,
   "type": "module",
   "workspaces": [

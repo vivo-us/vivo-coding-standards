@@ -6,8 +6,8 @@ node_modules/
 *.tgz
 **/.nx/cache
 **/.nx/workspace-data
-templates/*/packages/*/LICENSE
-templates/*/packages/*/NOTICE
+templates/library/packages/*/LICENSE
+templates/library/packages/*/NOTICE
 .env*
 !.env.example
 .claude/worktrees/

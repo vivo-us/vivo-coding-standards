@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "End-to-end tests: the UI in Chromium against the real stack",
   "license": "Apache-2.0",
+  "author": "VIVO",
   "private": true,
   "type": "module",
   "engines": {

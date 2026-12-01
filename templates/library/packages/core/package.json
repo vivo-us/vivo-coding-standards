@@ -33,6 +33,7 @@
     "format"
   ],
   "license": "Apache-2.0",
+  "author": "VIVO",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vivo-us/exampleo.git",

@@ -1,8 +1,14 @@
 Exampleo
-Copyright 2026 Aaron Leman
+Copyright 2026 VIVO
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
+<!-- @ui-start -->
+The UI uses Font Awesome Free by Fonticons, Inc. (https://fontawesome.com): its icons are
+licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) and its code under the
+MIT License.
+
+<!-- @ui-end -->
 The container image also bundles third-party software under its own licenses, among them the
 Node.js runtime and Alpine Linux packages.
 

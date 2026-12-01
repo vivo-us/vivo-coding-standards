@@ -170,7 +170,8 @@ const APACHE_PHRASES: [string, string][] = [
 
 function makePrivate(file: string) {
   const relative = path.relative(outDir, file);
-  if (relative === "LICENSE") {
+  // The root LICENSE and any package's own copy.
+  if (path.basename(relative) === "LICENSE") {
     fs.copyFileSync(path.join(ROOT, "scripts", "private", "LICENSE"), file);
     return;
   }

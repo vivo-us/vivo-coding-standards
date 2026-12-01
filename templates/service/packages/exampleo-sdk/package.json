@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "Typed client for the Exampleo API",
   "license": "Apache-2.0",
+  "author": "VIVO",
   "type": "module",
   "homepage": "https://github.com/vivo-us/exampleo/tree/master/packages/exampleo-sdk#readme",
   "bugs": {

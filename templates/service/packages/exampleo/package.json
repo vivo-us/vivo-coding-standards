@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "The Exampleo server",
   "license": "Apache-2.0",
+  "author": "VIVO",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
