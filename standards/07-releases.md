@@ -18,10 +18,10 @@ Features are `minor` and fixes are `patch`.
 
 ## 7.3 Release groups
 
-| Repository kind | Groups                                                                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository kind | Groups                                                                                                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Service         | **Fixed groups**: `core` (the server and its UI, one version because they ship as one image), `sdk`, and one each for `react` and `mcp` when they exist. Every group is `fixed`, including those with one project |
-| Library         | **Independent**: each package has its own version                                                                                                       |
+| Library         | **Independent**: each package has its own version                                                                                                                                                                 |
 
 ## 7.4 Image and chart version
 
