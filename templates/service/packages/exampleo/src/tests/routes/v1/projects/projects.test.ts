@@ -196,6 +196,60 @@ describe("GET /v1/projects", () => {
     expect(await ids(randomUUID())).toEqual([]);
   });
 
+  it("pages back with prevCursor to the same pages", async () => {
+    const prefix = `Pager ${randomUUID()}`;
+    for (const n of [1, 2, 3, 4, 5]) await create({ name: `${prefix} ${n}` });
+    const read = async (cursor?: string) =>
+      (
+        await api<Page<Project>>(
+          "GET",
+          `/v1/projects?limit=2&sort=name&sortDir=asc&filter[name]=${encodeURIComponent(prefix)}&filter[name_op]=startsWith${cursor ? `&cursor=${cursor}` : ""}`,
+          { as: "reader" }
+        )
+      ).body;
+    const names = (page: Page<Project>) =>
+      page.data.map((p) => p.name.slice(-1));
+
+    const page1 = await read();
+    const page2 = await read(page1.nextCursor!);
+    const page3 = await read(page2.nextCursor!);
+    expect([page1, page2, page3].map(names)).toEqual([
+      ["1", "2"],
+      ["3", "4"],
+      ["5"],
+    ]);
+    expect(page1.prevCursor).toBeNull();
+
+    const back2 = await read(page3.prevCursor!);
+    const back1 = await read(back2.prevCursor!);
+    expect([back2, back1].map(names)).toEqual([
+      ["3", "4"],
+      ["1", "2"],
+    ]);
+    expect(back1).toMatchObject({ prevCursor: null, hasMore: true });
+  });
+
+  it("gives the total the filters match, on request", async () => {
+    const prefix = `Counted ${randomUUID()}`;
+    for (const n of [1, 2, 3]) await create({ name: `${prefix} ${n}` });
+    const query = `filter[name]=${encodeURIComponent(prefix)}&filter[name_op]=startsWith&limit=1`;
+
+    const page1 = await api<Page<Project>>(
+      "GET",
+      `/v1/projects?${query}&includeTotal=true`,
+      { as: "reader" }
+    );
+    expect(page1.body).toMatchObject({ total: 3, hasMore: true });
+
+    const page2 = await api<Page<Project>>(
+      "GET",
+      `/v1/projects?${query}&cursor=${page1.body.nextCursor}`,
+      { as: "reader" }
+    );
+    expect(page2.status).toBe(200);
+    expect(page2.body).not.toHaveProperty("total");
+  });
+
   it("returns 400 for a filter the list doesn't allow", async () => {
     const res = await api("GET", "/v1/projects?filter[apiToken]=x", {
       as: "reader",

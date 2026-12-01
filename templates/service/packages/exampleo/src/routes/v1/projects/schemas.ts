@@ -24,6 +24,8 @@ export const projectsList = defineList({
   // Ids are UUIDv7, so id order is creation order.
   sortFields: { createdAt: "id", name: "name" },
   defaultSort: "createdAt",
+  // An organization's projects are few enough to count on request.
+  total: true,
   filters: {
     name: {
       operators: ["equals", "contains", "startsWith"],

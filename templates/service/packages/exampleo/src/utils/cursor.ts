@@ -6,10 +6,11 @@ import env from "../env.js";
 import { z } from "zod";
 
 // Cursor pagination (standards 5.15). A cursor is base64url JSON naming the
-// list it came from, the sort and filters it continues, and the last row's
-// sort value and id, then an HMAC of that JSON: `<payload>.<tag>`. It names the key that
-// signed it, so after CURSOR_KEY_ID moves to a new key, cursors signed with
-// the old one keep working while that key stays in CURSOR_KEYS.
+// list it came from, the sort and filters it continues, the row it continues
+// from (its sort value and id) and which way it pages, then an HMAC of that
+// JSON: `<payload>.<tag>`. It names the key that signed it, so after
+// CURSOR_KEY_ID moves to a new key, cursors signed with the old one keep
+// working while that key stays in CURSOR_KEYS.
 
 export type SortDir = "asc" | "desc";
 type SortValue = string | number | null;
@@ -24,10 +25,12 @@ interface CursorPayload {
   f: string;
   s: string;
   d: SortDir;
-  /** The last row's sort value. */
+  /** The row's sort value: the last row of a page, or the first for `prevCursor`. */
   k: SortValue;
-  /** The last row's tie-breaker. */
+  /** The row's tie-breaker. */
   id: string | number;
+  /** True for `prevCursor`: the page before the row, not after it. */
+  b: boolean;
 }
 
 const TAG_BYTES = 16;
@@ -52,11 +55,18 @@ const canonical = (value: unknown): unknown => {
   return value;
 };
 
-const PAGING_KEYS = new Set(["limit", "cursor", "sort", "sortDir"]);
+const PAGING_KEYS = new Set([
+  "limit",
+  "cursor",
+  "sort",
+  "sortDir",
+  "includeTotal",
+]);
 
 /**
  * The filters a parsed list query applies: every parameter but the paging
- * ones (`sort` and `sortDir` are checked on their own).
+ * ones (`sort` and `sortDir` are checked on their own, and `limit` and
+ * `includeTotal` don't change which rows the list holds).
  */
 export const filtersOf = (query: object): string =>
   hash(
@@ -97,6 +107,7 @@ const PayloadSchema = z.strictObject({
   d: z.enum(["asc", "desc"]),
   k: z.union([z.string(), z.number(), z.null()]),
   id: z.union([z.string(), z.number()]),
+  b: z.boolean(),
 });
 
 /**
@@ -140,37 +151,41 @@ export const decodeCursor = (
 };
 
 /**
- * A Prisma `where` for the rows after the cursor's, in keyset order on
- * (sort field, tie-breaker). The tie-breaker is always ascending.
+ * A Prisma `where` for the rows after one, in the order
+ * `ORDER BY field dir, tiebreaker tieDir` (NULLs where Postgres puts them by
+ * default: last ascending, first descending).
  */
-export const afterCursor = (
-  cursor: Pick<CursorPayload, "d" | "k" | "id">,
-  field: string,
-  tiebreaker: string,
+export const rowsAfter = (
+  row: { k: SortValue; id: string | number },
+  order: { field: string; dir: SortDir; tiebreaker: string; tieDir: SortDir },
   nullable: boolean
 ): Record<string, unknown> => {
-  const op = cursor.d === "asc" ? "gt" : "lt";
+  const { field, dir, tiebreaker, tieDir } = order;
+  const op = dir === "asc" ? "gt" : "lt";
   // Sorting by the tie-breaker itself: its values are unique.
-  if (field === tiebreaker) return { [field]: { [op]: cursor.k } };
-  const afterTie = { [tiebreaker]: { gt: cursor.id } };
-  // Postgres puts NULLs last ascending and first descending, and no
-  // comparison matches them, so they need their own clauses.
-  if (cursor.k === null) {
+  if (field === tiebreaker) return { [field]: { [op]: row.k } };
+  const afterTie = {
+    [tiebreaker]: { [tieDir === "asc" ? "gt" : "lt"]: row.id },
+  };
+  // No comparison matches a NULL, so the NULLs need their own clauses.
+  if (row.k === null) {
     return {
       OR: [
         { [field]: null, ...afterTie },
-        ...(cursor.d === "desc" ? [{ [field]: { not: null } }] : []),
+        ...(dir === "desc" ? [{ [field]: { not: null } }] : []),
       ],
     };
   }
   return {
     OR: [
-      { [field]: { [op]: cursor.k } },
-      { [field]: cursor.k, ...afterTie },
-      ...(nullable && cursor.d === "asc" ? [{ [field]: null }] : []),
+      { [field]: { [op]: row.k } },
+      { [field]: row.k, ...afterTie },
+      ...(nullable && dir === "asc" ? [{ [field]: null }] : []),
     ],
   };
 };
+
+const flip = (dir: SortDir): SortDir => (dir === "asc" ? "desc" : "asc");
 
 const sortValueOf = (value: unknown): SortValue => {
   if (value instanceof Date) return value.toISOString();
@@ -184,6 +199,8 @@ export interface ListWindow {
   where: Record<string, unknown>;
   orderBy: Record<string, SortDir>[];
   take: number;
+  /** For the total: the filters alone, without the cursor. */
+  countWhere: Record<string, unknown>;
 }
 
 export interface ListQuery<S extends string> {
@@ -191,14 +208,15 @@ export interface ListQuery<S extends string> {
   cursor?: string;
   sort: S;
   sortDir: SortDir;
+  includeTotal?: boolean;
   /** The `where` the query's `filter[…]` keys ask for. */
   filterWhere?: Record<string, unknown>;
 }
 
 /**
  * One cursor-paginated list: its query schema (`limit`, `cursor`, `sort`,
- * `sortDir` and `filter[…]`), the Prisma window a request reads, and the page
- * it answers.
+ * `sortDir`, `filter[…]` and, where the list offers it, `includeTotal`), the
+ * Prisma window a request reads, and the page it answers.
  */
 export const defineList = <S extends string>(config: {
   /** API sort name → Prisma field. */
@@ -212,6 +230,11 @@ export const defineList = <S extends string>(config: {
   tiebreaker?: string;
   /** Filter name → the operators and values it takes. */
   filters?: Record<string, FilterField>;
+  /**
+   * Whether `includeTotal=true` may ask for a count of the matching rows.
+   * Leave it off for a list too big to count on request.
+   */
+  total?: boolean;
 }) => {
   const {
     sortFields,
@@ -222,6 +245,7 @@ export const defineList = <S extends string>(config: {
     nullable = [],
     tiebreaker = "id",
     filters = {},
+    total = false,
   } = config;
   const names = Object.keys(sortFields) as [S, ...S[]];
   const paging = {
@@ -229,7 +253,23 @@ export const defineList = <S extends string>(config: {
     cursor: z.string().min(1).max(1024).optional(),
     sort: z.enum(names).default(defaultSort),
     sortDir: z.enum(["asc", "desc"]).default(defaultDir),
+    // Not z.coerce.boolean(), which reads "false" as true.
+    includeTotal: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
   };
+
+  /** The cursor the query continues from, checked; null on a first page. */
+  const cursorOf = (req: Request, query: ListQuery<S>) =>
+    query.cursor
+      ? decodeCursor(query.cursor, {
+          list: listOf(req),
+          filters: filtersOf(query),
+          sort: query.sort,
+          sortDir: query.sortDir,
+        })
+      : null;
 
   return {
     /**
@@ -241,6 +281,13 @@ export const defineList = <S extends string>(config: {
       extra: E = {} as E
     ) =>
       z.looseObject({ ...paging, ...extra }).transform((query, ctx) => {
+        if (query.includeTotal && !total) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["includeTotal"],
+            message: "This list doesn't give a total",
+          });
+        }
         const filterWhere = parseFilters(query, filters, ctx);
         const rest = Object.fromEntries(
           Object.entries(query).filter(([k]) => !k.startsWith("filter["))
@@ -250,60 +297,77 @@ export const defineList = <S extends string>(config: {
         > & { filterWhere: Record<string, unknown> };
       }),
 
-    /** Prisma's `where` (the keyset condition, if any), `orderBy` and `take`. */
+    /**
+     * Prisma's `where`, `orderBy` and `take` for the page, and `countWhere`
+     * for the total. A `prevCursor` is read in reverse order and `page` puts
+     * the rows back.
+     */
     window: (req: Request, query: ListQuery<S>): ListWindow => {
       const field = sortFields[query.sort];
-      const keyset = query.cursor
-        ? afterCursor(
-            decodeCursor(query.cursor, {
-              list: listOf(req),
-              filters: filtersOf(query),
-              sort: query.sort,
-              sortDir: query.sortDir,
-            }),
-            field,
-            tiebreaker,
-            nullable.includes(query.sort)
-          )
-        : {};
-      const parts = [query.filterWhere ?? {}, keyset].filter(
-        (part) => Object.keys(part).length > 0
-      );
-      const where = parts.length > 0 ? { AND: parts } : {};
-      const orderBy = [
-        { [field]: query.sortDir },
-        ...(field === tiebreaker ? [] : [{ [tiebreaker]: "asc" as const }]),
-      ];
-      // One row past the page says whether another page exists.
-      return { where, orderBy, take: query.limit + 1 };
+      const cursor = cursorOf(req, query);
+      const back = cursor?.b ?? false;
+      // Reversing both keys reverses the order exactly, NULLs included.
+      const order = {
+        field,
+        dir: back ? flip(query.sortDir) : query.sortDir,
+        tiebreaker,
+        tieDir: back ? ("desc" as const) : ("asc" as const),
+      };
+      const filterWhere = query.filterWhere ?? {};
+      const parts = [
+        filterWhere,
+        cursor ? rowsAfter(cursor, order, nullable.includes(query.sort)) : {},
+      ].filter((part) => Object.keys(part).length > 0);
+      return {
+        where: parts.length > 0 ? { AND: parts } : {},
+        orderBy: [
+          { [field]: order.dir },
+          ...(field === tiebreaker ? [] : [{ [tiebreaker]: order.tieDir }]),
+        ],
+        // One row past the page says whether another page exists that way.
+        take: query.limit + 1,
+        countWhere: filterWhere,
+      };
     },
 
-    /** `{ data, hasMore, limit, nextCursor }` from the rows `window` read. */
+    /**
+     * `{ data, hasMore, limit, nextCursor, prevCursor }` from the rows
+     * `window` read, and `total` when the query asked for it.
+     */
     page: <R extends object, T>(
       req: Request,
       query: ListQuery<S>,
       rows: R[],
-      format: (row: R) => T
+      format: (row: R) => T,
+      count?: number
     ) => {
-      const hasMore = rows.length > query.limit;
-      const kept = hasMore ? rows.slice(0, query.limit) : rows;
+      const back = cursorOf(req, query)?.b ?? false;
+      const beyond = rows.length > query.limit;
+      const read = beyond ? rows.slice(0, query.limit) : rows;
+      const kept = back ? read.toReversed() : read;
+      const first = kept.at(0) as Record<string, unknown> | undefined;
       const last = kept.at(-1) as Record<string, unknown> | undefined;
-      const nextCursor =
-        hasMore && last
-          ? encodeCursor({
-              l: listOf(req),
-              f: filtersOf(query),
-              s: query.sort,
-              d: query.sortDir,
-              k: sortValueOf(last[sortFields[query.sort]]),
-              id: last[tiebreaker] as string | number,
-            })
-          : null;
+      const cursorAt = (row: Record<string, unknown>, b: boolean) =>
+        encodeCursor({
+          l: listOf(req),
+          f: filtersOf(query),
+          s: query.sort,
+          d: query.sortDir,
+          k: sortValueOf(row[sortFields[query.sort]]),
+          id: row[tiebreaker] as string | number,
+          b,
+        });
+      // Read forward, the extra row says whether a later page exists, and a
+      // cursor means an earlier one did. Read backward, the other way round.
+      const later = back ? true : beyond;
+      const earlier = back ? beyond : query.cursor !== undefined;
       return {
         data: kept.map(format),
-        hasMore,
+        hasMore: later && last !== undefined,
         limit: query.limit,
-        nextCursor,
+        nextCursor: later && last ? cursorAt(last, false) : null,
+        prevCursor: earlier && first ? cursorAt(first, true) : null,
+        ...(query.includeTotal && count !== undefined ? { total: count } : {}),
       };
     },
   };

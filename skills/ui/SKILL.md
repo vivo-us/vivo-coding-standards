@@ -112,7 +112,9 @@ Never copy library source into the app or pin a vendored copy: depend on the pub
 - Each feature's `api/` holds its request functions and react-query hooks (`useProjects`,
   `useCreateProject`). Query keys start with the feature name. Mutations invalidate the queries
   they change.
-- Lists page by cursor against `{ data, hasMore, limit, nextCursor }` endpoints. The cursor is
+- Lists page by cursor against `{ data, hasMore, limit, nextCursor, prevCursor }` endpoints. A
+  "Load more" list follows `nextCursor`; a table with Previous and Next follows `prevCursor` and
+  `nextCursor`, and asks `includeTotal=true` on its first page only, where the list offers it. The cursor is
   opaque and only valid with the `sort`, `sortDir` and filters that produced it, so a change of
   any of them starts the list again (they are part of the query key). Filters go in the params as
   `filter[<field>]` / `filter[<field>_op]`. Lists use `@kosmeo-ui/react`'s cursor hooks once those speak the API's pagination (`limit`, `cursor`,

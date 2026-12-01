@@ -78,8 +78,10 @@ no group). Tag names are unique across areas; prefix them with the area where tw
   when the list needs other limits), `CursorParam`, the area's `<Area>SortParam` (an enum of the
   sort fields, with its default), `SortDirParam`, and one parameter per filter key the list allows
   (`filter[name]`, `filter[name_op]` with its operator enum, `filter[createdAt_gte]`, …, as
-  `<Area><Field>FilterParam` / `<Area><Field>FilterOpParam`). List responses are
-  `{ data, hasMore, limit, nextCursor }`, `nextCursor` null on the last page; the 400 response
+  `<Area><Field>FilterParam` / `<Area><Field>FilterOpParam`), and `IncludeTotalParam` on a list
+  that gives a total. List responses are `{ data, hasMore, limit, nextCursor, prevCursor }`,
+  `nextCursor` null on the last page and `prevCursor` on the first, with an optional `total` on a
+  list that gives one; the 400 response
   covers `invalid_cursor`. No offset parameter.
 - **Errors** share one schema, `Error` in `components/responses.yaml`:
   `{ error, error_description, issues?, request_id }`. List each operation's statuses; name its

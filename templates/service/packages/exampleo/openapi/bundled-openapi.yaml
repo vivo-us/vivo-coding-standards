@@ -28,8 +28,9 @@ info:
     ## Pagination
 
     Lists take `limit` (default 50, at most 200), `sort` (the fields each list allows), `sortDir`
-    and an opaque `cursor`, and answer `{ data, hasMore, limit, nextCursor }`; `nextCursor` is
-    `null` on the last page. Rows that tie on `sort` are in id order. Rows added or removed between
+    and an opaque `cursor`, and answer `{ data, hasMore, limit, nextCursor, prevCursor }`;
+    `nextCursor` is `null` on the last page and `prevCursor` on the first. Lists that list
+    `includeTotal` add `total`, the rows the filters match across every page, when it is `true`. Rows that tie on `sort` are in id order. Rows added or removed between
     pages don't make a page repeat or skip another row; a row whose sort value changes between pages
     can be skipped or repeated, so drop repeats by `id`. Send `nextCursor` back with the same `sort` and `sortDir`: a cursor that was changed,
     came from another list or is read with another sort or other filters is `400 invalid_cursor`.
@@ -218,6 +219,7 @@ paths:
         - $ref: '#/components/parameters/ProjectsSortParam'
         - $ref: '#/components/parameters/SortDirParam'
         - $ref: '#/components/parameters/IncludeArchivedParam'
+        - $ref: '#/components/parameters/IncludeTotalParam'
         - $ref: '#/components/parameters/ProjectsNameFilterParam'
         - $ref: '#/components/parameters/ProjectsNameFilterOpParam'
         - $ref: '#/components/parameters/ProjectsCreatedByFilterParam'
@@ -815,6 +817,7 @@ components:
         - hasMore
         - limit
         - nextCursor
+        - prevCursor
       properties:
         data:
           type: array
@@ -822,12 +825,23 @@ components:
             $ref: '#/components/schemas/Project'
         hasMore:
           type: boolean
+          description: Whether a page follows this one
         limit:
           type: integer
         nextCursor:
           type:
             - string
             - 'null'
+          description: Reads the page after this one; null on the last page
+        prevCursor:
+          type:
+            - string
+            - 'null'
+          description: Reads the page before this one; null on the first page
+        total:
+          type: integer
+          description: |
+            How many projects the filters match across every page; only with `includeTotal=true`
     CreateProjectRequest:
       type: object
       additionalProperties: false
@@ -923,6 +937,7 @@ components:
         - hasMore
         - limit
         - nextCursor
+        - prevCursor
       properties:
         data:
           type: array
@@ -930,12 +945,19 @@ components:
             $ref: '#/components/schemas/ProjectActivity'
         hasMore:
           type: boolean
+          description: Whether a page follows this one
         limit:
           type: integer
         nextCursor:
           type:
             - string
             - 'null'
+          description: Reads the page after this one; null on the last page
+        prevCursor:
+          type:
+            - string
+            - 'null'
+          description: Reads the page before this one; null on the first page
     WebhookEvent:
       type: object
       description: |
@@ -1094,7 +1116,7 @@ components:
       in: query
       required: false
       description: |
-        The `nextCursor` of the previous page, sent with the same `sort`, `sortDir` and filters. A
+        A page's `nextCursor` or `prevCursor`, sent with the same `sort`, `sortDir` and filters. A
         cursor that was changed, came from another list, or is read with another sort or other
         filters is `400 invalid_cursor`.
       schema:
@@ -1127,6 +1149,20 @@ components:
       in: query
       required: false
       description: Include archived rows
+      schema:
+        type: string
+        enum:
+          - 'true'
+          - 'false'
+        default: 'false'
+    IncludeTotalParam:
+      name: includeTotal
+      in: query
+      required: false
+      description: |
+        Adds `total`, how many rows the filters match across every page. Only lists that list this
+        parameter give a total; any other answers `400 invalid_request`. Ask on the first page only:
+        the count runs on every request that asks.
       schema:
         type: string
         enum:

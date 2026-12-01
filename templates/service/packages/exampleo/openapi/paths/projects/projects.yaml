@@ -16,6 +16,7 @@
       - $ref: "../../components/projects/parameters.yaml#/ProjectsSortParam"
       - $ref: "../../components/parameters.yaml#/SortDirParam"
       - $ref: "../../components/parameters.yaml#/IncludeArchivedParam"
+      - $ref: "../../components/parameters.yaml#/IncludeTotalParam"
       - $ref: "../../components/projects/parameters.yaml#/ProjectsNameFilterParam"
       - $ref: "../../components/projects/parameters.yaml#/ProjectsNameFilterOpParam"
       - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedByFilterParam"

@@ -80,6 +80,7 @@ beforeAll(async () => {
           hasMore: false,
           limit: 25,
           nextCursor: null,
+          prevCursor: null,
         });
       }
       json(404, { error: "not_found", error_description: "Not found" });

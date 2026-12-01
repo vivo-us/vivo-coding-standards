@@ -237,16 +237,25 @@ For services that push live updates to browsers.
     the filters below. `sort` is one of the fields the endpoint allows. `limit` defaults to 50 and
     is at most 200; an endpoint that needs other limits states them in its OpenAPI.
   - **Order.** Rows are ordered by the sort field, then by `id` ascending as a tie-breaker, and the
-    next page is read by keyset (the rows after the last row's sort value and id). Rows added or
-    removed between pages never make the next page repeat or skip another row. A row whose sort
+    next page is read by keyset (the rows after the last row's sort value and id), the previous
+    page likewise (the rows before the first row's). Rows added or removed between pages never
+    make a page repeat or skip another row. A row whose sort
     value changes between pages can be skipped or repeated, so clients drop repeats by `id`.
-  - **Response.** `{ data, hasMore, limit, nextCursor }`, with `nextCursor` null on the last page.
-    API fields are camelCase; the error body above is the one exception.
-  - **Cursors** are opaque to clients: base64url JSON holding the sort, its direction, the last
-    row's sort value and id, the list it came from (a hash of the request path) and a hash of the
-    filters (every other query parameter except `limit`), signed with HMAC-SHA256 under a key used
-    for nothing else. A cursor names the key that signed it, and the service keeps the older keys to
-    verify with, so a key rotates without breaking cursors already handed out.
+  - **Response.** `{ data, hasMore, limit, nextCursor, prevCursor }`. `nextCursor` reads the page
+    after this one and is null on the last page; `prevCursor` reads the page before and is null on
+    the first. `hasMore` says whether a page follows. API fields are camelCase; the error body above
+    is the one exception.
+  - **Total.** A list may offer `includeTotal=true`, which adds `total`: how many rows the filters
+    match across every page, ignoring the cursor. Each list decides whether it offers it: one too
+    big to count on request doesn't, and answers `includeTotal=true` with `400 invalid_request`.
+    Lists that offer it list the parameter in their OpenAPI. Clients ask on the first page only.
+  - **Cursors** are opaque to clients: base64url JSON holding the sort and its direction, the sort
+    value and id of the row it continues from (a page's last row for `nextCursor`, its first for
+    `prevCursor`), which way it pages, the list it came from (a hash of the request path) and a
+    hash of the filters (every other query parameter except `limit` and `includeTotal`), signed
+    with HMAC-SHA256 under a key used for nothing else. A cursor names the key that signed it, and
+    the service keeps the older keys to verify with, so a key rotates without breaking cursors
+    already handed out.
   - **Refusals.** A cursor that was changed, came from another list, or is read with another
     `sort`, `sortDir` or filters is `400 invalid_cursor`. Tests cover each.
 - **Filtering** is by query parameter on list endpoints.

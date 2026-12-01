@@ -24,8 +24,10 @@ Permissions are hierarchical: `archive` includes `write`, which includes `read`.
   client acts as). There is no foreign key: users live in Tereo.
 - **Lists** are cursor-paginated: `limit` (1–200, default 50), `sort` (`createdAt` or `name` for
   projects, `createdAt` for activity), `sortDir` and an opaque, signed `cursor`. The answer is
-  `{ data, hasMore, limit, nextCursor }`. A cursor read with another `sort`, `sortDir` or filters,
-  or on another list, is `400 invalid_cursor`.
+  `{ data, hasMore, limit, nextCursor, prevCursor }`: `nextCursor` reads the page after,
+  `prevCursor` the page before. A cursor read with another `sort`, `sortDir` or filters, or on
+  another list, is `400 invalid_cursor`. Projects give `total` with `includeTotal=true` (an
+  organization's projects are few enough to count); activity doesn't, as it grows without bound.
 - **Filters** (`filter[<field>]`, operator in `filter[<field>_op]`): projects on `name` (`equals`,
   `contains`, `startsWith`), `createdBy` and `changedBy` (anyone in its activity) (`equals`,
   `in`), and `createdAt` (`_gt`, `_gte`, `_lt`, `_lte`); activity on `action` and `userId` (`equals`, `in`).

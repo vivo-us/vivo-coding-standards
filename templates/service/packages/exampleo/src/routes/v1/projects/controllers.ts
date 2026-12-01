@@ -20,12 +20,16 @@ export const apiTokenContext = (projectId: string) =>
 export const listProjects = async (req: Request, res: Response) => {
   const caller = callerOf(req);
   const query = validateQuery(ListProjectsQuerySchema, req);
-  const rows = await db.projects.list({
+  const scope = {
     organizationId: caller.organizationId,
     includeArchived: query.includeArchived,
     window: projectsList.window(req, query),
-  });
-  res.json(projectsList.page(req, query, rows, formatProject));
+  };
+  const [rows, total] = await Promise.all([
+    db.projects.list(scope),
+    query.includeTotal ? db.projects.count(scope) : undefined,
+  ]);
+  res.json(projectsList.page(req, query, rows, formatProject, total));
 };
 
 export const createProject = async (req: Request, res: Response) => {

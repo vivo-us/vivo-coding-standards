@@ -3,12 +3,13 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
-  afterCursor,
   decodeCursor,
   defineList,
   encodeCursor,
   filtersOf,
   listOf,
+  rowsAfter,
+  type ListWindow,
 } from "../../utils/cursor.js";
 
 const keys = new Map([
@@ -24,6 +25,7 @@ const payload = {
   d: "asc" as const,
   k: "Beta",
   id: "01937c5e-8f2a-7b3c-9d4e-5f6a7b8c9d0e",
+  b: false,
 };
 const expected = { list, filters, sort: "name", sortDir: "asc" as const };
 
@@ -112,23 +114,35 @@ describe("filtersOf", () => {
   });
 });
 
-describe("afterCursor", () => {
+describe("rowsAfter", () => {
+  const order = (dir: "asc" | "desc", tieDir: "asc" | "desc" = "asc") => ({
+    field: "name",
+    dir,
+    tiebreaker: "id",
+    tieDir,
+  });
+
   it("compares the tie-breaker alone when sorting by it", () => {
     expect(
-      afterCursor({ d: "desc", k: "x", id: "x" }, "id", "id", false)
+      rowsAfter(
+        { k: "x", id: "x" },
+        { field: "id", dir: "desc", tiebreaker: "id", tieDir: "asc" },
+        false
+      )
     ).toEqual({ id: { lt: "x" } });
   });
 
-  it("breaks ties on the id, ascending, whatever the direction", () => {
-    expect(
-      afterCursor({ d: "desc", k: "B", id: "i" }, "name", "id", false)
-    ).toEqual({ OR: [{ name: { lt: "B" } }, { name: "B", id: { gt: "i" } }] });
+  it("breaks ties on the id in the tie-breaker's direction", () => {
+    expect(rowsAfter({ k: "B", id: "i" }, order("desc"), false)).toEqual({
+      OR: [{ name: { lt: "B" } }, { name: "B", id: { gt: "i" } }],
+    });
+    expect(rowsAfter({ k: "B", id: "i" }, order("asc", "desc"), false)).toEqual(
+      { OR: [{ name: { gt: "B" } }, { name: "B", id: { lt: "i" } }] }
+    );
   });
 
   it("reaches the NULLs that sort last ascending", () => {
-    expect(
-      afterCursor({ d: "asc", k: "B", id: "i" }, "name", "id", true)
-    ).toEqual({
+    expect(rowsAfter({ k: "B", id: "i" }, order("asc"), true)).toEqual({
       OR: [
         { name: { gt: "B" } },
         { name: "B", id: { gt: "i" } },
@@ -138,13 +152,52 @@ describe("afterCursor", () => {
   });
 
   it("goes on past the NULLs that sort first descending", () => {
-    expect(
-      afterCursor({ d: "desc", k: null, id: "i" }, "name", "id", true)
-    ).toEqual({
+    expect(rowsAfter({ k: null, id: "i" }, order("desc"), true)).toEqual({
       OR: [{ name: null, id: { gt: "i" } }, { name: { not: null } }],
     });
   });
 });
+
+// Just enough of Prisma's `where` and Postgres's ORDER BY (NULLs last
+// ascending, first descending) to run a list's windows over rows in memory.
+type Row = { id: string; name: string | null };
+
+const holds = (row: Row, where: Record<string, unknown>): boolean =>
+  Object.entries(where).every(([key, cond]) => {
+    if (key === "AND")
+      return (cond as object[]).every((w) => holds(row, w as never));
+    if (key === "OR")
+      return (cond as object[]).some((w) => holds(row, w as never));
+    const value = row[key as keyof Row];
+    if (cond === null || typeof cond !== "object") return value === cond;
+    return Object.entries(cond).every(([op, arg]) => {
+      if (op === "not") return arg === null ? value !== null : value !== arg;
+      if (value === null) return false;
+      if (op === "equals") return value === arg;
+      if (op === "gt") return value > (arg as string);
+      if (op === "lt") return value < (arg as string);
+      throw new Error(`No ${op} in this evaluator`);
+    });
+  });
+
+const compare = (a: Row, b: Row, orderBy: ListWindow["orderBy"]) => {
+  for (const term of orderBy) {
+    const [field, dir] = Object.entries(term)[0];
+    const x = a[field as keyof Row];
+    const y = b[field as keyof Row];
+    if (x === y) continue;
+    // Postgres: NULL is larger than any value.
+    const sign = x === null ? 1 : y === null ? -1 : x < y ? -1 : 1;
+    return dir === "asc" ? sign : -sign;
+  }
+  return 0;
+};
+
+const run = (rows: Row[], window: ListWindow) =>
+  rows
+    .filter((row) => holds(row, window.where))
+    .sort((a, b) => compare(a, b, window.orderBy))
+    .slice(0, window.take);
 
 describe("defineList", () => {
   const people = defineList({
@@ -177,6 +230,7 @@ describe("defineList", () => {
       where: {},
       orderBy: [{ name: "desc" }, { id: "asc" }],
       take: 3,
+      countWhere: {},
     });
   });
 
@@ -246,6 +300,101 @@ describe("defineList", () => {
       hasMore: false,
       limit: 2,
       nextCursor: null,
+      prevCursor: null,
+    });
+  });
+
+  describe("paging both ways", () => {
+    const nullable = defineList({
+      sortFields: { createdAt: "id", name: "name" },
+      defaultSort: "createdAt",
+      nullable: ["name"],
+    });
+    // Ties and NULLs on name, so the tie-breaker and the NULL clauses matter.
+    const rows: Row[] = [
+      { id: "a", name: "Bo" },
+      { id: "b", name: null },
+      { id: "c", name: "Ann" },
+      { id: "d", name: "Bo" },
+      { id: "e", name: null },
+      { id: "f", name: "Cy" },
+      { id: "g", name: "Bo" },
+    ];
+
+    it.each([
+      ["name", "asc"],
+      ["name", "desc"],
+      ["createdAt", "asc"],
+      ["createdAt", "desc"],
+    ] as const)(
+      "reads every row once by %s %s, then the same pages back",
+      (sort, sortDir) => {
+        const base = { limit: 2, sort, sortDir };
+        const read = (cursor?: string) => {
+          const query = { ...base, ...(cursor && { cursor }) };
+          const window = nullable.window(req, query);
+          return nullable.page(req, query, run(rows, window), (r) => r.id);
+        };
+
+        const forward = [read()];
+        while (forward.at(-1)!.nextCursor) {
+          forward.push(read(forward.at(-1)!.nextCursor!));
+        }
+        const all = run(rows, { ...nullable.window(req, base), take: 99 });
+        expect(forward.flatMap((p) => p.data)).toEqual(all.map((r) => r.id));
+        expect(forward[0].prevCursor).toBeNull();
+
+        const backward = [forward.at(-1)!];
+        while (backward.at(-1)!.prevCursor) {
+          backward.push(read(backward.at(-1)!.prevCursor!));
+        }
+        expect(backward.map((p) => p.data).reverse()).toEqual(
+          forward.map((p) => p.data)
+        );
+        expect(backward.at(-1)).toMatchObject({
+          prevCursor: null,
+          hasMore: true,
+        });
+      }
+    );
+  });
+
+  describe("includeTotal", () => {
+    const counted = defineList({
+      sortFields: { createdAt: "id" },
+      defaultSort: "createdAt",
+      total: true,
+    });
+
+    it("answers the total only when asked", () => {
+      const query = counted.schema().parse({ includeTotal: "true" });
+      expect(counted.page(req, query, [], (r) => r, 7)).toMatchObject({
+        total: 7,
+      });
+      const plain = counted.schema().parse({});
+      expect(counted.page(req, plain, [], (r) => r, 7)).not.toHaveProperty(
+        "total"
+      );
+    });
+
+    it("is refused by a list that doesn't give one", () => {
+      expect(schema.safeParse({ includeTotal: "true" }).success).toBe(false);
+    });
+
+    it("leaves the cursor good whether or not it is asked for", () => {
+      const asked = counted
+        .schema()
+        .parse({ includeTotal: "true", limit: "1" });
+      const page = counted.page(
+        req,
+        asked,
+        [{ id: "a" }, { id: "b" }],
+        (r) => r
+      );
+      const plain = counted
+        .schema()
+        .parse({ limit: "1", cursor: page.nextCursor });
+      expect(() => counted.window(req, plain)).not.toThrow();
     });
   });
 });

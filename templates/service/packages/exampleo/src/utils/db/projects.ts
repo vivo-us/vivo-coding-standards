@@ -52,6 +52,20 @@ export const list = (options: {
     take: options.window.take,
   });
 
+/** How many projects the list's filters match, across every page. */
+export const count = (options: {
+  organizationId: string;
+  includeArchived: boolean;
+  window: ListWindow;
+}) =>
+  prisma.project.count({
+    where: {
+      ...(options.window.countWhere as Prisma.ProjectWhereInput),
+      organizationId: options.organizationId,
+      ...(options.includeArchived ? {} : { archivedAt: null }),
+    },
+  });
+
 export const create = (
   data: {
     organizationId: string;

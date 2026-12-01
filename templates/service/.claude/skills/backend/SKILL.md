@@ -95,9 +95,13 @@ packages/exampleo/
   `filterWhere`; and `extra`, the endpoint's own parameters such as `includeArchived`); hand its
   `window(req, query)` to the `db` function (keyset `where`, `orderBy` with `id` ascending as the
   tie-breaker, `take: limit + 1`), with the organization filter spread last; answer
-  `page(req, query, rows, format)`: `{ data, hasMore, limit, nextCursor }`. Cursors are signed
+  `page(req, query, rows, format, total)`: `{ data, hasMore, limit, nextCursor, prevCursor }`,
+  plus `total` when asked. A `prevCursor` is read in reverse order and `page` puts the rows back.
+  A list offers `includeTotal` with `defineList({ …, total: true })`; the controller runs the `db`
+  count over the window's `countWhere` beside the page (`Promise.all`) only when
+  `query.includeTotal`. Leave `total` off for a list too big to count on request. Cursors are signed
   with `CURSOR_KEYS` / `CURSOR_KEY_ID` and bound to the request path, the sort and the filters
-  (every other parameter but `limit`); anything else is 400 `invalid_cursor`. Filters use only the
+  (every other parameter but `limit` and `includeTotal`); anything else is 400 `invalid_cursor`. Filters use only the
   standard's operators (`equals`, `in`, `contains`, `startsWith`, `endsWith`, `gt`, `gte`, `lt`,
   `lte`); allow on each field only the operators it needs. A filter that isn't a column of the row
   (a related row, a derived condition) gives `toWhere`, which turns the parsed condition into its

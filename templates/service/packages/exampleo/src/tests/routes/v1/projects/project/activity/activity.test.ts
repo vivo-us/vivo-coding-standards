@@ -61,6 +61,20 @@ describe("GET /v1/projects/:projectId/activity", () => {
     expect(archived.body.data.map((a) => a.action)).toEqual(["archived"]);
   });
 
+  it("doesn't give a total", async () => {
+    const { body: project } = await api<Project>("POST", "/v1/projects", {
+      as: "archiver",
+      body: { name: `Activity ${randomUUID()}` },
+    });
+    const res = await api(
+      "GET",
+      `/v1/projects/${project.id}/activity?includeTotal=true`,
+      { as: "reader" }
+    );
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: "invalid_request" });
+  });
+
   it("returns 404 for an unknown project", async () => {
     const res = await api("GET", `/v1/projects/${randomUUID()}/activity`, {
       as: "reader",
