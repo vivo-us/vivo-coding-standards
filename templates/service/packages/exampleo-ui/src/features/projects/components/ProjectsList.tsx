@@ -1,28 +1,46 @@
 import { useLiveProjectList } from "@/features/projects/hooks/useLiveProjects";
 import { useProjects } from "@/features/projects/api/useProjects";
-import { LoadMoreButton } from "@/components/LoadMoreButton";
 import { HomepageStatusBadge } from "./HomepageStatusBadge";
 import { CreateProjectModal } from "./CreateProjectModal";
 import { ErrorNotice } from "@/components/ErrorNotice";
-import { PageSpinner } from "@/components/PageSpinner";
 import { PERMISSIONS } from "@/lib/permissions";
 import { formatDate } from "@/utils/formatDate";
 import type { Project } from "@exampleo-io/sdk";
 import { useAuth } from "@tereo-io/react";
+import { toApiError } from "@/lib/api";
 import { Link } from "react-router";
 import { useState } from "react";
 import "./styles.css";
 import {
   Badge,
-  Button,
-  Checkbox,
-  EmptyState,
-  Row,
-  SectionHeader,
-  Table,
+  InfiniteScroll,
   TableCellLink,
+  type InfiniteScrollMenu,
   type TableColumn,
 } from "@kosmeo-ui/react";
+
+// The sorts and filters GET /v1/projects allows (standards 5.15). The
+// "Archived" option is sent as `includeArchived`, a parameter of its own.
+const MENU: InfiniteScrollMenu = {
+  title: "Projects",
+  titleAs: "h1",
+  filters: [
+    { type: "SEARCH", title: "Name", dataKey: "name" },
+    {
+      type: "SELECT",
+      title: "Archived",
+      dataKey: "includeArchived",
+      options: [{ id: "true", name: "Show archived", selected: false }],
+    },
+  ],
+  sort: {
+    sortDataKeys: [
+      { dataKey: "createdAt", displayName: "Created", selected: true },
+      { dataKey: "name", displayName: "Name", selected: false },
+    ],
+    sortDirection: "desc",
+  },
+};
 
 const COLUMNS: TableColumn<Project>[] = [
   {
@@ -53,47 +71,30 @@ const COLUMNS: TableColumn<Project>[] = [
 
 export const ProjectsList = () => {
   const { hasPermission } = useAuth();
-  const [includeArchived, setIncludeArchived] = useState(false);
   const [creating, setCreating] = useState(false);
-  const list = useProjects({ includeArchived });
+  const list = useProjects();
   useLiveProjectList();
 
   return (
     <>
-      <SectionHeader
-        as="h1"
-        title="Projects"
-        actions={
-          <Row size="md" align="center">
-            <Checkbox
-              label="Show archived"
-              labelLocation="right"
-              checked={includeArchived}
-              onChange={(e) => setIncludeArchived(e.target.checked)}
-            />
-            {hasPermission(PERMISSIONS.projectsWrite) && (
-              <Button onClick={() => setCreating(true)}>New project</Button>
-            )}
-          </Row>
-        }
-      />
-      <ErrorNotice error={list.error} />
-      {list.isLoading ? (
-        <PageSpinner />
-      ) : list.items.length === 0 && !list.error ? (
-        <EmptyState layout="block">No projects yet.</EmptyState>
-      ) : (
-        <Table
-          columns={COLUMNS}
-          rows={list.items}
-          rowKey={(project) => project.id}
-          hover
-        />
-      )}
-      <LoadMoreButton
+      <ErrorNotice error={list.error && toApiError(list.error)} />
+      <InfiniteScroll<Project>
+        menu={MENU}
+        columns={COLUMNS}
+        data={list.data}
         hasMore={list.hasMore}
-        isLoading={list.isLoadingMore}
-        onClick={list.loadMore}
+        isLoading={list.isLoading}
+        isLoadingMore={list.isLoadingMore}
+        onQueryChange={list.onQueryChange}
+        onLoadMore={list.loadMore}
+        onReload={list.reload}
+        onAddNew={
+          hasPermission(PERMISSIONS.projectsWrite)
+            ? () => setCreating(true)
+            : undefined
+        }
+        emptyMessage="No projects yet."
+        hideSelectColumn
       />
       {creating && <CreateProjectModal onClose={() => setCreating(false)} />}
     </>

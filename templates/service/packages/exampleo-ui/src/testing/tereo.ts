@@ -42,6 +42,17 @@ const state = {
 /** The requests the UI sent, oldest first. */
 export const requests = state.requests;
 
+/**
+ * A request's query parameters, wherever they were set: the kosmeo list hooks
+ * put them in the URL, other calls in axios's `params`.
+ */
+export const queryOf = (request: InternalAxiosRequestConfig) => {
+  const query = new URL(request.url ?? "", "http://localhost").searchParams;
+  for (const [key, value] of Object.entries(request.params ?? {}))
+    if (value !== undefined) query.set(key, String(value));
+  return query;
+};
+
 /** Signs the test's user in with these permissions. */
 export const signInAs = (permissions: string[]) => {
   state.user = { ...USER, permissions };

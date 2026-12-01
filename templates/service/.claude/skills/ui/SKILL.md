@@ -46,8 +46,7 @@ testing/                    # Test setup, render helpers, mocks; never imported 
 ```
 
 The template's `src/` is laid out this way: `features/projects/` and `features/activity/` are
-features, `app/routes/ProjectsRoute.tsx` composes them, and `hooks/useCursorList.ts` is a shared
-hook.
+features, and `app/routes/ProjectsRoute.tsx` composes them.
 
 Feature folders are named for what the user does (`projects`, `audit-log`, `file-storage`),
 kebab-case. Not every feature needs every subfolder.
@@ -117,9 +116,16 @@ Never copy library source into the app or pin a vendored copy: depend on the pub
   `nextCursor`, and asks `includeTotal=true` on its first page only, where the list offers it. The cursor is
   opaque and only valid with the `sort`, `sortDir` and filters that produced it, so a change of
   any of them starts the list again (they are part of the query key). Filters go in the params as
-  `filter[<field>]` / `filter[<field>_op]`. Lists use `@kosmeo-ui/react`'s cursor hooks once those speak the API's pagination (`limit`, `cursor`,
-  `sort`, `sortDir`, `includeArchived`); until then, use a shared `hooks/useCursorList.ts` with a "Load
-  more" button, like the template's (`hooks/useCursorList.ts`, `components/LoadMoreButton.tsx`).
+  `filter[<field>]` / `filter[<field>_op]`. `@kosmeo-ui/react`'s list hooks (2.0 and later) do
+  all of this; use them rather than paging by hand:
+  - a list page: `InfiniteScroll` with `useInfiniteCursor`. The menu's sort and filters become the
+    query, and an "Archived" filter is sent as `includeArchived`.
+  - a short list inside a page: `useInfiniteCursor` with a "Load more" button.
+  - a table with Previous and Next: `Pagination` with `usePaginated`.
+
+  The template's `features/projects/components/ProjectsList.tsx` is a list page and
+  `features/activity/components/ActivityList.tsx` a short list.
+
 - Errors come back as `{ error, error_description, issues?, request_id }`: show
   `error_description` (with a fallback) in a toast for an action, or on the form for a submitted
   form, using `issues` for field errors.
