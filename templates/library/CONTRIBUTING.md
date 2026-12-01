@@ -17,7 +17,8 @@ npm ci
 
    ```sh
    npm run format && npm run sort-imports && npm run lint && npm run check \
-     && npm run license:check && npm run build && npm run test:unit && npm run pack:check
+     && npm run license:check && npm run build && npm run test:unit && npm run test:types \
+     && npm run pack:check && npm run readme:check
    ```
 
 5. Open a pull request using the template. It is squash-merged once CI passes and a code owner

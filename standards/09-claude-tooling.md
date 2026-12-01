@@ -24,12 +24,12 @@ under [`skills/`](../skills/) (see the [README's Skills section](../README.md#sk
 the marked project-specific parts, and keeps the rest identical, so a diff against this repository
 shows any drift.
 
-| Skill                                                   | Required in                                                       |
-| ------------------------------------------------------- | ----------------------------------------------------------------- |
-| `comments`, `pr-description`                            | Every repository                                                  |
-| `dev`, `test`                                           | Every repository (templates; each repo fills in its own commands) |
-| `routes`, `backend`, `openapi`, `outbox`, `new-feature` | Services                                                          |
-| `ui`                                                    | Repositories with a UI                                            |
+| Skill                                                           | Required in                                                       |
+| --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `comments`, `pr-description`                                    | Every repository                                                  |
+| `dev`, `test`                                                   | Every repository (templates; each repo fills in its own commands) |
+| `routes`, `backend`, `openapi`, `outbox`, `new-feature`, `docs` | Services                                                          |
+| `ui`                                                            | Repositories with a UI                                            |
 
 A repository may add skills of its own. If a repo's change to a shared skill would help everyone,
 change it here first, then copy it back.

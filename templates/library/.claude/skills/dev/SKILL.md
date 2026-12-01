@@ -35,7 +35,8 @@ CI runs these in order and fails on any of them:
 
 ```sh
 npm run format:check && npm run sort-imports:check && npm run lint && npm run check \
-  && npm run license:check && npm run build && npm run test:unit && npm run pack:check
+  && npm run license:check && npm run build && npm run test:unit && npm run test:types \
+  && npm run pack:check && npm run readme:check
 ```
 
 A change to `packages/core/src` (outside `src/tests/`) needs a version plan: `npm run version-plan`,

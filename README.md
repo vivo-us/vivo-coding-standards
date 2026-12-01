@@ -57,24 +57,25 @@ carries the skills that apply to it under `.claude/skills/<name>/`, copied from 
 only where the copy marks a project-specific part. Keeping the rest identical means a diff between
 a repo's copy and this folder shows real drift, not rewording.
 
-| Skill                                              | What it covers                                                                                 | Applies to |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------- |
-| [`comments`](skills/comments/SKILL.md)             | How to write (and clean up) code comments                                                      | All        |
-| [`pr-description`](skills/pr-description/SKILL.md) | Fills the repo's PR template from the branch and applies it to the PR                          | All        |
-| [`dev`](skills/dev/SKILL.md)                       | Command reference: local stack, tests, Prisma, pre-PR checks (**template**)                    | All        |
-| [`test`](skills/test/SKILL.md)                     | Where tests go, how they run, real users and tokens (**template**)                             | All        |
-| [`routes`](skills/routes/SKILL.md)                 | Express route layout: folders mirror the URL, file roles, `:param` folders, registration order | Services   |
-| [`backend`](skills/backend/SKILL.md)               | Service patterns: validation, errors, auth, db layer, Prisma, migrations, env, logging         | Services   |
-| [`openapi`](skills/openapi/SKILL.md)               | The multi-file OpenAPI 3.1 spec, linted and bundled                                            | Services   |
-| [`outbox`](skills/outbox/SKILL.md)                 | Audit entries and webhook events through Tereo's outbox, in the mutation's transaction         | Services   |
-| [`new-feature`](skills/new-feature/SKILL.md)       | End-to-end checklist for a feature, declaration to version plan                                | Services   |
-| [`ui`](skills/ui/SKILL.md)                         | Bulletproof React layout, feature boundaries, `@kosmeo-ui/react`, `@tereo-io/react` sign-in    | UIs        |
+| Skill                                              | What it covers                                                                                     | Applies to |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------- |
+| [`comments`](skills/comments/SKILL.md)             | How to write (and clean up) code comments                                                          | All        |
+| [`pr-description`](skills/pr-description/SKILL.md) | Fills the repo's PR template from the branch and applies it to the PR                              | All        |
+| [`dev`](skills/dev/SKILL.md)                       | Command reference: local stack, tests, Prisma, pre-PR checks (**template**)                        | All        |
+| [`test`](skills/test/SKILL.md)                     | Where tests go, how they run, real users and tokens (**template**)                                 | All        |
+| [`routes`](skills/routes/SKILL.md)                 | Express route layout: folders mirror the URL, file roles, `:param` folders, registration order     | Services   |
+| [`backend`](skills/backend/SKILL.md)               | Service patterns: validation, errors, auth, db layer, Prisma, migrations, env, logging             | Services   |
+| [`openapi`](skills/openapi/SKILL.md)               | The multi-file OpenAPI 3.1 spec, linted and bundled                                                | Services   |
+| [`outbox`](skills/outbox/SKILL.md)                 | Audit entries and webhook events through Tereo's outbox, in the mutation's transaction             | Services   |
+| [`new-feature`](skills/new-feature/SKILL.md)       | End-to-end checklist for a feature, declaration to version plan                                    | Services   |
+| [`docs`](skills/docs/SKILL.md)                     | How a service's docs are written and kept current: per-area pages, `configuration.md`, `errors.md` | Services   |
+| [`ui`](skills/ui/SKILL.md)                         | Bulletproof React layout, feature boundaries, `@kosmeo-ui/react`, `@tereo-io/react` sign-in        | UIs        |
 
 A repo may add skills of its own; give them names that don't collide with the ones above.
 
 ### Adopting a skill
 
-1. Copy the folder into the repo: `skills/<name>/` → `.claude/skills/<name>/`, `examples.md` included.
+1. Copy the folder into the repo: `skills/<name>/` → `.claude/skills/<name>/`.
 2. Fill in the placeholders:
    - `<service>`, `<schema>`, `<ui>`, `<package>`, `<project>`, `<port>` and the like — in the
      frontmatter (`description`, `paths`) as well as the body. `paths` globs with a placeholder match
@@ -116,8 +117,8 @@ Everything the diff shows should be inside a project block or a filled placehold
 - Templates: `library` complete (open and closed source); `service` server, SDK, chart and CI
   complete, UI and end-to-end tests in progress.
 - Shared skills: `comments`, `pr-description`, `dev` and `test` (templates), `routes`, `backend`,
-  `openapi`, `outbox`, `new-feature`, `ui`; they don't yet point at the templates, and a `docs`
-  skill is still to be written.
+  `openapi`, `outbox`, `new-feature`, `docs`, `ui`, each pointing at the templates as its worked
+  example. The `ui` skill's links to the template's UI files are still to come.
 - Not yet: a check that compares a repository's skills with the copies here.
 - Every existing repository has open gaps, tracked in an issue in that repository.
 
