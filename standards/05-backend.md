@@ -237,6 +237,14 @@ For services that push live updates to browsers.
 - **Secrets stored in the database** (API tokens, credentials) are encrypted with AES-256-GCM
   under a key from the environment, tagged with the key's ID so keys can be rotated. They are
   write-only through the API.
+- **In-memory caches** are bounded: each has a maximum size and an expiry. When serving a stale
+  value would be wrong, not just slightly old (permissions, signing keys, settings that decide
+  access), the change is announced on a Redis pub/sub channel and every pod drops its copy at
+  once.
+- **Database statement timeouts.** Every database connection has a default `statement_timeout`
+  (30 seconds unless the service needs less). Known-long work (a migration, a retention job, a
+  report) raises it for its own transaction with `SET LOCAL statement_timeout`; nothing turns it
+  off.
 - **SSRF protection.** Any request to a URL a user supplied goes through a guard that refuses
   private, loopback, link-local and cloud-metadata addresses, checked after DNS resolution and on
   every redirect.
