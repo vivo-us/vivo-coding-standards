@@ -60,7 +60,9 @@ that just restate the code, no change history.
 Applies to every package published to npm.
 
 - **Exports.** `package.json` `exports` lists each public entry point with `types` and `default`,
-  each built from a file in `src/`; `main` and `types` match the `"."` entry. CI checks this.
+  each built from a file in `src/`; `main` and `types` match the `"."` entry. A stylesheet or other
+  asset (`"./styles.css": "./dist/styles.css"`) is a plain path to a file copied from `src/`, with
+  no `types`. CI checks this.
 - **Dependencies.**
   - `dependencies`: what the built code imports at runtime.
   - `peerDependencies`: what the consumer must provide a single copy of (a framework, a client
