@@ -34,6 +34,10 @@ app.kubernetes.io/component: {{ .component }}
 {{- printf "%s:%s" .Values.image.repository (default .Chart.AppVersion .Values.image.tag) }}
 {{- end }}
 
+{{- define "exampleo.migrateImage" -}}
+{{- printf "%s:%s" .Values.migrations.image.repository (default .Chart.AppVersion .Values.migrations.image.tag) }}
+{{- end }}
+
 {{- define "exampleo.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
 {{- default (include "exampleo.fullname" .) .Values.serviceAccount.name }}
@@ -76,6 +80,16 @@ app.kubernetes.io/component: {{ .component }}
   value: {{ .Values.logLevel | quote }}
 - name: SHUTDOWN_TIMEOUT_MS
   value: {{ mul (sub (int .Values.terminationGracePeriodSeconds) (add (int .Values.api.preStopSleepSeconds) 5)) 1000 | quote }}
+# @ui-start
+{{- with .Values.ui.clientId }}
+- name: UI_CLIENT_ID
+  value: {{ . | quote }}
+{{- end }}
+{{- with .Values.ui.tereoUrl }}
+- name: UI_TEREO_URL
+  value: {{ . | quote }}
+{{- end }}
+# @ui-end
 {{- with .Values.otelExporterEndpoint }}
 - name: OTEL_EXPORTER_OTLP_ENDPOINT
   value: {{ . | quote }}

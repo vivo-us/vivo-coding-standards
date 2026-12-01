@@ -58,6 +58,13 @@ Run with `npx nx run Exampleo:<target>`, or across projects with `npx nx run-man
 | `exampleo`         | `generate`, `build`, `check`, `dev`, `test:unit`, `test:int` |
 | `@exampleo-io/sdk` | `build`, `check`, `test:unit`, `test:types`                  |
 
+<!-- @ui-start -->
+
+`exampleo-ui` has `dev`, `build`, `check` (types and the reserved-route test), `lint` and
+`test:unit`; `exampleo-e2e` has `e2e`, `e2e:browsers` and `check`.
+
+<!-- @ui-end -->
+
 ## When to Use What
 
 ### Starting development
@@ -72,8 +79,33 @@ npm run db:migrate:deploy
 npm run dev                                              # http://localhost:4041
 ```
 
-`docker compose up --build` runs the whole stack from source: migrations, then the API on 4041 and
-a worker. Host ports move with `EXAMPLEO_POSTGRES_PORT`, `EXAMPLEO_REDIS_PORT`, `TEREO_PORT` and
+<!-- @ui-start -->
+
+The UI, with the server above running:
+
+```sh
+npm run dev -w exampleo-ui                               # http://localhost:4040
+```
+
+Its dev server forwards `/v1`, `/ws` and `/ui-config.json` to the server (`VITE_EXAMPLEO_URL`,
+default `http://localhost:4041`). Sign in with a Tereo user holding `exampleo.projects.*`: Tereo's
+first admin comes from its setup screen on :4031; the login client `exampleo-ui` comes from
+`packages/exampleo-ui/tereo-dev-client.json`, which `docker-compose.yml` provisions.
+
+End-to-end tests (Chromium, the whole stack built from source on :4043 and Tereo on :4044):
+
+```sh
+npm run e2e:browsers                                     # once
+npm run test:e2e                                         # up, specs, down
+KEEP_E2E_STACK=1 npm run test:e2e                        # keep the stack, then:
+npm run e2e -w exampleo-e2e -- --grep "API token"        # one spec against it
+```
+
+<!-- @ui-end -->
+
+`docker compose up --build` runs the whole stack from source: the migrate image
+(`docker/Dockerfile`'s `migrate` target, which carries the Prisma CLI the app image leaves out)
+applies the migrations, then the app image (`runtime`) runs the API on 4041 and a worker. Host ports move with `EXAMPLEO_POSTGRES_PORT`, `EXAMPLEO_REDIS_PORT`, `TEREO_PORT` and
 `EXAMPLEO_PORT`. Tereo applies `packages/exampleo/tereo-provisioning.json` at start; its admin UI
 on :4031 logs a setup token on first start (`docker compose logs tereo | grep "not set up"`).
 

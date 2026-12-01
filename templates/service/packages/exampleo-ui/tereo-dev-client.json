@@ -1,0 +1,23 @@
+{
+  "version": "0.0.0",
+  "clients": [
+    {
+      "clientId": "exampleo-ui",
+      "name": "Exampleo UI (development)",
+      "clientType": "public",
+      "grantTypes": ["authorization_code", "refresh_token"],
+      "redirectUris": [
+        "http://localhost:4041/callback",
+        "http://localhost:4040/callback"
+      ],
+      "postLogoutRedirectUris": [
+        "http://localhost:4041/signed-out",
+        "http://localhost:4040/signed-out"
+      ],
+      "scopes": ["openid", "profile", "email", "offline_access"],
+      "audience": ["exampleo"],
+      "consentRequired": false,
+      "liveEvents": true
+    }
+  ]
+}

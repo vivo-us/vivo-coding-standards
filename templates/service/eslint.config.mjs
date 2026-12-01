@@ -17,8 +17,11 @@ export default tseslint.config(
       ".readme-examples/",
       // A stand-in UI build the tests serve.
       "**/tests/fixtures/ui-dist/",
-      // Linted from its own directory, with its own config (npm run lint).
-      "packages/exampleo-ui/",
+      // Linted from its own directory, with its own config (npm run lint). // @ui-ignore
+      "packages/exampleo-ui/", // @ui-ignore
+      // Playwright's output. // @ui-ignore
+      "packages/exampleo-e2e/test-results/", // @ui-ignore
+      "packages/exampleo-e2e/playwright-report/", // @ui-ignore
     ],
   },
   eslint.configs.recommended,

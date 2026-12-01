@@ -66,6 +66,17 @@ export interface WriteOptions {
   idempotencyKey?: string;
 }
 
+/** The caller, as `GET /v1/me` answers. */
+export interface Me {
+  /** The Tereo user: a person, or the service account a client acts as. */
+  id: string;
+  name: string | null;
+  email: string | null;
+  organizationId: string;
+  /** Exampleo's permissions the caller holds, each one the hierarchy implies included. */
+  permissions: string[];
+}
+
 export interface Status {
   service: string;
   version: string;

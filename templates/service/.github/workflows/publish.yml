@@ -122,7 +122,7 @@ jobs:
           done
 
   image:
-    name: Publish the image and chart
+    name: Publish the images and chart
     needs: release
     if: needs.release.outputs.merged == 'true'
     runs-on: ubuntu-latest
@@ -189,12 +189,41 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max,ignore-error=true
 
+      # The Prisma CLI and the migrations, kept out of the app image; the chart's
+      # migration hook runs it.
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        if: steps.version.outputs.release == 'true'
+        id: meta-migrate
+        with:
+          images: ghcr.io/vivo-us/exampleo-migrate
+          tags: |
+            type=semver,pattern={{version}},value=${{ steps.version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.version }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=exampleo-migrate
+            org.opencontainers.image.licenses=Apache-2.0
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.version.outputs.release == 'true'
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: migrate
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-migrate.outputs.tags }}
+          labels: ${{ steps.meta-migrate.outputs.labels }}
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,ignore-error=true
+
       - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
         if: steps.version.outputs.release == 'true'
         with:
           version: v4.2.0
 
-      # The chart is released with the image it runs: same version.
+      # The chart is released with the images it runs: same version.
       - name: Push the Helm chart
         if: steps.version.outputs.release == 'true'
         env:

@@ -1,5 +1,5 @@
 {
-  "$comment": "Read by scripts/new-repo.ts and this repository's CI. Not copied into generated repos. ciSteps are the npm scripts .github/workflows/ci.yml runs, in order, after npm ci.",
+  "$comment": "Read by scripts/new-repo.ts and this repository's CI. Not copied into generated repos. ciSteps are the npm scripts .github/workflows/ci.yml runs, in order, after npm ci. noUiSkipSteps are left out for a repository generated with --no-ui.",
   "ciSteps": [
     "prisma:generate",
     "format:check",
@@ -15,7 +15,9 @@
     "readme:check",
     "openapi:check",
     "helm:lint",
-    "docker:smoke"
+    "docker:smoke",
+    "e2e:browsers",
+    "test:e2e"
   ],
   "noUi": {
     "deleteFiles": [
@@ -24,11 +26,21 @@
       "packages/exampleo/src/tests/routes/ui",
       "packages/exampleo/src/tests/utils/ui.unit.test.ts",
       "packages/exampleo/src/tests/fixtures/ui-dist",
-      ".claude/skills/ui"
+      "packages/exampleo/docs/ui.md",
+      ".claude/skills/ui",
+      "packages/exampleo-ui",
+      "packages/exampleo-e2e",
+      "scripts/ci/test-e2e.ts"
     ],
     "jsonDelete": {
-      "package.json": ["workspaces.2"],
+      "package.json": [
+        "workspaces.2",
+        "workspaces.3",
+        "scripts.e2e:browsers",
+        "scripts.test:e2e"
+      ],
       "nx.json": ["release.groups.core.projects.1"]
     }
-  }
+  },
+  "noUiSkipSteps": ["e2e:browsers", "test:e2e"]
 }

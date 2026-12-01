@@ -63,7 +63,7 @@ tags:
   - name: Projects
     description: Projects, archived rather than deleted
   - name: Platform
-    description: Health and service status
+    description: Health, service status and the caller
 
 x-tagGroups:
   - name: Projects
@@ -80,6 +80,8 @@ paths:
     $ref: "./paths/platform/health.yaml#/~1health~1ready"
   /v1/status:
     $ref: "./paths/platform/status.yaml#/~1v1~1status"
+  /v1/me:
+    $ref: "./paths/platform/me.yaml#/~1v1~1me"
   /v1/projects:
     $ref: "./paths/projects/projects.yaml#/~1v1~1projects"
   /v1/projects/{projectId}:

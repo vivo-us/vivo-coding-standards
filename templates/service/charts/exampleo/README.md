@@ -1,7 +1,9 @@
 # exampleo chart
 
-Runs Exampleo's API and worker as two Deployments from one image, with migrations as a
-`pre-install,pre-upgrade` hook. Released with the image, at the same version:
+Runs Exampleo's API and worker as two Deployments from one image (`ghcr.io/vivo-us/exampleo`),
+with migrations as a `pre-install,pre-upgrade` hook Job from the migrate image
+(`ghcr.io/vivo-us/exampleo-migrate`, which carries the Prisma CLI the app image leaves out).
+Released with both images, at the same version:
 
 ```sh
 helm install exampleo oci://ghcr.io/vivo-us/charts/exampleo --version <version> -f values.yaml
@@ -20,6 +22,17 @@ helm install exampleo oci://ghcr.io/vivo-us/charts/exampleo --version <version> 
 - A Secret (`secrets.existingSecret`) with `DATABASE_URL`, `REDIS_URL`, `TEREO_CLIENT_SECRET`,
   `REQUEST_HANDLER_KEY` and `ENCRYPTION_KEYS`; `encryptionKeyId` names the key that seals new
   values.
+
+<!-- @ui-start -->
+
+- **For the UI** at `/`: a login client in a provisioning document of Tereo (public, redirect URI
+  `<Exampleo's origin>/callback`, post-logout `<origin>/signed-out`, audience `exampleo`,
+  `liveEvents: true`, `consentRequired: false`; see `packages/exampleo-ui/tereo-dev-client.json`),
+  its id as `ui.clientId`, Exampleo's origin in Tereo's `CORS_ALLOWED_ORIGINS`, and `ui.tereoUrl`
+  when `tereoUrl` is an address browsers can't reach. Exampleo and Tereo must be on the same site
+  (`exampleo.example.com` and `tereo.example.com`): Tereo's refresh cookie is `SameSite`.
+
+<!-- @ui-end -->
 
 ## Production defaults
 

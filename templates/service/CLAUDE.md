@@ -12,7 +12,8 @@ own Exampleo beside its own Tereo.
 - `packages/exampleo`: the server, port 4041 (`ROLE=all|api|worker`; a worker's probes on 4042),
   one Postgres database with the schemas `exampleo` and `core` (the Tereo outbox), and Redis.
 - `packages/exampleo-sdk`: `@exampleo-io/sdk`, the typed client, event and socket types.
-- `packages/exampleo-ui`: the UI, built into the image and served at `/`. <!-- @ui-ignore -->
+- `packages/exampleo-ui`: the UI, built into the image and served at `/`; dev server on 4040. <!-- @ui-ignore -->
+- `packages/exampleo-e2e`: Playwright end-to-end tests of the UI against the whole stack. <!-- @ui-ignore -->
 
 Read [README.md](README.md) first; its _Current state_ section lists what is done and what is not.
 
@@ -32,13 +33,15 @@ Read [README.md](README.md) first; its _Current state_ section lists what is don
 | `src/tests/`                                                  | Mirrors `src/`; `unit` and `int` projects ([src/tests/README.md](packages/exampleo/src/tests/README.md)) |
 | `prisma/`, `openapi/`, `docs/`                                | Schema and migrations, the OpenAPI spec, per-area notes                                                  |
 
-At the root: `docker/`, `docker-compose.yml` (the whole stack), `docker-compose.test.yml` (the int
+At the root: `docker/` (one Dockerfile, two images: `runtime`, the app, and `migrate`, the Prisma
+CLI and migrations), `docker-compose.yml` (the whole stack), `docker-compose.test.yml` (the int
 tests' Postgres, Redis and Tereo), `charts/exampleo`, `scripts/`.
 
 ## Key conventions
 
 - The Vivo open-source standards apply in full; the skills in `.claude/skills/` carry them
   (`routes`, `backend`, `openapi`, `outbox`, `test`, `dev`, `new-feature`, `comments`).
+- The UI follows the `ui` skill: Bulletproof React, strict feature boundaries, `@kosmeo-ui/react`. <!-- @ui-ignore -->
 - Every protected route: `requireAuth` once on the router above it (after the public routes),
   `requirePermission(PERMISSIONS.…)` on the route. Permissions are `exampleo.<resource>.<level>`,
   `read < write < archive < delete < admin`.
@@ -65,6 +68,8 @@ npm run db:migrate:deploy -w exampleo
 npm run dev -w exampleo                                  # http://localhost:4041
 npm run test:unit                                        # nothing needed
 npm run test:int                                         # starts and stops the test stack
+npm run dev -w exampleo-ui                               # the UI on http://localhost:4040 # @ui-ignore
+npm run test:e2e                                         # the UI in Chromium, whole stack # @ui-ignore
 ```
 
 ## What not to do

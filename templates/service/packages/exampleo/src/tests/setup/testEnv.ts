@@ -13,6 +13,7 @@ const shared = {
   ENCRYPTION_KEYS: "k1:ws3Sb/YssjEL7PfkB9dFUsE02Z2t4+xEQlDHAANL8CI=",
   ENCRYPTION_KEY_ID: "k1",
   UI_DIST_PATH: fixture("ui-dist"), // @ui-ignore
+  UI_CLIENT_ID: "exampleo-ui", // @ui-ignore
 };
 
 // Nothing listens on port 1: a unit test that reaches for a database, Redis or

@@ -8,6 +8,7 @@ import type {
   CreateProjectInput,
   ListActivityOptions,
   ListProjectsOptions,
+  Me,
   Page,
   Project,
   ProjectActivity,
@@ -41,6 +42,9 @@ const buildCalls = (ctx: CallContext) => ({
   status: {
     get: () =>
       send<Status>(ctx, { method: "GET", path: "/v1/status", anonymous: true }),
+  },
+  me: {
+    get: () => send<Me>(ctx, { method: "GET", path: "/v1/me" }),
   },
   projects: {
     list: (options: ListProjectsOptions = {}) =>

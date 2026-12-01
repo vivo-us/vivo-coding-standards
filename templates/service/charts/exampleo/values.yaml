@@ -22,6 +22,16 @@ encryptionKeyId: ""
 # none, which is right when the UI is served by the same pods.
 corsOrigins: []
 
+# @ui-start
+# The UI, served at /: its login client in Tereo (a public client with
+# <Exampleo's origin>/callback as its redirect URI and audience exampleo), and
+# Tereo's URL as browsers reach it, when tereoUrl is an in-cluster address.
+# Without a clientId the UI cannot sign anyone in.
+ui:
+  clientId: ""
+  tereoUrl: ""
+
+# @ui-end
 # The proxies in front: "1" for one ingress hop, a CIDR list, or "false".
 trustProxy: "1"
 
@@ -71,9 +81,15 @@ worker:
   podDisruptionBudget:
     minAvailable: 1
 
-# Runs the image's migrate.sh as a Helm hook before each install and upgrade.
+# Runs the migrate image (the Prisma CLI and the migrations, kept out of the
+# app image) as a Helm hook before each install and upgrade.
 migrations:
   enabled: true
+  image:
+    repository: ghcr.io/vivo-us/exampleo-migrate
+    # Defaults to the chart's appVersion, the app image's version.
+    tag: ""
+    pullPolicy: IfNotPresent
   backoffLimit: 2
   activeDeadlineSeconds: 600
   resources: {}

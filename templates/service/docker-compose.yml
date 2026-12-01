@@ -17,7 +17,7 @@ x-tereo-dev-secrets: &tereo-dev-secrets
 
 x-exampleo-env: &exampleo-env
   NODE_ENV: development
-  DATABASE_URL: postgresql://exampleo:exampleo@postgres:5432/exampleo
+  DATABASE_URL: &exampleo-database-url postgresql://exampleo:exampleo@postgres:5432/exampleo
   REDIS_URL: redis://redis:6379
   TEREO_URL: http://tereo:4001
   TEREO_CLIENT_ID: exampleo
@@ -99,8 +99,15 @@ services:
       DATABASE_URL: *tereo-database-url
       REDIS_URL: *tereo-redis-url
       PROVISIONING_PATH: /etc/tereo/provisioning
+      # @ui-start
+      # The UI exchanges its code and renews its token at Tereo from its own
+      # origin: served by Exampleo, or the UI's dev server.
+      CORS_ALLOWED_ORIGINS: http://localhost:${TEREO_PORT:-4031},http://localhost:${EXAMPLEO_PORT:-4041},http://localhost:4040
+      # @ui-end
     volumes:
       - ./packages/exampleo/tereo-provisioning.json:/etc/tereo/provisioning/exampleo.json:ro
+      # The UI's login client, for http://localhost:4041 and :4040. # @ui-ignore
+      - ./packages/exampleo-ui/tereo-dev-client.json:/etc/tereo/provisioning/exampleo-ui.json:ro # @ui-ignore
     ports:
       - "127.0.0.1:${TEREO_PORT:-4031}:4001"
     depends_on:
@@ -123,22 +130,32 @@ services:
       retries: 60
 
   migrate:
-    image: exampleo:local
+    image: exampleo-migrate:local
     build:
       context: .
       dockerfile: docker/Dockerfile
-    command: ["./migrate.sh"]
-    environment: *exampleo-env
+      target: migrate
+    environment:
+      DATABASE_URL: *exampleo-database-url
     depends_on:
       postgres:
         condition: service_healthy
 
   exampleo:
     image: exampleo:local
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: runtime
     environment:
       <<: *exampleo-env
       ROLE: api
       PORT: "4041"
+      # @ui-start
+      UI_CLIENT_ID: exampleo-ui
+      # TEREO_URL is Tereo's address inside the network; browsers use this.
+      UI_TEREO_URL: http://localhost:${TEREO_PORT:-4031}
+      # @ui-end
     ports:
       - "127.0.0.1:${EXAMPLEO_PORT:-4041}:4041"
     depends_on: &exampleo-depends-on

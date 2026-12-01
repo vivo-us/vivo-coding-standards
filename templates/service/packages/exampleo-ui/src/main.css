@@ -1,0 +1,9 @@
+:root {
+  /* Above kosmeo-ui's Modal overlay (9999), so a toast shows over a dialog. */
+  --toastify-z-index: 10000;
+}
+
+body {
+  margin: 0;
+  background: var(--k-background-color);
+}

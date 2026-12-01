@@ -60,7 +60,7 @@ tags:
   - name: Projects
     description: Projects, archived rather than deleted
   - name: Platform
-    description: Health and service status
+    description: Health, service status and the caller
 paths:
   /health:
     get:
@@ -151,6 +151,38 @@ paths:
           $ref: '#/components/responses/RateLimitResponse'
         '500':
           $ref: '#/components/responses/ServerErrorResponse'
+  /v1/me:
+    get:
+      tags:
+        - Platform
+      summary: The caller
+      description: |
+        Who the token belongs to, and which of Exampleo's permissions they hold, each permission
+        the hierarchy implies included (a holder of `exampleo.projects.archive` gets `write` and
+        `read` too). A UI reads it after sign-in and whenever Tereo says the person's permissions
+        changed, so it asks Tereo about the token afresh rather than using the cached answer.
+
+        **Required permissions:** none; any valid token issued for an organization.
+      operationId: getMe
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: The caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
   /v1/projects:
     get:
       tags:
@@ -648,6 +680,40 @@ components:
         request_id:
           type: string
           description: The request's `X-Request-Id`, also on every log line of the request
+    Me:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - organizationId
+        - permissions
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The Tereo user, a person or the service account a client acts as
+        name:
+          type:
+            - string
+            - 'null'
+        email:
+          type:
+            - string
+            - 'null'
+        organizationId:
+          type: string
+          format: uuid
+          description: The organization the token was issued for
+        permissions:
+          type: array
+          description: Exampleo's permissions the caller holds
+          items:
+            type: string
+            enum:
+              - exampleo.projects.read
+              - exampleo.projects.write
+              - exampleo.projects.archive
     Project:
       type: object
       required:
@@ -911,12 +977,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-    BadRequestResponse:
-      description: The request is invalid (`invalid_request`, with `issues`)
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
     UnauthorizedResponse:
       description: No token, or one Tereo does not accept (`unauthorized`)
       content:
@@ -931,17 +991,23 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-    UriTooLongResponse:
-      description: The request path is over 2048 bytes (`uri_too_long`)
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
     ServiceUnavailableResponse:
       description: A query ran past the statement timeout (`query_timeout`); retry shortly
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    BadRequestResponse:
+      description: The request is invalid (`invalid_request`, with `issues`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UriTooLongResponse:
+      description: The request path is over 2048 bytes (`uri_too_long`)
       content:
         application/json:
           schema:

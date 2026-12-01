@@ -87,7 +87,14 @@ export const EnvSchema = z
     HOMEPAGE_CHECK_INTERVAL_MS: int(1000, 86_400_000, 60_000),
     // How old a project's homepage check may get before it is checked again.
     HOMEPAGE_RECHECK_HOURS: int(1, 8760, 24),
-    UI_DIST_PATH: z.string().optional(), // @ui-ignore
+    // @ui-start
+    UI_DIST_PATH: z.string().optional(),
+    // The UI's login client in Tereo; unset, /ui-config.json answers 404 and
+    // the UI cannot sign anyone in.
+    UI_CLIENT_ID: z.string().min(1).max(64).optional(),
+    // Tereo as browsers reach it, when TEREO_URL is an internal address.
+    UI_TEREO_URL: z.url().optional(),
+    // @ui-end
   })
   .superRefine((val, ctx) => {
     if (!val.ENCRYPTION_KEYS.has(val.ENCRYPTION_KEY_ID)) {

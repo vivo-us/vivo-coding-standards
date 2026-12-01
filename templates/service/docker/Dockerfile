@@ -1,13 +1,17 @@
 # syntax=docker/dockerfile:1
 #
-# Exampleo. Builds from source; run from the repo root:
+# Exampleo. Builds from source; run from the repo root. Two images:
 #
-#   docker build -f docker/Dockerfile -t exampleo .
+#   docker build -f docker/Dockerfile --target runtime -t exampleo .
+#   docker build -f docker/Dockerfile --target migrate -t exampleo-migrate .
 #
-# One image for every role: ROLE=all (default), api or worker. The same image
-# runs ./migrate.sh as the migrate step (compose's `migrate` service, or the
-# Helm chart's pre-upgrade Job). It carries the UI's build, which the server
-# serves at the root.
+# runtime: the app, one image for every role: ROLE=all (default), api or
+# worker. It carries the UI's build, which the server serves at the root, and
+# no Prisma CLI.
+#
+# migrate: the Prisma CLI, the schema and the migrations; it runs
+# `prisma migrate deploy` once per deploy (compose's `migrate` service, or the
+# Helm chart's pre-upgrade Job).
 
 # @ui-start
 FROM node:26-alpine AS ui
@@ -15,14 +19,14 @@ FROM node:26-alpine AS ui
 WORKDIR /app
 
 COPY package.json package-lock.json tsconfig.base.json ./
+# The UI takes only types from the SDK, but npm links it as a workspace.
+COPY packages/exampleo-sdk/package.json ./packages/exampleo-sdk/
 COPY packages/exampleo-ui/package.json ./packages/exampleo-ui/
 
 RUN --mount=type=cache,target=/root/.npm,sharing=shared \
     npm ci --workspace=exampleo-ui
 
 COPY packages/exampleo-ui ./packages/exampleo-ui
-# The UI's API docs page reads the server's bundled spec.
-COPY packages/exampleo/openapi ./packages/exampleo/openapi
 
 RUN npm run build -w exampleo-ui
 # @ui-end
@@ -51,6 +55,36 @@ COPY packages/exampleo/tsconfig.json packages/exampleo/tsconfig.build.json ./pac
 COPY packages/exampleo/src ./packages/exampleo/src
 RUN npx tsc -p packages/exampleo/tsconfig.build.json
 
+FROM node:26-alpine AS migrate
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY packages/exampleo-sdk/package.json ./packages/exampleo-sdk/
+COPY packages/exampleo/package.json ./packages/exampleo/
+
+# The Prisma CLI is a dev dependency, but also an optional peer of
+# @prisma/client, so a production install still brings it, at its locked
+# version. The check fails the build if that ever stops being true.
+RUN --mount=type=cache,target=/root/.npm,sharing=shared \
+    npm ci --workspace=exampleo --omit=dev && \
+    cd packages/exampleo && npx --no-install prisma --version
+
+COPY packages/exampleo/prisma.config.ts ./packages/exampleo/
+COPY packages/exampleo/prisma/schema.prisma ./packages/exampleo/prisma/
+COPY packages/exampleo/prisma/migrations ./packages/exampleo/prisma/migrations/
+
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001 -G nodejs
+
+USER nodejs
+
+WORKDIR /app/packages/exampleo
+
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
+
+CMD ["npx", "--no-install", "prisma", "migrate", "deploy"]
+
 FROM node:26-alpine AS runtime
 
 WORKDIR /app
@@ -61,14 +95,13 @@ RUN apk add --no-cache dumb-init
 COPY package.json package-lock.json ./
 COPY packages/exampleo-sdk/package.json ./packages/exampleo-sdk/
 COPY packages/exampleo/package.json ./packages/exampleo/
-COPY packages/exampleo/prisma.config.ts ./packages/exampleo/
-COPY packages/exampleo/prisma ./packages/exampleo/prisma/
 
+# --omit=optional too: the Prisma CLI is an optional peer of @prisma/client,
+# which --omit=dev alone still installs. It lives in the migrate image.
 RUN --mount=type=cache,target=/root/.npm,sharing=shared \
-    npm ci --workspace=exampleo --workspace=@exampleo-io/sdk --omit=dev
+    npm ci --workspace=exampleo --workspace=@exampleo-io/sdk --omit=dev --omit=optional
 
-RUN cd packages/exampleo && npx prisma generate
-
+COPY --from=build /app/packages/exampleo/prisma/generated ./packages/exampleo/prisma/generated
 COPY --from=build /app/packages/exampleo-sdk/dist ./packages/exampleo-sdk/dist
 COPY --from=build /app/packages/exampleo/dist ./packages/exampleo/dist
 # @ui-start
@@ -76,10 +109,7 @@ COPY --from=build /app/packages/exampleo/dist ./packages/exampleo/dist
 COPY --from=ui /app/packages/exampleo-ui/dist ./packages/exampleo-ui/dist
 # @ui-end
 
-COPY docker/migrate.sh ./packages/exampleo/
-
-RUN chmod +x packages/exampleo/migrate.sh && \
-    addgroup -g 1001 -S nodejs && \
+RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001 -G nodejs
 
 USER nodejs

@@ -31,3 +31,31 @@ Status:
       type: string
       description: The running release
       examples: ["1.4.0"]
+
+Me:
+  type: object
+  required: [id, name, email, organizationId, permissions]
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: The Tereo user, a person or the service account a client acts as
+    name:
+      type: ["string", "null"]
+    email:
+      type: ["string", "null"]
+    organizationId:
+      type: string
+      format: uuid
+      description: The organization the token was issued for
+    permissions:
+      type: array
+      description: Exampleo's permissions the caller holds
+      items:
+        type: string
+        enum:
+          [
+            exampleo.projects.read,
+            exampleo.projects.write,
+            exampleo.projects.archive,
+          ]

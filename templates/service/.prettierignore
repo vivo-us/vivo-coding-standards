@@ -10,3 +10,8 @@ packages/*/prisma/migrations/
 packages/*/openapi/bundled-openapi.yaml
 charts/*/templates/
 package-lock.json
+# @ui-start
+packages/*-e2e/test-results/
+packages/*-e2e/playwright-report/
+packages/*-e2e/.auth/
+# @ui-end

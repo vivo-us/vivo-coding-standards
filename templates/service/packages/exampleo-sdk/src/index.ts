@@ -11,6 +11,7 @@ export type {
   CreateProjectInput,
   ListActivityOptions,
   ListProjectsOptions,
+  Me,
   Page,
   Project,
   ProjectActivity,

@@ -33,9 +33,8 @@ spec:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: migrate
-          image: {{ include "exampleo.image" . }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["./migrate.sh"]
+          image: {{ include "exampleo.migrateImage" . }}
+          imagePullPolicy: {{ .Values.migrations.image.pullPolicy }}
           env:
             {{- include "exampleo.env" . | nindent 12 }}
           envFrom:

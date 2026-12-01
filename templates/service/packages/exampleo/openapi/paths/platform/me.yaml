@@ -1,0 +1,31 @@
+/v1/me:
+  get:
+    tags: [Platform]
+    summary: The caller
+    description: |
+      Who the token belongs to, and which of Exampleo's permissions they hold, each permission
+      the hierarchy implies included (a holder of `exampleo.projects.archive` gets `write` and
+      `read` too). A UI reads it after sign-in and whenever Tereo says the person's permissions
+      changed, so it asks Tereo about the token afresh rather than using the cached answer.
+
+      **Required permissions:** none; any valid token issued for an organization.
+    operationId: getMe
+    security:
+      - BearerAuth: []
+    responses:
+      "200":
+        description: The caller
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/platform/schemas.yaml#/Me"
+      "401":
+        $ref: "../../components/responses.yaml#/UnauthorizedResponse"
+      "403":
+        $ref: "../../components/responses.yaml#/ForbiddenResponse"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"
+      "503":
+        $ref: "../../components/responses.yaml#/ServiceUnavailableResponse"

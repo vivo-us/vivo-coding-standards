@@ -56,6 +56,7 @@ export const AREA_BY_PATH: ReadonlyArray<
   ["websocket", "realtime"],
   ["jobs/realtimeRelay", "realtime"],
   ["routes/v1/status", "platform"],
+  ["routes/v1/me", "platform"],
   ["routes/health", "platform"],
   ["conventions", "platform"],
   ...AREA_TAGS.map((a) => [`flows/${a}`, a] as const),

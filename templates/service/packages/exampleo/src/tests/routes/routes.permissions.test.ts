@@ -26,7 +26,7 @@ const spec = parse(
 const METHODS = ["get", "post", "put", "patch", "delete"];
 
 // Every operation the spec documents, with the permission its BearerAuth
-// scope names, or null for a public one.
+// scope names, "" for one any signed-in caller may use, or null for a public one.
 const operations = Object.entries(spec.paths).flatMap(([path, item]) =>
   Object.entries(item)
     .filter(([method]) => METHODS.includes(method))
@@ -52,7 +52,8 @@ const holderOf = (permission: string): TestClientName => {
 };
 
 describe("route auth, from the OpenAPI spec", () => {
-  const secured = operations.filter((op) => op.permission !== null);
+  const secured = operations.filter((op) => !!op.permission);
+  const signedIn = operations.filter((op) => op.permission === "");
   const open = operations.filter((op) => op.permission === null);
 
   it("finds the operations", () => {
@@ -64,6 +65,22 @@ describe("route auth, from the OpenAPI spec", () => {
       "/v1/status",
     ]);
   });
+
+  it("finds the operations any signed-in caller may use", () => {
+    expect(signedIn.map((op) => op.path)).toEqual(["/v1/me"]);
+  });
+
+  it.each(signedIn)("$method $path returns 401 without a token", async (op) => {
+    expect((await api(op.method, op.url)).status).toBe(401);
+  });
+
+  it.each(signedIn)(
+    "$method $path lets through a client with no permissions",
+    async (op) => {
+      const res = await api(op.method, op.url, { as: "none" });
+      expect([401, 403]).not.toContain(res.status);
+    }
+  );
 
   it.each(secured)("$method $path names a declared permission", (op) => {
     expect(Object.values(PERMISSIONS)).toContain(op.permission);

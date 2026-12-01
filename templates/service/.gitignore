@@ -16,3 +16,8 @@ charts/*/charts/
 dist-chart/
 .claude/worktrees/
 .readme-examples/
+# @ui-start
+packages/*-e2e/test-results/
+packages/*-e2e/playwright-report/
+packages/*-e2e/.auth/
+# @ui-end

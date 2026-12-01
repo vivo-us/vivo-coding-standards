@@ -33,9 +33,20 @@ sealed under it remains.
 | `SHUTDOWN_TIMEOUT_MS`               | `25000`                                   | On SIGTERM, how long draining may take before the process exits anyway; keep it below the pod's grace period |
 | `TRUST_PROXY`                       | `false`                                   | Express `trust proxy`: a hop count, a CIDR list or `false`; `true` is refused in production                  |
 | `CORS_ORIGINS`                      | none                                      | Browser origins allowed to call the API and open the socket, comma-separated. Never credentialed             |
-| `UI_DIST_PATH`                      | `packages/exampleo-ui/dist`               | The UI build served at `/`; skipped with a log line when absent                                              |
 | `TEREO_CLIENT_ID`                   | `exampleo`                                | This service's client id in Tereo                                                                            |
 | `TEREO_INTROSPECTION_CACHE_SECONDS` | `60`                                      | How long a token Tereo accepted is trusted before asking again (0–300)                                       |
+
+<!-- @ui-start -->
+
+## UI
+
+| Variable       | Default                     | Meaning                                                                                                                                                    |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UI_DIST_PATH` | `packages/exampleo-ui/dist` | The UI build served at `/`; skipped with a log line when absent                                                                                            |
+| `UI_CLIENT_ID` | none                        | The UI's login client in Tereo, published at `/ui-config.json`; unset, that answers 404 and the UI cannot sign anyone in                                   |
+| `UI_TEREO_URL` | `TEREO_URL`                 | Tereo as browsers reach it, published at `/ui-config.json` and allowed in the UI's content security policy; set it when `TEREO_URL` is an internal address |
+
+<!-- @ui-end -->
 
 ## Database
 

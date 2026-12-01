@@ -1,7 +1,8 @@
+import { uiCspDirectives, uiDistPath } from "../../utils/ui.js";
 import type { NextFunction, Request, Response } from "express";
-import { uiDistPath } from "../../utils/ui.js";
 import express from "express";
 import path from "node:path";
+import helmet from "helmet";
 
 const passThrough = (_req: Request, _res: Response, next: NextFunction) =>
   next();
@@ -25,3 +26,9 @@ const serveBuild = (distPath: string) => {
 };
 
 export const uiFiles = uiDistPath ? serveBuild(uiDistPath) : passThrough;
+
+// Replaces the API's stricter default policy on the UI's own responses.
+export const uiSecurityPolicy = helmet.contentSecurityPolicy({
+  useDefaults: false,
+  directives: uiCspDirectives(),
+});

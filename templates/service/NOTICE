@@ -6,8 +6,7 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 The container image also bundles third-party software under its own licenses, among them the
 Node.js runtime and Alpine Linux packages.
 
-Production dependencies outside the license allowlist, approved as exceptions (see
-license-exceptions.json). It comes with the Prisma CLI, which the image carries to run its
-migrations; it is not modified or linked into Exampleo's own code:
-
-- elkjs (EPL-2.0), https://github.com/kieler/elkjs, used by Prisma Studio.
+The separate migrate image (ghcr.io/vivo-us/exampleo-migrate) bundles the Prisma CLI and its
+dependencies under their own licenses, among them elkjs (EPL-2.0),
+https://github.com/kieler/elkjs. They are not part of the app image or linked into Exampleo's
+own code.

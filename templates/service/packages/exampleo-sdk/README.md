@@ -47,6 +47,7 @@ const project = await exampleo.projects.create({ name: "Apollo" }, { idempotency
 const page = await exampleo.projects.list({ limit: 50 });
 await exampleo.projects.update(project.id, { name: "Apollo 2" });
 await exampleo.withToken(personToken).projects.archive(project.id);
+const me = await exampleo.withToken(personToken).me.get(); // who the token is, and their permissions
 await exampleo.stop();
 ```
 

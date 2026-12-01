@@ -28,6 +28,14 @@ const PROJECT = {
   name: "Apollo",
 };
 
+const ME = {
+  id: "01937c5e-0000-7000-8000-000000000001",
+  name: "Ada",
+  email: "ada@example.com",
+  organizationId: "01937c5e-0000-7000-8000-000000000002",
+  permissions: ["exampleo.projects.read"],
+};
+
 beforeAll(async () => {
   server = createServer((req, res) => {
     let body = "";
@@ -50,6 +58,9 @@ beforeAll(async () => {
           token_type: "Bearer",
           expires_in: 3600,
         });
+      }
+      if (req.url === "/v1/me") {
+        return json(200, ME);
       }
       if (req.url === "/v1/status") {
         return json(200, { service: "exampleo", version: "1.0.0" });
@@ -125,6 +136,11 @@ describe("createExampleoClient", () => {
       method: "POST",
       authorization: "Bearer person-token",
     });
+  });
+
+  it("reads the caller with a person's token", async () => {
+    expect(await client.withToken("person-token").me.get()).toEqual(ME);
+    expect(last("/v1/me").authorization).toBe("Bearer person-token");
   });
 
   it("reads the status without a token", async () => {

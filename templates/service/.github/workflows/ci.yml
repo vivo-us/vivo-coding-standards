@@ -21,7 +21,7 @@ permissions:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -84,3 +84,23 @@ jobs:
 
       - name: Docker smoke test
         run: npm run docker:smoke
+
+      # @ui-start
+      # The UI in Chromium against the whole stack: Exampleo built from
+      # source, its Postgres and Redis, and the released Tereo.
+      - name: Install Chromium
+        run: npm run e2e:browsers
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Upload the end-to-end report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: |
+            packages/exampleo-e2e/playwright-report/
+            packages/exampleo-e2e/test-results/
+          retention-days: 14
+      # @ui-end
