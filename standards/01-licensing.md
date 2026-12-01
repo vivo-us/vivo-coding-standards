@@ -37,14 +37,16 @@ Add a paragraph below that for each of these:
 
 **Dependencies** must be under a permissive license that is compatible with Apache-2.0:
 
-| Allowed                                                                                               | Not allowed                                                                                  |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0 | GPL (any version), AGPL, SSPL, BUSL, Commons Clause, "non-commercial" or unlicensed packages |
+| Allowed                                                                                                          | Not allowed                                                                                  |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0-1.0, CC-BY-4.0, Unlicense, Python-2.0 | GPL (any version), AGPL, SSPL, BUSL, Commons Clause, "non-commercial" or unlicensed packages |
 
 CI checks every production dependency against this allowlist and fails on anything else
-(`npm run license:check`). The check covers production dependencies only; dev-only tools don't
-ship. Use the shared [`scripts/check-licenses.ts`](../shared/scripts/check-licenses.ts) ([4.7](04-tooling.md#47-shared-scripts)),
-which reads each installed package's license from `npm ls` and evaluates `OR` / `AND` expressions.
+(`npm run license:check`). The check covers production dependencies only: packages the lockfile
+marks `dev` or `devOptional` don't ship, matching the image's `npm ci --omit=dev --omit=optional`.
+A CC-BY-4.0 dependency (Font Awesome's icons, for example) is credited in `NOTICE`, which is the
+attribution that license requires. Use the shared [`scripts/check-licenses.ts`](../shared/scripts/check-licenses.ts) ([4.7](04-tooling.md#47-shared-scripts)),
+which reads each shipped package's license and evaluates `OR` / `AND` expressions.
 
 **Exceptions** (for example, LGPL-3.0 libvips, which `sharp` bundles as a separate native library)
 are listed by package name in `license-exceptions.json` _and_ credited in `NOTICE` with their
