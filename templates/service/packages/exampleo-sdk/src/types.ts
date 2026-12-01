@@ -42,7 +42,7 @@ export interface ListProjectsOptions {
   sort?: "createdAt" | "name";
   /** `desc` by default. */
   sortDir?: SortDir;
-  /** On `name`, `createdBy` and `createdAt`. */
+  /** On `name`, `createdBy`, `changedBy` and `createdAt`. */
   filter?: ListFilter;
   includeArchived?: boolean;
 }

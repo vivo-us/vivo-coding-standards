@@ -237,8 +237,9 @@ For services that push live updates to browsers.
     the filters below. `sort` is one of the fields the endpoint allows. `limit` defaults to 50 and
     is at most 200; an endpoint that needs other limits states them in its OpenAPI.
   - **Order.** Rows are ordered by the sort field, then by `id` ascending as a tie-breaker, and the
-    next page is read by keyset (the rows after the last row's sort value and id), so paging never
-    repeats or skips a row.
+    next page is read by keyset (the rows after the last row's sort value and id). Rows added or
+    removed between pages never make the next page repeat or skip another row. A row whose sort
+    value changes between pages can be skipped or repeated, so clients drop repeats by `id`.
   - **Response.** `{ data, hasMore, limit, nextCursor }`, with `nextCursor` null on the last page.
     API fields are camelCase; the error body above is the one exception.
   - **Cursors** are opaque to clients: base64url JSON holding the sort, its direction, the last
@@ -255,7 +256,8 @@ For services that push live updates to browsers.
     `endsWith` (ignoring case, with `%`, `_` and `\` matched literally), `gt`, `gte`, `lt`, `lte`.
     No others.
   - **Fields.** Each list allows its own fields and, per field, its own operators, and its OpenAPI
-    lists them as parameters. A field or operator the list doesn't allow, or a value of the wrong
+    lists them as parameters. A field is a field of the resource as clients see it: the service may
+    answer it from a column of the row, a related row or a derived condition. A field or operator the list doesn't allow, or a value of the wrong
     type, is `400 invalid_request`.
   - **Combining.** Repeating a filter adds a clause; every clause must hold (AND). Filters only
     narrow what the caller may already see, never widen it.

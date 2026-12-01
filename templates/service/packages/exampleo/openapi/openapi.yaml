@@ -29,8 +29,9 @@ info:
 
     Lists take `limit` (default 50, at most 200), `sort` (the fields each list allows), `sortDir`
     and an opaque `cursor`, and answer `{ data, hasMore, limit, nextCursor }`; `nextCursor` is
-    `null` on the last page. Rows that tie on `sort` are in id order, so paging never repeats or
-    skips one. Send `nextCursor` back with the same `sort` and `sortDir`: a cursor that was changed,
+    `null` on the last page. Rows that tie on `sort` are in id order. Rows added or removed between
+    pages don't make a page repeat or skip another row; a row whose sort value changes between pages
+    can be skipped or repeated, so drop repeats by `id`. Send `nextCursor` back with the same `sort` and `sortDir`: a cursor that was changed,
     came from another list or is read with another sort or other filters is `400 invalid_cursor`.
 
     ## Filtering

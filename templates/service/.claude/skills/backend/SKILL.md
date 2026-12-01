@@ -99,7 +99,9 @@ packages/exampleo/
   with `CURSOR_KEYS` / `CURSOR_KEY_ID` and bound to the request path, the sort and the filters
   (every other parameter but `limit`); anything else is 400 `invalid_cursor`. Filters use only the
   standard's operators (`equals`, `in`, `contains`, `startsWith`, `endsWith`, `gt`, `gte`, `lt`,
-  `lte`); allow on each field only the operators it needs. A new sort field gets an index on
+  `lte`); allow on each field only the operators it needs. A filter that isn't a column of the row
+  (a related row, a derived condition) gives `toWhere`, which turns the parsed condition into its
+  `where` (`changedBy` on projects). A new sort field gets an index on
   (scope column, field, `id`). No offsets or page numbers.
 - **Request IDs**: `utils/requestId.ts` keeps a well-formed `X-Request-Id` or makes one, returns it
   on every response, puts it on every log line and in every error body.

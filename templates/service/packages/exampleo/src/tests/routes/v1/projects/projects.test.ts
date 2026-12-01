@@ -181,6 +181,21 @@ describe("GET /v1/projects", () => {
     expect(res.body.data.map((p) => p.id)).toEqual([match.body.id]);
   });
 
+  it("filters by who changed a project, through its activity", async () => {
+    const project = await create({ name: uniqueName() });
+    const ids = async (userId: string) =>
+      (
+        await api<Page<Project>>(
+          "GET",
+          `/v1/projects?limit=200&filter[changedBy]=${userId}`,
+          { as: "reader" }
+        )
+      ).body.data.map((p) => p.id);
+
+    expect(await ids(project.body.createdBy)).toContain(project.body.id);
+    expect(await ids(randomUUID())).toEqual([]);
+  });
+
   it("returns 400 for a filter the list doesn't allow", async () => {
     const res = await api("GET", "/v1/projects?filter[apiToken]=x", {
       as: "reader",

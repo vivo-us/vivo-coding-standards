@@ -53,6 +53,24 @@ ProjectsCreatedByFilterParam:
   schema:
     type: string
 
+ProjectsChangedByFilterParam:
+  name: "filter[changedBy]"
+  in: query
+  required: false
+  description: A Tereo user who created, updated, archived or restored the project; with `filter[changedBy_op]=in`, comma-separated ids (at most 100)
+  schema:
+    type: string
+
+ProjectsChangedByFilterOpParam:
+  name: "filter[changedBy_op]"
+  in: query
+  required: false
+  description: How `filter[changedBy]` compares
+  schema:
+    type: string
+    enum: [equals, in]
+    default: equals
+
 ProjectsCreatedByFilterOpParam:
   name: "filter[createdBy_op]"
   in: query

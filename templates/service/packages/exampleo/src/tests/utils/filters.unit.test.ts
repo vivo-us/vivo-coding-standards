@@ -19,6 +19,13 @@ const fields: Record<string, FilterField> = {
     schema: z.iso.datetime().transform((v) => new Date(v)),
   },
   status: { operators: ["equals"], schema: z.string(), prismaField: "state" },
+  memberOf: {
+    operators: ["equals", "in"],
+    schema: z.guid(),
+    toWhere: (condition) => ({
+      memberships: { some: { organizationId: condition } },
+    }),
+  },
 };
 
 const ID = "01937c5e-8f2a-7b3c-9d4e-5f6a7b8c9d0e";
@@ -97,6 +104,14 @@ describe("parseFilters", () => {
   it("filters the Prisma field the filter names", () => {
     expect(where({ "filter[status]": "open" })).toEqual({
       AND: [{ state: { equals: "open" } }],
+    });
+  });
+
+  it("lets a field that isn't a column build its own where", () => {
+    expect(
+      where({ "filter[memberOf]": `${ID},${ID2}`, "filter[memberOf_op]": "in" })
+    ).toEqual({
+      AND: [{ memberships: { some: { organizationId: { in: [ID, ID2] } } } }],
     });
   });
 

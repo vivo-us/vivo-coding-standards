@@ -3,7 +3,9 @@ import type { z } from "zod";
 // List filters (standards 5.15): `filter[<field>]=<value>`, with the operator
 // in `filter[<field>_op]` (`equals` when absent) or, for a range, in the key
 // itself (`filter[<field>_gte]`). Each list allows its own fields and, per
-// field, its own operators; anything else is 400 `invalid_request`.
+// field, its own operators; anything else is 400 `invalid_request`. A field is
+// a field of the resource as clients see it: a column of the row, or anything
+// `toWhere` can express (a related row, a derived condition).
 
 export type FilterOperator =
   | "equals"
@@ -22,6 +24,12 @@ export interface FilterField {
   schema: z.ZodType;
   /** The Prisma field, when it isn't the filter's name. */
   prismaField?: string;
+  /**
+   * The `where` for one condition (`{ equals: v }`, `{ in: [...] }`,
+   * `{ contains: v, mode }`, `{ gte: v }`), for a field that isn't a column of
+   * the row: `(c) => ({ members: { some: { organizationId: c } } })`.
+   */
+  toWhere?: (condition: Record<string, unknown>) => Record<string, unknown>;
 }
 
 export const MAX_FILTER_VALUE_LENGTH = 500;
@@ -86,7 +94,12 @@ export const parseFilters = (
       issue(key, `Operator "${op}" is not allowed for "${name}"`);
       return;
     }
-    const column = field.prismaField ?? name;
+    const add = (condition: Record<string, unknown>) =>
+      clauses.push(
+        field.toWhere
+          ? field.toWhere(condition)
+          : { [field.prismaField ?? name]: condition }
+      );
     if (op === "in") {
       const parts = typeof raw === "string" ? raw.split(",") : [];
       if (parts.length > MAX_IN_VALUES) {
@@ -99,20 +112,15 @@ export const parseFilters = (
         if (!v.ok) return;
         values.push(v.value);
       }
-      clauses.push({ [column]: { in: values } });
+      add({ in: values });
       return;
     }
     const v = value(key, field, raw);
     if (!v.ok) return;
-    clauses.push(
+    add(
       LIKE_OPERATORS.has(op as FilterOperator)
-        ? {
-            [column]: {
-              [op]: escapeLike(String(v.value)),
-              mode: "insensitive",
-            },
-          }
-        : { [column]: { [op]: v.value } }
+        ? { [op]: escapeLike(String(v.value)), mode: "insensitive" }
+        : { [op]: v.value }
     );
   };
 

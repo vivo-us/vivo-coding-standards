@@ -20,6 +20,8 @@
       - $ref: "../../components/projects/parameters.yaml#/ProjectsNameFilterOpParam"
       - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedByFilterParam"
       - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedByFilterOpParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsChangedByFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsChangedByFilterOpParam"
       - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedAtGtFilterParam"
       - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedAtGteFilterParam"
       - $ref: "../../components/projects/parameters.yaml#/ProjectsCreatedAtLtFilterParam"

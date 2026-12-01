@@ -30,6 +30,13 @@ export const projectsList = defineList({
       schema: z.string().max(255),
     },
     createdBy: { operators: ["equals", "in"], schema: z.guid() },
+    // Projects the user created, updated, archived or restored: not a column
+    // of the project, so it is answered from the activity.
+    changedBy: {
+      operators: ["equals", "in"],
+      schema: z.guid(),
+      toWhere: (condition) => ({ activity: { some: { userId: condition } } }),
+    },
     createdAt: {
       operators: ["gt", "gte", "lt", "lte"],
       schema: z.iso.datetime({ offset: true }).transform((v) => new Date(v)),
