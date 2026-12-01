@@ -54,8 +54,10 @@ jobs:
     permissions:
       # Tags each published version.
       contents: write
-      # npm trusted publishing (OIDC) and provenance; there is no npm token.
+      # npm trusted publishing (OIDC) and provenance, for a public repository.
       id-token: write
+      # GitHub Packages, for a private repository (standards section 11.2).
+      packages: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -66,13 +68,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          registry-url: https://registry.npmjs.org
+          registry-url: ${{ github.event.repository.private && 'https://npm.pkg.github.com' || 'https://registry.npmjs.org' }}
 
       # Compared against the version npm prints rather than its exit status: a
       # registry error then reads as "not published", and npm refuses the
       # publish it leads to instead of it being silently skipped.
       - name: Find versions npm or git does not have
         id: pending
+        env:
+          NODE_AUTH_TOKEN: ${{ github.event.repository.private && secrets.GITHUB_TOKEN || '' }}
         run: |
           publish=""
           tag=""
@@ -97,13 +101,19 @@ jobs:
         if: steps.pending.outputs.publish != ''
         run: npx nx run @exampleo-io/sdk:build
 
+      # A public repository publishes to npm through the package's trusted
+      # publisher (this workflow's OIDC token), with provenance. A private one
+      # publishes to GitHub Packages with the workflow token; npm offers
+      # provenance only for public repositories.
       - name: Publish
         if: steps.pending.outputs.publish != ''
         env:
           PACKAGES: ${{ steps.pending.outputs.publish }}
+          NODE_AUTH_TOKEN: ${{ github.event.repository.private && secrets.GITHUB_TOKEN || '' }}
+          PROVENANCE: ${{ github.event.repository.private && '--no-provenance' || '--provenance' }}
         run: |
           for name in $PACKAGES; do
-            npm publish -w "$name" --provenance
+            npm publish -w "$name" "$PROVENANCE"
           done
 
       - name: Tag
@@ -136,8 +146,10 @@ jobs:
           fetch-tags: true
           persist-credentials: false
 
-      # exampleo and exampleo-ui are one fixed release group, so the server's
-      # manifest names the image's version.
+      # The server's manifest names the image's version.
+      # @ui-start
+      # exampleo-ui is in the server's fixed release group, so it shares it.
+      # @ui-end
       - name: Check for an unreleased version
         id: version
         run: |

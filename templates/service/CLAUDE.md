@@ -39,8 +39,9 @@ tests' Postgres, Redis and Tereo), `charts/exampleo`, `scripts/`.
 
 ## Key conventions
 
-- The Vivo open-source standards apply in full; the skills in `.claude/skills/` carry them
-  (`routes`, `backend`, `openapi`, `outbox`, `test`, `dev`, `new-feature`, `comments`).
+- The [VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards) apply in full;
+  the skills in `.claude/skills/` carry them (`routes`, `backend`, `openapi`, `outbox`, `test`,
+  `dev`, `new-feature`, `docs`, `comments`, `pr-description`).
 - The UI follows the `ui` skill: Bulletproof React, strict feature boundaries, `@kosmeo-ui/react`. <!-- @ui-ignore -->
 - Every protected route: `requireAuth` once on the router above it (after the public routes),
   `requirePermission(PERMISSIONS.…)` on the route. Permissions are `exampleo.<resource>.<level>`,
@@ -80,4 +81,4 @@ npm run test:e2e                                         # the UI in Chromium, w
   after commit by HTTP.
 - Don't fetch a user-supplied URL except through `utils/ssrfGuard.ts`.
 - Don't return a sealed secret, or log one.
-- Don't build from another Vivo repository's checkout: depend on its released image or package.
+- Don't build from another VIVO repository's checkout: depend on its released image or package.

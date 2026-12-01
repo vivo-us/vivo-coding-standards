@@ -8,10 +8,16 @@
 
 ## Version Plan
 
-A change to `exampleo` or `exampleo-ui` (the `core` group, which versions the image and chart) or
-to `@exampleo-io/sdk` needs a version plan: run `npm run version-plan` and commit the file it writes
+A change to `exampleo` (the `core` group, which versions the image and chart) or to
+`@exampleo-io/sdk` needs a version plan: run `npm run version-plan` and commit the file it writes
 in `.nx/version-plans/`. A breaking change is `major`, before 1.0 too. Other changes need none
 (CI's version-plan check says which).
+
+<!-- @ui-start -->
+
+`exampleo-ui` ships in the image, in the `core` group, so a change to it needs one too.
+
+<!-- @ui-end -->
 
 - [ ] Version plan included, or not needed
 
