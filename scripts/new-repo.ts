@@ -5,8 +5,11 @@
 //   node scripts/new-repo.ts --kind library --name foreo
 //
 // Every "exampleo" / "Exampleo" / "EXAMPLEO" in file contents and paths becomes the new name.
-// With --no-ui, what the template's template.json lists under `noUi` is removed. Templates are
-// written exactly as a production repository with a UI; nothing in their files marks the UI.
+// UI-only code is marked in the template, and the markers never reach a generated repo:
+//   // @ui-start … // @ui-end           a block (also `#` and `<!-- -->` comments)
+//   import uiRouter from "./ui/index.js"; // @ui-ignore     a single line
+// With the UI kept, only the markers go; with --no-ui, the marked code goes too. Whole files and
+// JSON keys are listed in the template's template.json under `noUi`.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import path from "node:path";
@@ -29,10 +32,6 @@ interface TemplateManifest {
   noUi?: {
     // Files and directories to delete.
     deleteFiles?: string[];
-    // Per file: delete every line that contains one of these strings.
-    deleteLines?: Record<string, string[]>;
-    // Per file: delete from the first line containing `from` through the next line containing `to`.
-    deleteRanges?: Record<string, { from: string; to: string }[]>;
     // Per JSON file: dotted paths to delete; a numeric segment is an array index.
     jsonDelete?: Record<string, string[]>;
   };
@@ -114,28 +113,34 @@ function copy(from: string, to: string) {
   fs.chmodSync(to, stat.mode);
 }
 
-function deleteLines(file: string, needles: string[]) {
-  const lines = fs.readFileSync(file, "utf8").split("\n");
-  for (const needle of needles) {
-    if (!lines.some((line) => line.includes(needle))) {
-      fail(`${file}: no line contains "${needle}" (update template.json)`);
-    }
-  }
-  const kept = lines.filter((line) => !needles.some((n) => line.includes(n)));
-  fs.writeFileSync(file, kept.join("\n"));
-}
+const BLOCK_MARKER = /^\s*(?:\/\/|#|<!--)\s*@ui-(start|end)\b.*$/;
+const LINE_MARKER = /\s*(?:\/\/|#|<!--)\s*@ui-ignore\b(?:\s*-->)?\s*$/;
 
-function deleteRanges(file: string, ranges: { from: string; to: string }[]) {
-  let lines = fs.readFileSync(file, "utf8").split("\n");
-  for (const { from, to } of ranges) {
-    const start = lines.findIndex((line) => line.includes(from));
-    const end = lines.findIndex((line, i) => i >= start && line.includes(to));
-    if (start === -1 || end === -1) {
-      fail(`${file}: no range "${from}" … "${to}" (update template.json)`);
+function stripMarkers(file: string, keepUi: boolean) {
+  const text = fs.readFileSync(file, "utf8");
+  if (!text.includes("@ui-")) return;
+  const out: string[] = [];
+  let depth = 0;
+  for (const line of text.split("\n")) {
+    const block = BLOCK_MARKER.exec(line);
+    if (block?.[1] === "start") {
+      depth++;
+      continue;
     }
-    lines = [...lines.slice(0, start), ...lines.slice(end + 1)];
+    if (block?.[1] === "end") {
+      if (depth === 0) fail(`${file}: @ui-end without @ui-start`);
+      depth--;
+      continue;
+    }
+    if (!keepUi && depth > 0) continue;
+    if (LINE_MARKER.test(line)) {
+      if (keepUi) out.push(line.replace(LINE_MARKER, ""));
+      continue;
+    }
+    out.push(line);
   }
-  fs.writeFileSync(file, lines.join("\n"));
+  if (depth !== 0) fail(`${file}: @ui-start without @ui-end`);
+  fs.writeFileSync(file, out.join("\n"));
 }
 
 function walk(dir: string, visit: (file: string) => void) {
@@ -171,18 +176,9 @@ const manifest: TemplateManifest = fs.existsSync(manifestPath)
   ? JSON.parse(rename(fs.readFileSync(manifestPath, "utf8")))
   : {};
 
+walk(outDir, (file) => stripMarkers(file, !noUi));
 if (noUi) {
   const noUiSpec = manifest.noUi ?? {};
-  for (const [relative, needles] of Object.entries(
-    noUiSpec.deleteLines ?? {}
-  )) {
-    deleteLines(path.join(outDir, relative), needles);
-  }
-  for (const [relative, ranges] of Object.entries(
-    noUiSpec.deleteRanges ?? {}
-  )) {
-    deleteRanges(path.join(outDir, relative), ranges);
-  }
   for (const relative of noUiSpec.deleteFiles ?? []) {
     const target = path.join(outDir, relative);
     if (!fs.existsSync(target))
@@ -218,9 +214,15 @@ if (
   );
 }
 
-// Renaming changes line lengths, so Markdown tables and wrapped lines need reformatting. The
-// generated repo's own Prettier settings and ignore file apply.
+// Renaming and removing markers change line lengths, so imports (sorted by length) and Markdown
+// tables need sorting and formatting again, with the generated repo's own script and settings.
 if (!values["skip-format"]) {
+  if (fs.existsSync(path.join(outDir, "scripts", "sort-imports.ts"))) {
+    execFileSync("npx", ["--yes", "tsx", "scripts/sort-imports.ts"], {
+      cwd: outDir,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+  }
   execFileSync(
     "npx",
     ["--yes", "prettier@3", "--write", ".", "--log-level", "warn"],
