@@ -54,7 +54,8 @@ One image runs all three ways. A service with no background work yet still has `
 
 - **Postgres**, through **Prisma**.
 - **One Postgres schema per area** (`billing`, `inventory`, …) plus `core` for the outbox. There is
-  no `public` schema.
+  no `public` schema. An **area** is one top-level folder under `routes/v1/`: the tables its
+  routes own live in its schema.
 - **Raw SQL always names the schema**: `"files"."objects"`, never `objects`.
 - **`utils/db/`** exposes **one `db` object** for every table, with **one file per table**
   (`utils/db/messages.ts`). Code outside `utils/db/` doesn't call Prisma directly.
@@ -91,7 +92,8 @@ One image runs all three ways. A service with no background work yet still has `
 - **`requirePermission(…)` goes on every protected route.**
 - **Permission levels** are `read < write < archive < delete < admin`; each includes the ones
   before it. A service declares only the levels it uses, named `<service>.<area>.<level>`
-  (`exampleo.projects.write`).
+  (`exampleo.projects.write`). These five are the only levels: an action that seems to need its
+  own permission (export, private reads) is given the level it belongs to, or its own area.
 - MCP tools are served through **`@tereo-io/mcp`**, each tool gated by a Tereo permission.
 
 ## 5.8 Audit entries and events
@@ -106,10 +108,15 @@ inside a transaction. Event types are declared in the provisioning document.
 `audit(tx, …)` / `emit(tx, …)`. Code outside `utils/` never calls Prisma's `$transaction`
 directly.
 
+Tereo itself is the one exception: it owns the outbox, so it writes audit entries and events with
+its own `logAuditTx(tx, …)` / `emitTx(tx, …)` rather than through the SDK. Its transactions still
+open through `withTransaction`.
+
 ## 5.9 Outbound HTTP
 
-- All outbound HTTP to external APIs goes through **`@dianemo/core`**, for rate limiting and
-  retries.
+- All outbound HTTP to **third-party APIs** goes through **`@dianemo/core`**, for rate limiting
+  and retries. Protocol clients (OIDC, SMTP) and webhook delivery don't, but still go through the
+  SSRF guard (5.16).
 - Integrations with a vendor's API are written as plugins in **dianemo-plugins**, one package per
   vendor, never inside a service.
 
@@ -162,16 +169,19 @@ Every service runs as several pods at once in production. These rules keep that 
 
 - **Graceful shutdown.** On `SIGTERM` a pod fails readiness first, stops accepting connections,
   drains HTTP requests and websockets, lets in-flight jobs finish, closes Postgres and Redis, and
-  exits within `SHUTDOWN_TIMEOUT_MS`. The chart's `terminationGracePeriodSeconds` is longer than
+  exits within `SHUTDOWN_TIMEOUT_SECONDS`. The chart's `terminationGracePeriodSeconds` is longer than
   that timeout.
 - **Safe with many workers.** Any job may run on several worker pods at the same time. Jobs claim
-  rows with `FOR UPDATE SKIP LOCKED`; work only one pod may do takes a Postgres advisory lock
-  (`pg_advisory_xact_lock`, or `pg_try_advisory_lock` to skip when another pod holds it).
+  rows with `FOR UPDATE SKIP LOCKED`; work only one pod may do takes a lock: a Postgres advisory
+  lock (`pg_advisory_xact_lock`, or `pg_try_advisory_lock` to skip when another pod holds it) or a
+  Redis lock with an expiry.
 - **Health endpoints.** `/health/live` checks only that the process is running. `/health/ready`
-  checks Postgres and Redis and fails while the pod is draining. The worker serves the same pair
+  fails while the pod is draining or still starting, and checks only what the pod can't serve
+  without. It doesn't fail on a Postgres or Redis outage, which would take every pod out of
+  service at once; requests fail with `503` instead. The worker serves the same pair
   on its health port. Kubernetes probes and the Docker smoke test use them.
 - **No local state.** A pod keeps nothing on local disk or in memory that another pod needs.
-  Files go to shared storage; sessions, caches and limits that matter across requests go to Redis
+  Files go to object storage or a `ReadWriteMany` volume; sessions, caches and limits that matter across requests go to Redis
   or Postgres.
 - **Shared rate limits.** Rate limits are kept in Redis, so every pod enforces the same budget.
 - **Idempotency.** `POST` endpoints accept an `Idempotency-Key` header. The key and the response
@@ -196,8 +206,12 @@ For services that push live updates to browsers.
   commit the worker publishes the message through the socket.io Redis emitter. Nothing is sent for
   work that rolled back, and API pods never emit directly.
 - **Messages are hints, not data**: `{ type: "project.changed", id }` tells a client what to
-  refetch. On reconnect, a client refetches what it shows. There is no replay log.
-- **Rooms** are named `<kind>:<id>`. The server joins each socket to `user:<id>` and `org:<id>`.
+  refetch. On reconnect, a client refetches what it shows. There is no replay log. The exception
+  is a stream whose clients can't refetch everything they show (chat): its messages may carry
+  data when each has a cursor the client resyncs from on reconnect. The service's docs say which
+  messages do.
+- **Rooms** are named `<kind>:<id>`. The server joins each socket to `user:<id>` and `org:<id>`
+  (or the organization the token is scoped to, when principals are per organization).
   Clients `subscribe` and `unsubscribe` to resource rooms (`project:<id>`), and each subscription
   is checked against the user's permissions.
 - **Permission re-checks.** A socket is disconnected when its token expires, and removed from rooms
@@ -237,7 +251,8 @@ For services that push live updates to browsers.
 - **Database errors** are mapped to API errors in `utils/prismaErrors.ts`: a unique violation
   becomes `409`, a missing row `404`, and so on. Raw Prisma errors never reach a client.
 - **Data retention.** Every table that grows without bound has a retention job, with its period in
-  configuration. High-volume tables are range-partitioned by month; a job creates future
+  configuration. High-volume tables are range-partitioned by month (by day when a month is too
+  large to drop at once); a job creates future
   partitions and drops expired ones.
 - **Secrets stored in the database** (API tokens, credentials) are encrypted with AES-256-GCM
   under a key from the environment, tagged with the key's ID so keys can be rotated. They are

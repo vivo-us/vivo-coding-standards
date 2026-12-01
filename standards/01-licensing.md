@@ -23,7 +23,8 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 ```
 
 The copyright holder is always **VIVO**, never a person; `<year>` is the year the repository was
-created.
+created. A published package that carries its own `NOTICE` follows the same rule, and every
+`author` field in a `package.json` is `VIVO`.
 
 Add a paragraph below that for each of these:
 

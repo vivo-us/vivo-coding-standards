@@ -17,10 +17,14 @@ Applies to: **every repository**, except where a rule is marked open source only
 | `.github/pull_request_template.md` | 2.4                                                                                                            |
 | `.github/workflows/labels.yml`     | 2.4                                                                                                            |
 
+Other top-level folders (beyond `packages/`, `charts/`, `docker/`, `docs/`, `scripts/` and the
+dot-folders) are allowed when the README says what each one holds.
+
 ## 2.2 README outline
 
 Sections in this order. Leave out a section that has nothing to say (a library has no
-"Deploy"), but don't reorder or rename them.
+"Deploy"), but don't reorder or rename them, and don't add others: fold anything else into the
+section it belongs to, or move it to `docs/`.
 
 1. **`# <Product>`**: one paragraph saying what it is and who uses it. If the name is a Greek word,
    give its meaning ([Section 3](03-naming-and-packages.md)).
