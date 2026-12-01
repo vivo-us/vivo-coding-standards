@@ -144,6 +144,11 @@ directly.
 - **Docker image**, built from `docker/Dockerfile`. It runs as the non-root user `nodejs` and has a
   `HEALTHCHECK` on `/health/ready`. CI builds it and smoke-tests it (starts it with
   its database and waits for `/health/ready`).
+- **Migrations run from a separate image.** The app image carries no migration tooling (the
+  Prisma CLI is a dev dependency). A `migrate` target in the same Dockerfile carries the CLI and
+  the migrations and is published as `ghcr.io/vivo-us/<name>-migrate` with the same tags; the
+  Helm migration hook and `docker-compose.yml` use it. Its bundled licenses are credited in
+  `NOTICE`; the license check covers the app image's production dependencies.
 - **`docker-compose.yml`** at the root runs the whole stack locally from source.
 - **Helm chart** in `charts/<name>`, released at the image's version
   ([Section 7](07-releases.md)), with external Postgres and Redis and migrations as a Helm hook.
