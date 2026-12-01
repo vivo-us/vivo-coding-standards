@@ -14,11 +14,25 @@ import { builtinModules } from "node:module";
 import path from "node:path";
 import fs from "node:fs";
 
+interface ExportTarget {
+  types?: string;
+  default?: string;
+}
+
+interface Manifest {
+  main?: string;
+  types?: string;
+  exports?: string | Record<string, ExportTarget | string>;
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+}
+
 const ROOT = path.resolve(import.meta.dirname, "..");
-const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const readJson = <T>(file: string): T =>
+  JSON.parse(fs.readFileSync(file, "utf8"));
 
 const REQUIRED = ["package.json", "README.md", "LICENSE", "NOTICE"];
-const FORBIDDEN = [
+const FORBIDDEN: [RegExp, string][] = [
   [/(^|\/)tests?\//, "a test file"],
   [/\.test(-d)?\.[cm]?[jt]s$/, "a test file"],
   [/(?<!\.d)\.ts$/, "TypeScript source"],
@@ -27,18 +41,18 @@ const FORBIDDEN = [
 const BUILTINS = new Set(builtinModules);
 
 let failed = false;
-const fail = (msg) => {
+const fail = (msg: string) => {
   console.error(`✗ ${msg}`);
   failed = true;
 };
 
-function packageName(specifier) {
+function packageName(specifier: string) {
   const parts = specifier.split("/");
   return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 }
 
-function importsOf(dir) {
-  const found = new Set();
+function importsOf(dir: string): Set<string> {
+  const found = new Set<string>();
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -56,11 +70,15 @@ function importsOf(dir) {
   return found;
 }
 
-function checkExports(name, dir, manifest) {
-  const entries =
-    typeof manifest.exports === "string"
-      ? { ".": { default: manifest.exports } }
-      : (manifest.exports ?? {});
+function entriesOf(manifest: Manifest): Record<string, ExportTarget | string> {
+  if (typeof manifest.exports === "string") {
+    return { ".": { default: manifest.exports } };
+  }
+  return manifest.exports ?? {};
+}
+
+function checkExports(name: string, dir: string, manifest: Manifest) {
+  const entries = entriesOf(manifest);
   if (!entries["."]) fail(`${name}: \`exports\` has no "." entry`);
   for (const [subpath, target] of Object.entries(entries)) {
     if (typeof target !== "object" || !target.types || !target.default) {
@@ -79,15 +97,17 @@ function checkExports(name, dir, manifest) {
     }
   }
   const root = entries["."];
-  if (root && manifest.main !== root.default) {
-    fail(`${name}: "main" should be ${root.default}`);
-  }
-  if (root && manifest.types !== root.types) {
-    fail(`${name}: "types" should be ${root.types}`);
+  if (typeof root === "object") {
+    if (manifest.main !== root.default) {
+      fail(`${name}: "main" should be ${root.default}`);
+    }
+    if (manifest.types !== root.types) {
+      fail(`${name}: "types" should be ${root.types}`);
+    }
   }
 }
 
-function checkDependencies(name, dir, manifest) {
+function checkDependencies(name: string, dir: string, manifest: Manifest) {
   const declared = new Set([
     ...Object.keys(manifest.dependencies ?? {}),
     ...Object.keys(manifest.peerDependencies ?? {}),
@@ -109,26 +129,26 @@ function checkDependencies(name, dir, manifest) {
 
 const versions = execFileSync(
   process.execPath,
-  ["scripts/release-versions.mjs"],
+  [path.join(ROOT, "scripts", "release-versions.ts")],
   { cwd: ROOT, encoding: "utf8" }
 );
 
-for (const line of versions.trim().split("\n")) {
+for (const line of versions.trim().split("\n").filter(Boolean)) {
   const [name] = line.split(" ");
-  const before = failed;
+  const before: boolean = failed;
   failed = false;
   const dir = fs.realpathSync(path.join(ROOT, "node_modules", name));
-  const manifest = readJson(path.join(dir, "package.json"));
+  const manifest = readJson<Manifest>(path.join(dir, "package.json"));
   const [result] = JSON.parse(
     execFileSync("npm", ["pack", "--dry-run", "--json", "-w", name], {
       cwd: ROOT,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     })
-  );
+  ) as [{ files: { path: string }[] }];
   const files = new Set(result.files.map((f) => f.path));
 
-  const exportTargets = Object.values(manifest.exports ?? {}).flatMap((t) =>
+  const exportTargets = Object.values(entriesOf(manifest)).flatMap((t) =>
     typeof t === "string" ? [t] : Object.values(t)
   );
   for (const file of [...REQUIRED, ...exportTargets]) {

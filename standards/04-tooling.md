@@ -83,13 +83,30 @@ The scripts behind the required checks have **one canonical copy**, in this repo
 `scripts/<name>`. A diff against this repository shows drift; a change goes here first and is then
 copied out.
 
-| Script                      | Run by                               | Does                                                                                              |
-| --------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `sort-imports.ts`           | `sort-imports`, `sort-imports:check` | Sorts imports by length ([code style](code-style.md#import-ordering))                             |
-| `check-licenses.mjs`        | `license:check`                      | Production dependency licenses against the allowlist ([1.3](01-licensing.md#13-third-party-code)) |
-| `check-pack.mjs`            | `pack:check`                         | A published package's contents, exports and dependencies ([4.6](#46-published-packages))          |
-| `check-readme-examples.mjs` | `readme:check`                       | Type-checks and runs README examples ([4.6](#46-published-packages))                              |
-| `release-versions.mjs`      | `pack:check`, `publish.yml`          | Lists the released packages and their versions                                                    |
+| Script                     | Run by                               | Does                                                                                              |
+| -------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `sort-imports.ts`          | `sort-imports`, `sort-imports:check` | Sorts imports by length ([code style](code-style.md#import-ordering))                             |
+| `check-licenses.ts`        | `license:check`                      | Production dependency licenses against the allowlist ([1.3](01-licensing.md#13-third-party-code)) |
+| `check-pack.ts`            | `pack:check`                         | A published package's contents, exports and dependencies ([4.6](#46-published-packages))          |
+| `check-readme-examples.ts` | `readme:check`                       | Type-checks and runs README examples ([4.6](#46-published-packages))                              |
+| `release-versions.ts`      | `pack:check`, `publish.yml`          | Lists the released packages and their versions                                                    |
+
+Scripts are TypeScript, run directly by Node (`node scripts/<name>.ts`), which strips the types
+when it loads them: no `tsx` and no build step. Because Node strips types without checking or
+transforming anything, scripts follow its rules, and `tsconfig.scripts.json` enforces them:
+
+- **Type-checked separately.** Node runs a script with type errors, so the `check` script runs
+  `tsc -p tsconfig.scripts.json`.
+- **Erasable syntax only** (`erasableSyntaxOnly`): no `enum`, `namespace`, constructor parameter
+  properties or legacy decorators.
+- **`import type` for types** (`verbatimModuleSyntax`), so Node never tries to load a type at
+  run time.
+- **`.ts` extensions on a script's local imports** (`./lib.ts`, with
+  `allowImportingTsExtensions`), unlike package source, which imports `.js` and is compiled.
+- **No `paths` aliases**: Node ignores `tsconfig.json` at run time.
+
+Package source isn't run this way. Servers, SDKs and libraries are compiled by `tsc` and keep `.js`
+import extensions (4.1); a service's `dev` script runs its source with `tsx`, which resolves those.
 
 This repository's CI checks that the templates' copies are identical (`node
 scripts/shared-files.ts --check`).

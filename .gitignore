@@ -4,8 +4,8 @@ node_modules/
 **/coverage/
 *.tsbuildinfo
 *.tgz
-.nx/cache
-.nx/workspace-data
+**/.nx/cache
+**/.nx/workspace-data
 templates/*/packages/*/LICENSE
 templates/*/packages/*/NOTICE
 .env*

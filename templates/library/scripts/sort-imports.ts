@@ -6,8 +6,8 @@
  * before anything else is evaluated. A comment above the first import (a file
  * header) stays above the imports.
  *
- *   npx tsx scripts/sort-imports.ts [paths...]          # sort in place
- *   npx tsx scripts/sort-imports.ts --check [paths...]  # list unsorted files, exit 1 if any
+ *   node scripts/sort-imports.ts [paths...]          # sort in place
+ *   node scripts/sort-imports.ts --check [paths...]  # list unsorted files, exit 1 if any
  *
  * Paths are files or directories; the default is every package's and app's `src/`.
  */

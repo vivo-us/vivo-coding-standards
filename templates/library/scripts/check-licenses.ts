@@ -2,9 +2,16 @@
 // Fails when a production dependency's license is outside the allowlist in the
 // Vivo open-source standards (section 1.3). Approved exceptions are listed by
 // package name in license-exceptions.json.
-import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
+
+interface LsNode {
+  name?: string;
+  version?: string;
+  path?: string;
+  dependencies?: Record<string, LsNode>;
+}
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -23,10 +30,10 @@ const ALLOWED = new Set([
 
 const { packages: exceptions } = JSON.parse(
   readFileSync(path.join(ROOT, "license-exceptions.json"), "utf8")
-);
+) as { packages: string[] };
 
 // An SPDX expression passes when one OR-alternative has only allowed licenses.
-function allowed(expression) {
+function allowed(expression: string) {
   return expression
     .replace(/[()]/g, "")
     .split(/\s+OR\s+/)
@@ -35,21 +42,25 @@ function allowed(expression) {
     );
 }
 
-function licenseOf(dir) {
+function licenseOf(dir: string): string {
   const manifest = JSON.parse(
     readFileSync(path.join(dir, "package.json"), "utf8")
   );
   if (typeof manifest.license === "string") return manifest.license;
   if (manifest.license?.type) return manifest.license.type;
   if (Array.isArray(manifest.licenses)) {
-    return manifest.licenses.map((l) => l.type ?? l).join(" OR ");
+    return manifest.licenses
+      .map((l: { type?: string } | string) =>
+        typeof l === "string" ? l : l.type
+      )
+      .join(" OR ");
   }
   return "UNKNOWN";
 }
 
 // `npm ls` exits non-zero on problems such as a missing package, which must
 // fail the check too, so its status isn't swallowed.
-const tree = JSON.parse(
+const tree: LsNode = JSON.parse(
   execFileSync("npm", ["ls", "--omit=dev", "--all", "--long", "--json"], {
     cwd: ROOT,
     encoding: "utf8",
@@ -57,8 +68,8 @@ const tree = JSON.parse(
   })
 );
 
-const seen = new Map();
-(function collect(node) {
+const seen = new Map<string, { name: string; license: string }>();
+(function collect(node: LsNode) {
   for (const dep of Object.values(node.dependencies ?? {})) {
     // Workspace packages are this repository's own code, licensed Apache-2.0.
     // A workspace is linked into node_modules; its real path is outside it.
@@ -66,7 +77,7 @@ const seen = new Map();
       dep.path &&
       !realpathSync(dep.path).includes(`${path.sep}node_modules${path.sep}`);
     const key = `${dep.name}@${dep.version}`;
-    if (!isWorkspace && dep.path && !seen.has(key)) {
+    if (dep.path && dep.name && !isWorkspace && !seen.has(key)) {
       seen.set(key, { name: dep.name, license: licenseOf(dep.path) });
     }
     collect(dep);

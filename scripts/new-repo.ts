@@ -218,7 +218,7 @@ if (
 // tables need sorting and formatting again, with the generated repo's own script and settings.
 if (!values["skip-format"]) {
   if (fs.existsSync(path.join(outDir, "scripts", "sort-imports.ts"))) {
-    execFileSync("npx", ["--yes", "tsx", "scripts/sort-imports.ts"], {
+    execFileSync(process.execPath, ["scripts/sort-imports.ts"], {
       cwd: outDir,
       stdio: ["ignore", "ignore", "inherit"],
     });

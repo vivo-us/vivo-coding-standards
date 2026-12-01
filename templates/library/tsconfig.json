@@ -3,6 +3,6 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["packages/*/src/**/*", "scripts/**/*", "vitest.config.ts"],
+  "include": ["packages/*/src/**/*", "vitest.config.ts"],
   "exclude": ["node_modules", "**/dist"]
 }

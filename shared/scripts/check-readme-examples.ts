@@ -3,8 +3,8 @@
 // README against the built packages, the way a consumer would import them, so
 // documentation can't drift from the API. Run after `npm run build`.
 //
-//   node scripts/check-readme-examples.mjs          # check every README
-//   node scripts/check-readme-examples.mjs --keep   # keep the extracted files
+//   node scripts/check-readme-examples.ts          # check every README
+//   node scripts/check-readme-examples.ts --keep   # keep the extracted files
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
@@ -24,14 +24,12 @@ const readmes = [
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);
 
-const examples = [];
+const examples: { name: string; source: string }[] = [];
 for (const readme of readmes) {
   const text = fs.readFileSync(readme, "utf8");
   let index = 0;
   for (const match of text.matchAll(/```ts\n([\s\S]*?)```/g)) {
-    const name = `${path
-      .relative(ROOT, readme)
-      .replace(/[/.]/g, "_")}_${++index}.ts`;
+    const name = `${path.relative(ROOT, readme).replace(/[/.]/g, "_")}_${++index}.ts`;
     fs.writeFileSync(path.join(OUT, name), match[1]);
     examples.push({ name, source: path.relative(ROOT, readme) });
   }
@@ -49,7 +47,6 @@ fs.writeFileSync(
         strict: true,
         noEmit: true,
         skipLibCheck: true,
-        allowImportingTsExtensions: true,
         types: ["node"],
       },
       include: ["*.ts"],
@@ -62,16 +59,17 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(OUT, "package.json"), '{ "type": "module" }\n');
 
 let failed = false;
-const step = (what, fn) => {
+function step(what: string, run: () => void) {
   try {
-    fn();
+    run();
   } catch (err) {
-    process.stdout.write(err.stdout ?? "");
-    process.stderr.write(err.stderr ?? "");
+    const { stdout, stderr } = err as { stdout?: string; stderr?: string };
+    process.stdout.write(stdout ?? "");
+    process.stderr.write(stderr ?? "");
     console.error(`✗ ${what}`);
     failed = true;
   }
-};
+}
 
 console.log(`Checking ${examples.length} README examples…`);
 step("a README example does not type-check against the built packages", () =>

@@ -10,13 +10,13 @@ Guidance for Claude Code when working in this repository.
 
 ## Layout
 
-| Path                       | Holds                                                                             |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `packages/core/src/`       | The library; `index.ts` is its only public entry                                  |
-| `packages/core/src/tests/` | Unit tests, mirroring `src/` (not published)                                      |
-| `scripts/`                 | `sort-imports.ts`, `check-licenses.mjs`, `check-pack.mjs`, `release-versions.mjs` |
-| `.github/workflows/`       | CI, version-plan check, version-bump PR, publish, PR labels                       |
-| `.nx/version-plans/`       | Pending version plans                                                             |
+| Path                       | Holds                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `packages/core/src/`       | The library; `index.ts` is its only public entry                               |
+| `packages/core/src/tests/` | Unit tests, mirroring `src/` (not published)                                   |
+| `scripts/`                 | `sort-imports.ts`, `check-licenses.ts`, `check-pack.ts`, `release-versions.ts` |
+| `.github/workflows/`       | CI, version-plan check, version-bump PR, publish, PR labels                    |
+| `.nx/version-plans/`       | Pending version plans                                                          |
 
 ## Key conventions
 

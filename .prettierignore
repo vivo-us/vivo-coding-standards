@@ -7,3 +7,4 @@
 **/LICENSE
 **/prisma/migrations/
 **/openapi/bundled-openapi.yaml
+**/charts/*/templates/
