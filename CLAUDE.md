@@ -16,6 +16,9 @@ is done.
 | `standards/NN-<topic>.md` | One section of the standards each, numbered as in the README                               |
 | `standards/code-style.md` | The full code-style reference that section 4 points to                                     |
 | `skills/<name>/SKILL.md`  | The canonical shared skills; the README's Skills section says which repositories need each |
+| `shared/scripts/`         | Canonical copies of the scripts every repository carries (standards 4.7)                   |
+| `templates/<kind>/`       | Runnable template repositories; `scripts/new-repo.ts` generates from them                  |
+| `scripts/`                | The generator, the template CI runner and the shared-files check                           |
 | `.github/`                | PR template, CODEOWNERS, CI (Prettier) and the PR label workflow                           |
 
 ## Key conventions
@@ -28,6 +31,8 @@ is done.
   rename them without updating the links.
 - When a standard changes, the skills in `skills/` that depend on it change in the same PR.
 - Markdown is formatted with Prettier (`npx prettier@3 --check .`).
+- Change a shared script in `shared/`, never in a template, then run
+  `node scripts/shared-files.ts --write`.
 
 ## Local development
 

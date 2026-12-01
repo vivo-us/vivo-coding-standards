@@ -24,12 +24,12 @@ The same Prettier settings in every repository:
 These checks run in CI ([Section 8](08-ci.md)) and fail the build. Every repository has the same
 root scripts:
 
-| Script                                        | Checks                                                           | Fix                    |
-| --------------------------------------------- | ---------------------------------------------------------------- | ---------------------- |
-| `format:check`                                | Prettier                                                         | `npm run format`       |
-| `sort-imports:check`                          | Import order: single-line imports longest first, then multi-line | `npm run sort-imports` |
-| `lint`                                        | ESLint                                                           | —                      |
-| `check` (per package, `nx run-many -t check`) | `tsc --noEmit`                                                   | —                      |
+| Script                                        | Checks                                                                                                                                  | Fix                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `format:check`                                | Prettier                                                                                                                                | `npm run format`       |
+| `sort-imports:check`                          | Import order, with the shared `scripts/sort-imports.ts` ([4.7](#47-shared-scripts)): single-line imports longest first, then multi-line | `npm run sort-imports` |
+| `lint`                                        | ESLint                                                                                                                                  | —                      |
+| `check` (per package, `nx run-many -t check`) | `tsc --noEmit`                                                                                                                          | —                      |
 
 ## 4.3 TypeScript rules
 
@@ -75,3 +75,21 @@ Applies to every package published to npm.
   against the built package and runs it.
 - **Type-level tests** (`*.test-d.ts`, run with Vitest's typecheck) pin the public types, so a
   change that widens one to `any` fails CI.
+
+## 4.7 Shared scripts
+
+The scripts behind the required checks have **one canonical copy**, in this repository's
+[`shared/scripts/`](../shared/scripts/). Every repository carries identical copies at
+`scripts/<name>`. A diff against this repository shows drift; a change goes here first and is then
+copied out.
+
+| Script                      | Run by                               | Does                                                                                              |
+| --------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `sort-imports.ts`           | `sort-imports`, `sort-imports:check` | Sorts imports by length ([code style](code-style.md#import-ordering))                             |
+| `check-licenses.mjs`        | `license:check`                      | Production dependency licenses against the allowlist ([1.3](01-licensing.md#13-third-party-code)) |
+| `check-pack.mjs`            | `pack:check`                         | A published package's contents, exports and dependencies ([4.6](#46-published-packages))          |
+| `check-readme-examples.mjs` | `readme:check`                       | Type-checks and runs README examples ([4.6](#46-published-packages))                              |
+| `release-versions.mjs`      | `pack:check`, `publish.yml`          | Lists the released packages and their versions                                                    |
+
+This repository's CI checks that the templates' copies are identical (`node
+scripts/shared-files.ts --check`).

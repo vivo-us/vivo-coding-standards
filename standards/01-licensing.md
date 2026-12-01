@@ -38,7 +38,7 @@ Add a paragraph below that for each of these:
 
 CI checks every production dependency against this allowlist and fails on anything else
 (`npm run license:check`). The check covers production dependencies only; dev-only tools don't
-ship. Use the templates' [`scripts/check-licenses.mjs`](../templates/library/scripts/check-licenses.mjs),
+ship. Use the shared [`scripts/check-licenses.mjs`](../shared/scripts/check-licenses.mjs) ([4.7](04-tooling.md#47-shared-scripts)),
 which reads each installed package's license from `npm ls` and evaluates `OR` / `AND` expressions.
 
 **Exceptions** (for example, LGPL-3.0 libvips, which `sharp` bundles as a separate native library)
