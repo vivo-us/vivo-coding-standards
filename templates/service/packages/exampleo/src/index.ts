@@ -1,4 +1,5 @@
 import "./preload.js";
+import { markStarted, startDraining } from "./utils/lifecycle.js";
 import { closeRedis, initializeRedis } from "./utils/redis.js";
 import { initializeTereo, stopTereo } from "./utils/tereo.js";
 import { maintainPartitions } from "./utils/partitions.js";
@@ -6,7 +7,6 @@ import { disconnectDatabase } from "./utils/db/prisma.js";
 import { shutdownTelemetry } from "./telemetry/index.js";
 import { tuneHttpServer } from "./utils/httpServer.js";
 import { createServer, type Server } from "node:http";
-import { startDraining } from "./utils/lifecycle.js";
 import { logger } from "./utils/logger.js";
 import env from "./env.js";
 import {
@@ -80,6 +80,7 @@ export const createAppServer = (port: number = env.PORT): ServerInstance => {
       if (runsWorker) await startWorker();
       if (env.ROLE === "worker")
         await startWorkerHealth(env.WORKER_HEALTH_PORT);
+      markStarted();
     },
 
     async stop() {
@@ -118,7 +119,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     setTimeout(() => {
       logger.error("Shutdown timed out; exiting");
       process.exit(1);
-    }, env.SHUTDOWN_TIMEOUT_MS).unref();
+    }, env.SHUTDOWN_TIMEOUT_SECONDS * 1000).unref();
     await appServer.stop();
     process.exit(code);
   };

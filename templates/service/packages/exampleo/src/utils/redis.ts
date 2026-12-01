@@ -3,10 +3,18 @@ import { logger } from "./logger.js";
 import { Redis } from "ioredis";
 import env from "../env.js";
 
+// A stalled Redis must not hang a request: a command fails after this long.
+export const REDIS_COMMAND_TIMEOUT_MS = 1000;
+
 // Connects in initializeRedis(), not on import, so importing it opens nothing.
+// A command queued while Redis is unreachable was never sent, so it may wait
+// out a few reconnects; one in flight when the connection drops may already
+// have run, so it fails rather than being sent again.
 export const redis = new Redis(env.REDIS_URL, {
   lazyConnect: true,
-  maxRetriesPerRequest: null,
+  commandTimeout: REDIS_COMMAND_TIMEOUT_MS,
+  maxRetriesPerRequest: 3,
+  autoResendUnfulfilledCommands: false,
   retryStrategy: redisRetryStrategy,
 });
 

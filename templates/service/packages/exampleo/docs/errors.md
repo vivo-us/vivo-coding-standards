@@ -55,3 +55,6 @@ is missing here.
   the first request still runs.
 - **503 `query_timeout`** is a statement that ran past `DB_STATEMENT_TIMEOUT_MS`; it carries
   `Retry-After`.
+- **503 `temporarily_unavailable`** means Postgres or Redis didn't answer (unreachable, or a Redis
+  command past its 1 s timeout); it carries `Retry-After`. Readiness stays up through such an
+  outage, so every pod answers this rather than leaving the load balancer nothing to route to.

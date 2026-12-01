@@ -64,7 +64,7 @@ export const EnvSchema = z
     TRUST_PROXY: z.string().default("false"),
     // On SIGTERM, how long draining may take before the process exits anyway.
     // Keep it below the pod's terminationGracePeriodSeconds.
-    SHUTDOWN_TIMEOUT_MS: int(1000, 600_000, 25_000),
+    SHUTDOWN_TIMEOUT_SECONDS: int(1, 600, 25),
     // Requests per second per caller, and per IP before authentication.
     RATE_LIMIT_PER_SECOND: int(1, 100_000, 50),
     RATE_LIMIT_PRE_AUTH_PER_SECOND: int(1, 100_000, 100),

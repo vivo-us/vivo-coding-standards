@@ -34,7 +34,9 @@ below are under `templates/service/packages/exampleo/src/`.
 | Reaper             | started by `getTereo().start()`                   | Claims due rows, sends them to Tereo, deletes on success; dispatches only where `ROLE` is not `api` |
 | Realtime hint      | `utils/realtime.ts`, `utils/db/realtimeOutbox.ts` | Writes a socket message on `tx`; the worker's `jobs/realtimeRelay.ts` publishes it after commit     |
 
-Tereo's database is not the service's, so nothing here writes Tereo's tables.
+Tereo's database is not the service's, so nothing here writes Tereo's tables. Tereo itself is the
+one exception to the SDK calls: it owns the outbox, so it writes audit entries and events with its
+own `logAuditTx(tx, …)` / `emitTx(tx, …)`, still inside `withTransaction`.
 
 <!-- project: the transaction helper's name if it differs, and any service-specific record written
 alongside the outbox in the same transaction (an activity table, a realtime hint). -->
@@ -123,8 +125,10 @@ await invalidateProject(project.id);
   (`publish(tx, rooms, message)` in `utils/realtime.ts`), addressed to rooms named `<kind>:<id>`.
 - The worker's relay job claims rows with `FOR UPDATE SKIP LOCKED`, publishes them through the
   socket.io Redis emitter and deletes them. API pods never emit.
-- The message is a hint (`{ type: "project.changed", id }`), never the data. Its types and room
-  helpers come from the `-sdk` package.
+- The message is a hint (`{ type: "project.changed", id }`), not the data. The one exception is a
+  stream whose clients can't refetch everything they show (chat): its messages may carry data when
+  each has a cursor the client resyncs from on reconnect; the service's docs say which messages
+  do. Types and room helpers come from the `-sdk` package.
 
 ## Setup
 

@@ -127,6 +127,9 @@ Never copy library source into the app or pin a vendored copy: depend on the pub
 - A message is a hint (`{ type: "project.changed", id }`): it invalidates the matching react-query
   queries. On reconnect the hook invalidates every active query, so the screen refetches what it
   shows. Nothing is replayed.
+- The exception is a stream the client can't refetch whole (chat), whose messages carry data with
+  a cursor: the feature applies them to its cache and, on reconnect, resyncs from the last cursor
+  it holds. The service's docs say which messages do.
 - Message and room types and room-name helpers come from the service's `-sdk` package.
 
 <!-- TODO(template-links): `templates/service/packages/exampleo-ui/src/lib/realtime.ts` and a

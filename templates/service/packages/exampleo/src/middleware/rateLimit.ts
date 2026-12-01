@@ -1,5 +1,4 @@
 import { RateLimiterRedis, RateLimiterRes } from "rate-limiter-flexible";
-import { withinRedisTimeout } from "../utils/redisTimeout.js";
 import { TooManyRequestsError } from "../utils/errors.js";
 import type { Request, RequestHandler } from "express";
 import { logger } from "../utils/logger.js";
@@ -25,7 +24,7 @@ const limit =
   ): RequestHandler =>
   async (req, _res, next) => {
     try {
-      await withinRedisTimeout(limiterOf().consume(keyOf(req)));
+      await limiterOf().consume(keyOf(req));
     } catch (err) {
       if (err instanceof RateLimiterRes) {
         throw new TooManyRequestsError(Math.ceil(err.msBeforeNext / 1000));

@@ -10,10 +10,11 @@ paths:
 # Backend Patterns
 
 A VIVO service is **one service** (`packages/<service>`) with **one Postgres database**, a schema per
-area and no `public` schema. Areas share one Express app, one `db` object and one env schema;
+area and no `public` schema. An area is one top-level folder under `routes/v1/`; the tables its
+routes own live in its schema. Areas share one Express app, one `db` object and one env schema;
 nothing calls another area over HTTP. Sign-in, permissions, audit, webhooks, files and
-notifications are **Tereo's**, reached through `@tereo-io/sdk`. Outbound HTTP to vendor APIs goes
-through `@dianemo/core`. The rules are standards section 5; this skill is how to follow them.
+notifications are **Tereo's**, reached through `@tereo-io/sdk`. Outbound HTTP to third-party APIs
+goes through `@dianemo/core`. The rules are standards section 5; this skill is how to follow them.
 
 **Worked example**: the service template in the
 [VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards) repository,
@@ -83,7 +84,9 @@ packages/<service>/
 - **404 hides what the caller may not see**: a row in another organization is `not_found`.
 - `errorHandler` maps body-parser errors (413 for an over-limit body), then database errors
   through `utils/prismaErrors.ts` (unique violation → 409, missing row → 404, statement timeout →
-  503 `query_timeout`); anything else is a 500 `server_error` that leaks nothing.
+  503 `query_timeout`, Postgres unreachable → 503 `temporarily_unavailable`), then a Redis command
+  that got no answer (503 `temporarily_unavailable`); anything else is a 500 `server_error` that
+  leaks nothing.
 - **Pagination** is by cursor: `limit` and an opaque base64url `cursor` (`utils/cursor.ts`); the
   answer is `{ data, hasMore, limit, nextCursor }`. No offsets or page numbers.
 - **Request IDs**: `utils/requestId.ts` keeps a well-formed `X-Request-Id` or makes one, returns it
@@ -106,7 +109,9 @@ packages/<service>/
   the highest router that covers no public route (`routes` skill). Never per route.
 - `requirePermission(PERMISSIONS.…)` goes on **every protected route**. Levels are
   `read < write < archive < delete < admin`, each including the ones before it; a service declares
-  only the levels it uses, named `<service>.<area>.<level>`.
+  only the levels it uses, named `<service>.<area>.<level>`. These five are the only levels: an
+  action that seems to need its own permission (export, private reads) gets the level it belongs
+  to, or its own area.
 - The organization comes from the **token**, never a header. Every query on organization-owned rows
   puts `organizationId` in its `where`; a row from another organization is a 404.
 - Finer access rules (ownership, grants, visibility) live in one place and are called from route
@@ -153,8 +158,10 @@ packages/<service>/
 
 ## Outbound HTTP (5.9, 5.16)
 
-- Every call to a vendor API goes through `@dianemo/core` (rate limits, retries). Integrations with
-  a specific vendor belong in dianemo-plugins, one package per vendor, never in the service.
+- Every call to a third-party API goes through `@dianemo/core` (rate limits, retries). Integrations
+  with a specific vendor belong in dianemo-plugins, one package per vendor, never in the service.
+  Protocol clients (OIDC, SMTP) and webhook delivery don't use it, but still go through the SSRF
+  guard.
 - A request to a **URL a user supplied** goes through the SSRF guard (`utils/ssrfGuard.ts`): it
   refuses private, loopback, link-local and metadata addresses after DNS and on every redirect,
   and connects only to the address it checked.
@@ -164,7 +171,9 @@ packages/<service>/
 - **HTTP server**: `utils/httpServer.ts` sets `keepAliveTimeout` above the load balancer's idle
   timeout, `headersTimeout` above that, and `requestTimeout`.
 - **Redis**: one module, `utils/redis.ts`: reconnect with backoff (`redisRetry.ts`), retry only
-  safe commands, time commands out (`redisTimeout.ts`).
+  commands that are safe to retry (one queued while disconnected waits out a few reconnects; one in
+  flight when the connection drops fails rather than being resent), and time every command out
+  (`commandTimeout`), so a stalled Redis can't hang a request.
 - **Secrets in the database** are sealed with AES-256-GCM under `ENCRYPTION_KEYS` /
   `ENCRYPTION_KEY_ID`, tagged with the key id (`utils/encryption.ts`), write-only through the API,
   never logged.
@@ -172,14 +181,19 @@ packages/<service>/
   wrong (permissions, keys, access settings), the change is broadcast on Redis pub/sub and every
   pod drops its copy (`utils/cacheBroadcast.ts`, `utils/projectCache.ts`), after commit.
 - **Retention**: every table that grows without bound has a retention job with its period in
-  configuration; high-volume tables are range-partitioned by month, and a job creates future
+  configuration; high-volume tables are range-partitioned by month (by day when a month is too
+  large to drop at once), and a job creates future
   partitions and drops expired ones (`utils/partitions.ts`, `jobs/projectActivityPartitions.ts`).
-- **Many pods**: jobs claim rows with `FOR UPDATE SKIP LOCKED`; work only one pod may do takes
-  `pg_try_advisory_xact_lock`. Nothing another pod needs lives in memory or on local disk.
+- **Many pods**: jobs claim rows with `FOR UPDATE SKIP LOCKED`; work only one pod may do takes a
+  lock: a Postgres advisory lock (`pg_try_advisory_xact_lock`) or a Redis lock with an expiry.
+  Nothing another pod needs lives in memory or on local disk: files go to object storage or a
+  `ReadWriteMany` volume.
 - **Shutdown**: on `SIGTERM`, fail readiness (`utils/lifecycle.ts`), drain sockets and HTTP, let
-  jobs finish, close Redis and Postgres, exit within `SHUTDOWN_TIMEOUT_MS` (`index.ts`'s `stop`).
-- **Health**: `/health/live` checks only the process; `/health/ready` checks Postgres and Redis and
-  fails while draining (`utils/health.ts`).
+  jobs finish, close Redis and Postgres, exit within `SHUTDOWN_TIMEOUT_SECONDS` (`index.ts`'s `stop`).
+- **Health**: `/health/live` checks only the process. `/health/ready` fails while the pod is still
+  starting or draining, and checks only what the pod can't serve without (`utils/health.ts`). It
+  doesn't check Postgres or Redis: an outage would take every pod out at once, so requests answer
+  503 instead.
 
 ## Websockets (5.14)
 
@@ -190,9 +204,13 @@ For services that push live updates (`templates/service/packages/exampleo/src/we
 - **Messages come from the outbox**: the change writes a realtime row in its transaction
   (`utils/realtime.ts`); the worker's relay job publishes it through the Redis emitter after commit
   (`jobs/realtimeRelay.ts`). API pods never emit directly.
-- **Hints, not data**: `{ type: "project.changed", id }`. Clients refetch; there is no replay.
-- **Rooms** are `<kind>:<id>`: each socket joins `user:<id>` and `org:<id>`; `subscribe` to a
-  resource room (`project:<id>`) is checked against the caller's permissions.
+- **Hints, not data**: `{ type: "project.changed", id }`. Clients refetch; there is no replay. The
+  exception is a stream whose clients can't refetch everything they show (chat): its messages may
+  carry data when each has a cursor the client resyncs from on reconnect, and the service's docs
+  say which messages do.
+- **Rooms** are `<kind>:<id>`: each socket joins `user:<id>` and `org:<id>` (the organization the
+  token is scoped to, when principals are per organization); `subscribe` to a resource room
+  (`project:<id>`) is checked against the caller's permissions.
 - **Re-checks**: a socket closes when its token expires and leaves rooms (or disconnects) when
   access is lost. Per-user and per-pod caps are enforced at handshake (`websocket/limits.ts`).
 - The `-sdk` package exports the message names, payload types and room-name helpers, nothing else
@@ -214,7 +232,7 @@ For services that push live updates (`templates/service/packages/exampleo/src/we
   `ghcr.io/vivo-us/<service>-migrate`). The Helm chart's migration hook and `docker-compose.yml`
   run the `migrate` image.
 - `charts/<service>`: separate `api` and `worker` Deployments, PDBs, probes, and
-  `terminationGracePeriodSeconds` longer than `SHUTDOWN_TIMEOUT_MS`.
+  `terminationGracePeriodSeconds` longer than `SHUTDOWN_TIMEOUT_SECONDS`.
 
 ## Adding a Resource
 

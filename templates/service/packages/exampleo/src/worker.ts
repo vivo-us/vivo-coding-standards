@@ -104,8 +104,8 @@ export const startWorkerHealth = (port: number): Promise<void> => {
     if (req.method !== "GET") return json(405, { error: "method_not_allowed" });
     if (path === "/health/live") return json(200, { status: "ok" });
     if (path === "/health/ready" || path === "/health") {
-      void checkReadiness().then((r) => json(readinessStatusCode(r), r));
-      return;
+      const readiness = checkReadiness();
+      return json(readinessStatusCode(readiness), readiness);
     }
     json(404, { error: "not_found" });
   });

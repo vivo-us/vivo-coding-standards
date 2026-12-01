@@ -1,6 +1,7 @@
 // @module-tag unit
 // @module-tag platform
 import { AppError, NotFoundError, toAppError } from "../../utils/errors.js";
+import { MaxRetriesPerRequestError } from "ioredis";
 import { UnauthorizedError } from "@tereo-io/sdk";
 import { describe, expect, it } from "vitest";
 
@@ -23,6 +24,21 @@ describe("toAppError", () => {
       type: "entity.too.large",
     });
     expect(toAppError(err)).toMatchObject({ statusCode: 413 });
+  });
+
+  it.each([
+    [
+      "Postgres is unreachable",
+      Object.assign(new Error("down"), { code: "P1001" }),
+    ],
+    ["a Redis command times out", new Error("Command timed out")],
+    ["Redis stays unreachable", new MaxRetriesPerRequestError(3)],
+  ])("answers 503 when %s", (_case, err) => {
+    expect(toAppError(err)).toMatchObject({
+      statusCode: 503,
+      code: "temporarily_unavailable",
+      headers: { "Retry-After": "1" },
+    });
   });
 
   it("hides anything else behind a 500", () => {

@@ -52,7 +52,7 @@ env: {}
 extraEnvFrom: []
 
 # Seconds the pods get after SIGTERM. Exampleo drains within
-# SHUTDOWN_TIMEOUT_MS (25 s by default); this leaves it room, and the API's
+# SHUTDOWN_TIMEOUT_SECONDS (25 by default); this leaves it room, and the API's
 # preStop sleep comes out of it too.
 terminationGracePeriodSeconds: 40
 

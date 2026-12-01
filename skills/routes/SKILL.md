@@ -25,7 +25,8 @@ included** (`/v1/status`, never `/status`). A service with a UI mounts the UI's 
 path-less, so it owns every path the API doesn't.
 
 `routes/v1/index.ts` mounts the API areas, each with its JSON body limit
-(`express.json({ limit: "100kb" })` unless a route needs more; standards 5.15).
+(`express.json({ limit: "100kb" })` unless a route needs more; standards 5.15). An **area** is one
+top-level folder under `routes/v1/`; its tables live in its own Postgres schema (standards 5.4).
 
 <!-- project: list what routes/index.ts and routes/v1/index.ts mount in this service, e.g.
 `routes/v1/index.ts` mounts the public `status/`, then `projects/` and `members/` behind

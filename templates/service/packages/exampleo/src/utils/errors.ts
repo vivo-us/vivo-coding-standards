@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { prismaErrorToAppError } from "./prismaErrors.js";
+import { MaxRetriesPerRequestError } from "ioredis";
 import { getRequestId } from "./requestId.js";
 import { HttpError } from "@tereo-io/sdk";
 import { logger } from "./logger.js";
@@ -112,11 +113,25 @@ export class QueryTimeoutError extends AppError {
 }
 
 export class ServiceUnavailableError extends AppError {
-  constructor(message = "Service unavailable") {
-    super(503, "temporarily_unavailable", message);
+  constructor(
+    message = "A service this request needs is unavailable; retry it shortly"
+  ) {
+    super(503, "temporarily_unavailable", message, undefined, {
+      "Retry-After": "1",
+    });
     this.name = "ServiceUnavailableError";
   }
 }
+
+// ioredis's errors for a command that never got an answer: Redis is
+// unreachable or stalled (utils/redis.ts bounds both).
+const redisUnavailableError = (err: unknown): AppError | null =>
+  err instanceof MaxRetriesPerRequestError ||
+  (err instanceof Error &&
+    (err.message === "Command timed out" ||
+      err.message === "Connection is closed."))
+    ? new ServiceUnavailableError()
+    : null;
 
 // The SDK's auth middleware throws these; anything else from it is a failed
 // call to Tereo, which the client must not see.
@@ -149,6 +164,7 @@ export const toAppError = (err: unknown): AppError => {
   return (
     bodyParserError(err) ??
     prismaErrorToAppError(err) ??
+    redisUnavailableError(err) ??
     new AppError(500, "server_error", "An unexpected error occurred")
   );
 };

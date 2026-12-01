@@ -11,11 +11,11 @@ describe("/health", () => {
   });
 
   it.each(["/health/ready", "/health"])(
-    "GET %s reports Postgres and Redis up, without a token",
+    "GET %s answers once the server has started, without a token",
     async (path) => {
       const res = await api("GET", path);
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ status: "ok", postgres: "ok", redis: "ok" });
+      expect(res.body).toEqual({ status: "ok" });
     }
   );
 });

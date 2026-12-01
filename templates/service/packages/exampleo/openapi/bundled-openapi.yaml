@@ -81,7 +81,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Readiness'
         '503':
-          description: Postgres or Redis does not answer, or the pod is shutting down
+          description: The pod is still starting, or shutting down
           content:
             application/json:
               schema:
@@ -110,8 +110,9 @@ paths:
         - Platform
       summary: Readiness
       description: |
-        Whether Postgres and Redis answer and the pod is not draining. A worker answers the same on
-        `WORKER_HEALTH_PORT`.
+        Whether the pod has started and is not draining. It doesn't check Postgres or Redis: during
+        their outage it stays ready and requests answer `503 temporarily_unavailable`. A worker
+        answers the same on `WORKER_HEALTH_PORT`.
 
         **Required permissions:** none; public.
       operationId: getReadiness
@@ -124,7 +125,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Readiness'
         '503':
-          description: Postgres or Redis does not answer, or the pod is shutting down
+          description: The pod is still starting, or shutting down
           content:
             application/json:
               schema:
@@ -613,25 +614,13 @@ components:
       type: object
       required:
         - status
-        - postgres
-        - redis
       properties:
         status:
           type: string
           enum:
             - ok
-            - degraded
+            - starting
             - draining
-        postgres:
-          type: string
-          enum:
-            - ok
-            - fail
-        redis:
-          type: string
-          enum:
-            - ok
-            - fail
     Liveness:
       type: object
       required:

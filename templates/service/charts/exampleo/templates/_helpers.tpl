@@ -78,8 +78,8 @@ app.kubernetes.io/component: {{ .component }}
   value: {{ .Values.trustProxy | toString | quote }}
 - name: LOG_LEVEL
   value: {{ .Values.logLevel | quote }}
-- name: SHUTDOWN_TIMEOUT_MS
-  value: {{ mul (sub (int .Values.terminationGracePeriodSeconds) (add (int .Values.api.preStopSleepSeconds) 5)) 1000 | quote }}
+- name: SHUTDOWN_TIMEOUT_SECONDS
+  value: {{ sub (int .Values.terminationGracePeriodSeconds) (add (int .Values.api.preStopSleepSeconds) 5) | quote }}
 # @ui-start
 {{- with .Values.ui.clientId }}
 - name: UI_CLIENT_ID

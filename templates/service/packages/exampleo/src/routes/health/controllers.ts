@@ -6,7 +6,7 @@ export const getLiveness = (_req: Request, res: Response) => {
   res.json({ status: "ok" });
 };
 
-export const getReadiness = async (_req: Request, res: Response) => {
-  const readiness = await checkReadiness();
+export const getReadiness = (_req: Request, res: Response) => {
+  const readiness = checkReadiness();
   res.status(readinessStatusCode(readiness)).json(readiness);
 };

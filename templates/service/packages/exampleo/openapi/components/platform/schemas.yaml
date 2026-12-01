@@ -8,17 +8,11 @@ Liveness:
 
 Readiness:
   type: object
-  required: [status, postgres, redis]
+  required: [status]
   properties:
     status:
       type: string
-      enum: [ok, degraded, draining]
-    postgres:
-      type: string
-      enum: [ok, fail]
-    redis:
-      type: string
-      enum: [ok, fail]
+      enum: [ok, starting, draining]
 
 Status:
   type: object

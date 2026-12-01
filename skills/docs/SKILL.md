@@ -51,7 +51,7 @@ any with nothing to say (`templates/service/packages/exampleo/docs/projects.md`)
 5. **Data and retention**: partitioning, retention periods and the variables that set them,
    migration gotchas for this area's tables.
 6. **Jobs**: a table of each job, how often it runs, and **why it is safe on many worker pods**
-   (`FOR UPDATE SKIP LOCKED`, an advisory lock).
+   (`FOR UPDATE SKIP LOCKED`, an advisory lock, a Redis lock with an expiry).
 
 A cross-cutting area (realtime, provisioning) gets a page too, shaped by what a client needs:
 `realtime.md` covers connecting, refusals, rooms, messages, client events and how a message is

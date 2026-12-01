@@ -30,7 +30,7 @@ sealed under it remains.
 | `PORT`                              | `4041`                                    | The API's port                                                                                               |
 | `WORKER_HEALTH_PORT`                | `4042`                                    | A worker's `/health/live` and `/health/ready`                                                                |
 | `LOG_LEVEL`                         | `info`                                    | `fatal` … `trace`, or `silent`                                                                               |
-| `SHUTDOWN_TIMEOUT_MS`               | `25000`                                   | On SIGTERM, how long draining may take before the process exits anyway; keep it below the pod's grace period |
+| `SHUTDOWN_TIMEOUT_SECONDS`          | `25`                                      | On SIGTERM, how long draining may take before the process exits anyway; keep it below the pod's grace period |
 | `TRUST_PROXY`                       | `false`                                   | Express `trust proxy`: a hop count, a CIDR list or `false`; `true` is refused in production                  |
 | `CORS_ORIGINS`                      | none                                      | Browser origins allowed to call the API and open the socket, comma-separated. Never credentialed             |
 | `TEREO_CLIENT_ID`                   | `exampleo`                                | This service's client id in Tereo                                                                            |

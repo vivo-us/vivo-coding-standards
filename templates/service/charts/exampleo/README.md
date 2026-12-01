@@ -39,9 +39,10 @@ helm install exampleo oci://ghcr.io/vivo-us/charts/exampleo --version <version> 
 - `api.replicaCount: 2` and `worker.replicaCount: 2`, each with a PodDisruptionBudget
   (`minAvailable: 1`) and a preferred anti-affinity spreading its pods over nodes.
 - Requests and limits on both; liveness on `/health/live`, readiness on `/health/ready`, which
-  fails while Postgres or Redis is down and while the pod drains.
+  fails while the pod starts and while it drains. It doesn't fail on a Postgres or Redis outage,
+  which would take every pod out at once; requests answer `503 temporarily_unavailable` instead.
 - On SIGTERM a pod fails readiness, stops accepting, closes its sockets, finishes its requests and
-  jobs, and exits within `SHUTDOWN_TIMEOUT_MS`, set from `terminationGracePeriodSeconds` less the
+  jobs, and exits within `SHUTDOWN_TIMEOUT_SECONDS`, set from `terminationGracePeriodSeconds` less the
   API's `preStopSleepSeconds` and a margin.
 - Nothing is kept on local disk: the root filesystem is read-only, with an `emptyDir` at `/tmp`.
 - Sockets are WebSocket only, so the Service needs no session affinity.

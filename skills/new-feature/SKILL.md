@@ -26,8 +26,10 @@ app, through the service's public API and provisioning documents.
 ## Step 1: Declaration (`src/definitions/`)
 
 - [ ] Permissions `<service>.<area>.<level>`, declaring only the levels the feature uses:
-      `read < write < archive < delete < admin`, each including the ones before it. Add each to
-      the `PERMISSIONS` constant (`definitions/tereoDeclaration.ts`)
+      `read < write < archive < delete < admin`, each including the ones before it. These five are
+      the only levels: an action that seems to need its own (export, private reads) gets the level
+      it belongs to, or its own area. Add each to the `PERMISSIONS` constant
+      (`definitions/tereoDeclaration.ts`)
 - [ ] Roles, only if an existing role shouldn't simply cover the new permissions
 - [ ] Webhook event types `<service>.<resource>.<verb>`: in the `-sdk` package's event list and
       with a description in the declaration
@@ -44,7 +46,8 @@ app, through the service's public API and provisioning documents.
 - [ ] `npm run db:migrate -- --name <name>`; append raw SQL only for partitioning, partial/opclass
       indexes and CHECK constraints; on a partitioned table delete only the PK-reset statement
 - [ ] A table that grows without bound gets a retention job, its period in configuration; a
-      high-volume one is range-partitioned by month (`utils/partitions.ts`)
+      high-volume one is range-partitioned by month, or by day when a month is too large to drop at
+      once (`utils/partitions.ts`)
 - [ ] Raw SQL names the schema (`"<schema>"."projects"`)
 - [ ] `src/utils/db/<table>.ts` (find, list, create, update, archive, …), each write taking an
       optional `tx`; add it to `src/utils/db/index.ts` (`utils/db/projects.ts`)
@@ -67,8 +70,8 @@ Follow the `routes` skill (`routes/v1/projects/`).
       item routes in a singular `:param` folder (`Router({ mergeParams: true })`)
 - [ ] `requireAuth` is already mounted above (once, on the highest router covering no public
       route); a public route is mounted before it, under `/v1`
-- [ ] A user-supplied URL is fetched only through `utils/ssrfGuard.ts`; a vendor API only through
-      `@dianemo/core`
+- [ ] A user-supplied URL is fetched only through `utils/ssrfGuard.ts`; a third-party API only
+      through `@dianemo/core`
 - [ ] A secret the feature stores is sealed (`utils/encryption.ts`), write-only, never logged
 - [ ] A new error code goes in `docs/errors.md`
 - [ ] ESM `.js` on every relative import; `npm run sort-imports`
@@ -84,7 +87,8 @@ Follow the `outbox` skill (`routes/v1/projects/controllers.ts`'s `createProject`
 - [ ] A realtime hint (`publish(tx, rooms, message)`) if a UI shows the resource; its message type
       and room helper in the `-sdk` package
 - [ ] No network call inside the transaction; cache invalidation after commit
-- [ ] A new background job is safe on many workers (`FOR UPDATE SKIP LOCKED` or an advisory lock)
+- [ ] A new background job is safe on many workers (`FOR UPDATE SKIP LOCKED`, an advisory lock or a
+      Redis lock with an expiry)
       and scheduled in `worker.ts`
 
 ## Step 6: OpenAPI (`openapi/`)
