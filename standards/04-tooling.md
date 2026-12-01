@@ -39,10 +39,12 @@ root scripts:
 
 | Repository kind          | `engines.node`                                       | `.nvmrc`                                |
 | ------------------------ | ---------------------------------------------------- | --------------------------------------- |
-| Services (images we run) | Pinned to the current LTS major: `"22.x.x"`          | `22`                                    |
-| Published libraries      | A minimum: `">=20"` (the oldest LTS still supported) | `22` (the version used for development) |
+| Services (images we run) | Pinned to the current LTS major: `"26.x.x"`          | `26`                                    |
+| Published libraries      | A minimum: `">=22"` (the oldest LTS still supported) | `26` (the version used for development) |
 
-Libraries declare a minimum so they don't force their consumers onto one Node major.
+Libraries declare a minimum so they don't force their consumers onto one Node major. Both move
+when Node's release schedule does: services to a new LTS major once it enters active LTS, and
+libraries' minimum once the oldest LTS reaches end-of-life.
 
 ## 4.5 Comments
 

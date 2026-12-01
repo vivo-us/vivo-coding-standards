@@ -1,0 +1,13 @@
+{
+  "$comment": "Read by scripts/new-repo.ts and this repository's CI. Not copied into generated repos. ciSteps are the npm scripts .github/workflows/ci.yml runs, in order.",
+  "ciSteps": [
+    "format:check",
+    "sort-imports:check",
+    "lint",
+    "check",
+    "license:check",
+    "build",
+    "test:unit",
+    "pack:check"
+  ]
+}

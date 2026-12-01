@@ -1,0 +1,9 @@
+**/node_modules/
+**/dist/
+**/coverage/
+**/.nx/
+**/package-lock.json
+**/CHANGELOG.md
+**/LICENSE
+**/prisma/migrations/
+**/openapi/bundled-openapi.yaml

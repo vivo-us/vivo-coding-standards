@@ -1,0 +1,13 @@
+node_modules/
+**/node_modules/
+**/dist/
+**/coverage/
+*.tsbuildinfo
+*.tgz
+.nx/cache
+.nx/workspace-data
+templates/*/packages/*/LICENSE
+templates/*/packages/*/NOTICE
+.env*
+!.env.example
+.claude/worktrees/

@@ -1,0 +1,28 @@
+name: Templates
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Generate a library
+        run: node scripts/new-repo.ts --kind library --name testeo --out "$RUNNER_TEMP/testeo"
+
+      - name: Run the generated repo's CI steps
+        working-directory: ${{ runner.temp }}/testeo
+        run: node "$GITHUB_WORKSPACE/scripts/run-template-ci.ts" library

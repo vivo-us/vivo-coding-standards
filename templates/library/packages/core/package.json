@@ -1,0 +1,48 @@
+{
+  "name": "@exampleo-io/core",
+  "version": "0.0.0",
+  "description": "Parse and format human-readable durations such as \"1h30m\"",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/tests",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp ../../LICENSE ../../NOTICE .",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "duration",
+    "parse",
+    "format"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vivo-us/exampleo.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/vivo-us/exampleo#readme",
+  "bugs": {
+    "url": "https://github.com/vivo-us/exampleo/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
