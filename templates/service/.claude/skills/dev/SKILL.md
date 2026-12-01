@@ -1,57 +1,76 @@
 ---
 name: dev
-description: Exampleo dev command reference. Use when starting the project locally, managing the Docker stack, running tests, building packages, running Prisma (generate, migrations, seed), or running the format/lint/import-order checks before a PR.
+description: Exampleo dev command reference. Use when installing, building, starting the project locally, managing the Docker stack, running tests, running Prisma (generate, migrations), or running the pre-PR checks (format, import order, lint, types, licenses, package contents, version plan).
 ---
 
 # Exampleo Dev Commands
 
-Everything is a root npm script, an Nx target from a `packages/*/project.json`, Docker Compose, or
-Prisma run inside the service package. Commands below say which directory they run from.
+A service repository: the server `exampleo` (`packages/exampleo`, port 4041, a worker's probes
+on 4042) and its SDK `@exampleo-io/sdk` (`packages/exampleo-sdk`). There is no project CLI.
 
-There is no project CLI.
+<!-- @ui-start -->
 
-## Quick Reference
+The UI is `exampleo-ui` (`packages/exampleo-ui`, dev server on 4040), and its end-to-end tests
+are `exampleo-e2e` (`packages/exampleo-e2e`).
 
-| Task                       | Command                                               | Run from |
-| -------------------------- | ----------------------------------------------------- | -------- |
-| Install                    | `npm install`                                         | root     |
-| Format (fix / check)       | `npm run format` / `npm run format:check`             | root     |
-| Import order (fix / check) | `npm run sort-imports` / `npm run sort-imports:check` | root     |
-| Lint                       | `npm run lint`                                        | root     |
-| Type-check every package   | `npm run check`                                       | root     |
-| Create a version plan      | `npm run version-plan`                                | root     |
+<!-- @ui-end -->
 
-| Start Postgres, Redis and Tereo | `docker compose up -d postgres redis tereo` | root |
-| Start the whole stack (API, worker, Tereo) | `docker compose up --build` | root |
-| Run the service locally (watch) | `npm run dev` | `packages/exampleo` |
-| Unit tests (no database, Redis or server) | `npm run test:unit` | root or `packages/exampleo` |
-| SDK type tests | `npm run test:types` | root |
-| Integration tests, stack up and down included | `npm run test:int` | root |
-| Start / stop the test stack | `npm run test:stack:up` / `npm run test:stack:down` | root |
-| Integration tests against a running test stack | `npm run test:int` | `packages/exampleo` |
-| One test file | `npx vitest run --project int <path>` | `packages/exampleo` |
-| Tests by tag | `npm run test:local -- --tags-filter "<expr>"` | `packages/exampleo` |
-| Regenerate the Prisma client | `npm run prisma:generate` | root |
-| Create a migration (don't apply yet) | `npm run db:migrate -- --name <name>` | `packages/exampleo` |
-| Apply migrations | `npm run db:migrate:deploy` | `packages/exampleo` |
-| Lint / re-bundle the OpenAPI spec | `npm run openapi:lint` / `npm run openapi:build` | `packages/exampleo` |
-| Regenerate the Tereo provisioning documents | `npm run tereo:provisioning` | `packages/exampleo` |
-| Lint the Helm chart | `npm run helm:lint` | root |
-| Docker smoke test | `npm run docker:smoke` | root |
+Everything is a root npm script, an Nx target from a package's `project.json` or `package.json`,
+Docker Compose, or Prisma run inside the service package. Commands say which directory they run
+from; "root" is the repository root.
 
-## Root npm scripts (`package.json`)
+## Setup
 
-| Script                                | Runs                                                                           |
-| ------------------------------------- | ------------------------------------------------------------------------------ |
-| `format` / `format:check`             | Prettier over every package's source                                           |
-| `lint`                                | ESLint, then each workspace's own `lint` script if it has one                  |
-| `sort-imports` / `sort-imports:check` | `scripts/sort-imports.ts` — single-line imports longest first, then multi-line |
-| `check`                               | `nx run-many -t check` (`tsc --noEmit` in every package)                       |
-| `version-plan`                        | `nx release plan` — writes a file under `.nx/version-plans/`                   |
+```sh
+fnm use            # or nvm use; reads .nvmrc (Node 26 for development)
+npm ci
+```
 
-## Nx targets
+`engines.node` is pinned to the LTS major for a service (`26.x.x`) and a minimum for a library
+(`>=22`); a library's code uses no API newer than that minimum.
 
-Run with `npx nx run Exampleo:<target>`, or across projects with `npx nx run-many -t <target>`.
+## Root Scripts
+
+Every repository has these (standards 4.2, 4.6, 7.1):
+
+| Script                                | Runs                                                                                                |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `format` / `format:check`             | Prettier                                                                                            |
+| `sort-imports` / `sort-imports:check` | `scripts/sort-imports.ts`: single-line imports longest first, then multi-line                       |
+| `lint`                                | ESLint                                                                                              |
+| `check`                               | `nx run-many -t check` (`tsc --noEmit` per package) and `tsc -p tsconfig.scripts.json`              |
+| `license:check`                       | Production dependencies against the license allowlist                                               |
+| `build`                               | `nx run-many -t build`                                                                              |
+| `test:unit`                           | The `unit` test project(s)                                                                          |
+| `test:types`                          | Type tests (`*.test-d.ts`) of the published packages                                                |
+| `pack:check`                          | What `npm pack` would ship for each published package, its exports and dependencies (after `build`) |
+| `readme:check`                        | Type-checks and runs every ` ```ts ` block in the published packages' READMEs (after `build`)       |
+| `version-plan`                        | `nx release plan`: writes a file under `.nx/version-plans/`                                         |
+
+| Script                              | Runs                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `prisma:generate`                   | Generates the Prisma client                                              |
+| `test:int`                          | The integration suite: brings the test stack up, runs it, brings it down |
+| `test:stack:up` / `test:stack:down` | The test stack alone (Postgres, Redis, Tereo)                            |
+| `openapi:check`                     | Lints the spec and fails if the committed bundle is stale                |
+| `helm:lint` / `docker:smoke`        | The chart lint and the image smoke test                                  |
+
+<!-- @ui-start -->
+
+`e2e:browsers` installs Playwright's Chromium, and `test:e2e` runs the suite in
+`packages/exampleo-e2e` against the whole stack.
+
+<!-- @ui-end -->
+
+The scripts in `scripts/` are TypeScript run directly by Node (`node scripts/<name>.ts`): no
+`tsx`, no build. The shared ones (`sort-imports.ts`, `check-licenses.ts`, `check-pack.ts`,
+`check-readme-examples.ts`, `release-versions.ts`) are identical copies of the standards
+repository's `shared/scripts/`; a change goes there first (standards 4.7). Sort specific files with
+`node scripts/sort-imports.ts <path>...`.
+
+## Nx Targets
+
+Run with `npx nx run <project>:<target>`, or across projects with `npx nx run-many -t <target>`.
 
 | Project            | Targets                                                      |
 | ------------------ | ------------------------------------------------------------ |
@@ -65,12 +84,53 @@ Run with `npx nx run Exampleo:<target>`, or across projects with `npx nx run-man
 
 <!-- @ui-end -->
 
-## When to Use What
+## Before Creating a PR
 
-### Starting development
+CI runs each of these as its own step and fails on any (standards 8):
 
 ```sh
-npm install
+npm run format:check && npm run sort-imports:check && npm run lint && npm run check \
+  && npm run license:check && npm run build && npm run test:unit && npm run test:types \
+  && npm run pack:check && npm run readme:check
+```
+
+CI runs `npm run prisma:generate` first, `npm run test:int` after `test:types`, and after
+`readme:check`: `npm run openapi:check`, `npm run helm:lint` and `npm run docker:smoke`.
+Then `npm run e2e:browsers` and `npm run test:e2e`. <!-- @ui-ignore -->
+
+`npm run format` and `npm run sort-imports` fix what their checks report. Run the focused tests for
+what you changed; CI runs the full suite.
+
+A change to a released package needs a version plan: `npm run version-plan`, then commit the file in
+`.nx/version-plans/`. A breaking change is `major`, also before 1.0. The PR description comes from
+the `pr-description` skill.
+
+A plan is needed for a change to `exampleo` (the `core` group, which versions the image and
+chart) or to `@exampleo-io/sdk`. `exampleo-ui` is in the `core` group too. <!-- @ui-ignore -->
+
+## Running Tests
+
+- Unit tests need no `.env`, database, Redis or server.
+- While working, run the focused tests (one file, or a tag expression); the full suite runs in CI,
+  or once at the end.
+- Details: the `test` skill.
+
+```sh
+npm run test:unit                                    # root: every unit project
+npm run test:types                                   # root: the SDK's type tests
+npm run test:int                                     # root: test stack up, suite, down
+npx vitest run --project int <path>                  # packages/exampleo, stack up: one file
+npm run test:local -- --tags-filter "<expr>"         # packages/exampleo: a tag expression
+```
+
+The test stack (`docker-compose.test.yml`) has its own Postgres database `exampleo_test` on 5472,
+Redis on 6419 (the tests use db 1) and the released Tereo image on 4031; the suite's server listens
+on 4041, so stop the dev server first. `TEST_DATABASE_URL`, `TEST_REDIS_URL`, `TEST_TEREO_URL` and
+`TEST_PORT` point it elsewhere.
+
+## Starting Development (services)
+
+```sh
 docker compose up -d postgres redis tereo                # host ports 5472 / 6419 / 4031
 cp packages/exampleo/.env.example packages/exampleo/.env
 npm run prisma:generate && npx nx run @exampleo-io/sdk:build
@@ -105,99 +165,75 @@ npm run e2e -w exampleo-e2e -- --grep "API token"        # one spec against it
 
 `docker compose up --build` runs the whole stack from source: the migrate image
 (`docker/Dockerfile`'s `migrate` target, which carries the Prisma CLI the app image leaves out)
-applies the migrations, then the app image (`runtime`) runs the API on 4041 and a worker. Host ports move with `EXAMPLEO_POSTGRES_PORT`, `EXAMPLEO_REDIS_PORT`, `TEREO_PORT` and
-`EXAMPLEO_PORT`. Tereo applies `packages/exampleo/tereo-provisioning.json` at start; its admin UI
-on :4031 logs a setup token on first start (`docker compose logs tereo | grep "not set up"`).
+applies the migrations, then the app image (`runtime`) runs the API on 4041 and a worker. Host
+ports move with `EXAMPLEO_POSTGRES_PORT`, `EXAMPLEO_REDIS_PORT`, `TEREO_PORT` and `EXAMPLEO_PORT`.
+Tereo applies `packages/exampleo/tereo-provisioning.json` at start; its admin UI on :4031 logs a
+setup token on first start (`docker compose logs tereo | grep "not set up"`).
 
-### Running tests
-
-- Unit tests need no `.env`, database, Redis or server.
-- Integration tests use a **separate** database and Redis db, never the dev ones, and start their own
-  server — stop the dev server first if it holds the port.
-- While working, run the focused tests (one file, or a tag expression); the full suite runs in CI, or
-  once at the end.
-- Details: the `test` skill.
-
-The test stack (`docker-compose.test.yml`) has its own Postgres database `exampleo_test` on 5472,
-Redis on 6419 (the tests use db 1) and Tereo on 4031; the suite's server listens on 4041.
-`TEST_DATABASE_URL`, `TEST_REDIS_URL`, `TEST_TEREO_URL` and `TEST_PORT` point it elsewhere.
-
-### After Prisma schema changes
+## After Prisma Schema Changes (services)
 
 1. Edit `prisma/schema.prisma`.
-2. `npm run db:migrate -- --name <what_changed>` — creates the migration without applying it.
+2. `npm run db:migrate -- --name <what_changed>`: creates the migration without applying it.
 3. Edit the generated SQL only where Prisma can't express something: append raw SQL for range
    partitioning, partial/opclass indexes and CHECK constraints. On a partitioned table delete the
-   PK-reset statement Prisma emits — only that statement.
-4. `npm run db:migrate:deploy`, then `npx prisma generate` if the client didn't regenerate. The test
-   database is migrated by the test setup on the next run.
+   PK-reset statement Prisma emits, only that statement.
+4. `npm run db:migrate:deploy`, then regenerate the client if it didn't. The test setup migrates
+   the test database on the next run.
 
-### After changing permissions, roles or event types
+## After Changing Permissions, Roles or Event Types (services)
 
-Regenerate the service's tereo provisioning document (`npm run tereo:provisioning`) and commit it with
-the source; a unit test fails when it is stale.
+Regenerate the Tereo provisioning document (`npm run tereo:provisioning`) and commit it with the
+source; a unit test fails when it is stale. Restart the test stack's Tereo so it applies it.
 
-### Before creating a PR
+## Docker (services)
 
-The same checks CI runs:
+| Command                                     | Purpose                                                 |
+| ------------------------------------------- | ------------------------------------------------------- |
+| `docker compose up -d postgres redis tereo` | Backing services for `npm run dev`                      |
+| `docker compose up --build`                 | The whole stack, built from source                      |
+| `docker compose logs -f exampleo`           | Tail the service                                        |
+| `docker compose down`                       | Stop, keep data                                         |
+| `docker compose down -v`                    | Stop **and delete** the database and volumes; ask first |
 
-1. `npm run format` (then `npm run format:check`)
-2. `npm run sort-imports` (then `npm run sort-imports:check`)
-3. `npm run lint`
-4. `npm run check`
-5. `npm run openapi:lint` if a spec changed (`npm run openapi:build` to re-bundle)
-6. The unit tests and the focused integration tests
-7. `npm run version-plan` if a released package changed — commit the file in `.nx/version-plans/`.
-   A breaking change is a `major` plan, even before 1.0.
+## Troubleshooting
 
-- `npm run readme:check`: every ```ts block in a README type-checks and runs against the built
-  packages.
-- `npm run pack:check`: what `npm pack` would ship for `@exampleo-io/sdk`.
-- `npm run helm:lint` and `npm run docker:smoke`.
-
-### Docker management
-
-| Command                                           | Purpose                                                  |
-| ------------------------------------------------- | -------------------------------------------------------- |
-| `docker compose up -d postgres redis`             | Backing services for `npm run dev`                       |
-| `docker compose up` / `docker compose up --build` | Whole stack / rebuild the image first                    |
-| `docker compose logs -f exampleo`                 | Tail the service                                         |
-| `docker compose down`                             | Stop, keep data                                          |
-| `docker compose down -v`                          | Stop **and delete** the database and volumes — ask first |
-
-### Troubleshooting
-
-- `.env not found at …` from vitest → copy `.env.example` to `.env` in the service package.
-- `EADDRINUSE` on the service's port in tests → a dev server or the compose container is still running.
-- Prisma client out of date (missing model/field types) → `npx prisma generate`.
+- `pack:check` or `readme:check` says `dist/…` is missing → `npm run build` first.
+- `license:check` fails on a new dependency → pick another, or get a maintainer's approval and add
+  it to `license-exceptions.json` and `NOTICE`.
+- An engine warning on install → use the Node version in `.nvmrc`.
+- (services) `.env not found` from vitest → copy `.env.example` to `.env` in the service package.
+- (services) `EADDRINUSE` in tests → a dev server or the compose stack holds the test port.
+- (services) Missing model or field types → regenerate the Prisma client.
 
 - `Timed out waiting for Tereo` in the int setup → the test stack is down: `npm run test:stack:up`.
 - `ETARGET` from `npm install` → this machine refuses packages published in the last day; use a
   range whose floor is older.
-- After changing permissions or event types, `definitions/tereoDeclaration.unit.test.ts` fails
-  until `npm run tereo:provisioning` regenerates the documents; restart the test stack's Tereo so
-  it applies them.
+- `definitions/tereoDeclaration.unit.test.ts` fails after a permission or event type change → run
+  `npm run tereo:provisioning` in `packages/exampleo`.
 
-## Prisma and destructive database commands
+## Prisma and Destructive Database Commands (services)
 
-Prisma detects when an AI agent runs it and refuses destructive commands — `prisma migrate reset`,
-`prisma db push --force-reset`, `prisma db push --accept-data-loss` — with a message telling the agent
-to stop and ask. The override is the `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION` env var.
+Prisma detects when an AI agent runs it and refuses destructive commands (`prisma migrate reset`,
+`prisma db push --force-reset`, `prisma db push --accept-data-loss`) with a message telling the
+agent to stop and ask. The override is the `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION` env var.
 
-**Never set that variable on your own judgment, and never work around the guard** — no `DROP SCHEMA`
-through `psql`, no `docker compose down -v` to get the same effect. Stop and tell the user the exact
-command, why you want it, that it irreversibly destroys the data, and which database it would hit
-(dev or test). Only if the user then explicitly consents in their own reply may the command be rerun
-with the variable set, as Prisma's message describes.
+**Never set that variable on your own judgment, and never work around the guard**: no
+`DROP SCHEMA` through `psql`, no `docker compose down -v` to get the same effect. Stop and tell the
+user the exact command, why you want it, that it irreversibly destroys the data, and which database
+it would hit (dev or test). Only if the user then explicitly consents in their own reply may the
+command be rerun with the variable set, as Prisma's message describes.
 
 ## DO
 
-- Run Prisma and vitest from the service package (Prisma reads `DATABASE_URL` from `.env` there).
-- Generate migrations with `--create-only` and review the SQL before applying.
-- Run the CI checks before pushing.
+- Run the CI checks before pushing
+- Add a version plan for every changed released package
+- (services) Run Prisma and vitest from the service package; generate migrations with
+  `--create-only` and review the SQL before applying
 
 ## DON'T
 
-- Don't point tests at the dev database.
-- Don't run `prisma migrate reset`, `db push --force-reset` or `docker compose down -v` without the
-  user's say-so.
+- Don't publish by hand: releases go through the version-bump PR and `publish.yml`
+- Don't edit a shared script in `scripts/` here; change it in the standards repository
+- (services) Don't point tests at the dev database
+- (services) Don't run `prisma migrate reset`, `db push --force-reset` or `docker compose down -v`
+  without the user's say-so

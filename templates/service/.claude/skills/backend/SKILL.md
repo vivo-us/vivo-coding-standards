@@ -1,6 +1,6 @@
 ---
 name: backend
-description: Backend patterns for this service — one Express/Prisma/Postgres service. Use when creating or changing routes, controllers, Zod validation, error handling, db functions, Prisma models or migrations, permissions or event types, audit entries or webhook events, env vars, or outbound HTTP calls.
+description: Backend patterns for this service — one Express/Prisma/Postgres service on Tereo. Use when creating or changing routes, controllers, Zod validation, error handling, db functions, Prisma models or migrations, permissions or event types, transactions, env vars, logging, outbound HTTP, Redis, caches, jobs, websockets, health and shutdown, or the Docker image.
 paths:
   - packages/exampleo/src/**
   - packages/exampleo/prisma/**
@@ -9,199 +9,262 @@ paths:
 
 # Backend Patterns
 
-A Vivo service is **one service** (`packages/exampleo`) with **one Postgres database**, a schema per
-area and no `public` schema. Areas share one Express app, one `db` object and one env schema;
-nothing calls another area over HTTP. Authentication, files, webhooks, notifications and audit are
-**tereo's**, reached through `@tereo-io/sdk`. Outbound HTTP goes through `@dianemo/core`.
+A VIVO service is **one service** (`packages/exampleo`) with **one Postgres database**, a schema per
+area and no `public` schema. An area is one top-level folder under `routes/v1/`; the tables its
+routes own live in its schema. Areas share one Express app, one `db` object and one env schema;
+nothing calls another area over HTTP. Sign-in, permissions, audit, webhooks, files and
+notifications are **Tereo's**, reached through `@tereo-io/sdk`. Outbound HTTP to third-party APIs
+goes through `@dianemo/core`. The rules are standards section 5; this skill is how to follow them.
 
-The service is `packages/exampleo`, port 4041 (a worker's probes on 4042). Its Postgres schemas
-are `exampleo` (projects, project activity, idempotency keys, the realtime outbox) and `core` (the
-Tereo SDK's outbox). Its one area is projects; realtime (sockets on `/ws`) and the jobs in
-`src/jobs/` serve it.
+**Worked example**: the service template in the
+[VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards) repository,
+`templates/service/packages/exampleo/`. Every file named below exists there; read it before writing
+your own. Paths below are relative to `packages/exampleo/`.
+
+`packages/exampleo` serves on port 4041 (a worker's probes on 4042). Its Postgres schemas are
+`exampleo`, for its tables, and `core`, for the Tereo outbox. Its areas are `projects` (with its
+`project_activity` table) and the table-less `status` and `me`.
 
 ## Package Layout
 
 ```
 packages/exampleo/
-├── prisma/schema.prisma          # The one schema; client generated to prisma/generated/client
-├── openapi/                      # One spec for the service (see the `openapi` skill)
-├── tereo-provisioning.json       # Generated from src/definitions/tereoDeclaration.ts; commit both
+├── prisma/schema.prisma        # The one schema; client generated to prisma/generated/client
+├── openapi/                    # One spec for the service (`openapi` skill)
+├── docs/                       # <area>.md, configuration.md, errors.md (`docs` skill)
+├── tereo-provisioning.json     # Generated from src/definitions/; commit both
 └── src/
-    ├── preload.ts                       # Loads .env; the FIRST import of every entry point
-    ├── env.ts                           # The one Zod env schema — `import env from "./env.js"`
-    ├── index.ts / app.ts / worker.ts    # Entry, Express app, background work (ROLE=all|api|worker)
-    ├── definitions/                     # What the service declares: permissions, roles, event types
-    ├── middleware/                      # Shared middleware: auth.ts (authenticate, callerOf, requirePermission), …
-    ├── routes/                          # Mirrors the URL (see the `routes` skill)
+    ├── preload.ts              # Loads .env; the FIRST import of every entry point
+    ├── env.ts                  # The one Zod env schema; `import env from "./env.js"`
+    ├── app.ts / worker.ts / index.ts   # Express app, background work, entry (ROLE=all|api|worker)
+    ├── telemetry/              # OpenTelemetry, loaded with node --import
+    ├── definitions/            # The Tereo declaration: PERMISSIONS, roles, event types
+    ├── middleware/             # auth.ts (requireAuth, requirePermission, callerOf), rateLimit, idempotency, uriLength
+    ├── routes/                 # Mirrors the URL (`routes` skill)
+    ├── websocket/              # socket.io on /ws: handshake auth, rooms, caps, re-checks
+    ├── jobs/                   # Worker jobs, scheduled in worker.ts
     ├── utils/
-    │   ├── db/{table}.ts                # Prisma calls, one file per table; db/index.ts = the one `db`
-    │   ├── errors.ts                    # AppError and its subclasses
-    │   ├── validateReq.ts               # validateBody / validateParams / validateQuery
-    │   ├── transaction.ts               # The mutation transaction helper (see the `outbox` skill)
-    │   ├── tereo.ts                     # The one @tereo-io/sdk core client
-    │   └── logger.ts                    # Pino
-    ├── jobs/                            # Background work, started from worker.ts
-    └── tests/                           # Mirrors src/ (see the `test` skill)
+    │   ├── db/<table>.ts       # Prisma calls, one file per table; db/index.ts = the one `db`
+    │   ├── errors.ts  prismaErrors.ts  validateReq.ts  requestId.ts  logger.ts
+    │   ├── transaction.ts  outbox.ts  tereo.ts  realtime.ts   # `outbox` skill
+    │   ├── redis.ts  httpServer.ts  health.ts  lifecycle.ts
+    │   └── cursor.ts  etag.ts  encryption.ts  ssrfGuard.ts  boundedCache.ts  cacheBroadcast.ts  partitions.ts
+    └── tests/                  # Mirrors src/ (`test` skill)
 ```
 
-## Route Layout and Registration Order
+## Entry Files and `ROLE` (5.1)
 
-Where a route's files go, what each file holds, `:param` folders and the order routes register in
-are in the `routes` skill (enforced by `tests/conventions/routeLayout.unit.test.ts`). **REQUIRED:**
-load it before adding or moving a route.
+- `preload.ts` is the first import of `index.ts`, the CLI, scripts and the tests' setup.
+- `app.ts` builds the Express app without listening. Order: `trust proxy` → `requestId` →
+  `uriLength` → `helmet()` → `cors({ origin: env.CORS_ORIGINS })` → `routes` → catch-all
+  `NotFoundError` → `errorHandler` (`templates/service/packages/exampleo/src/app.ts`).
+- `index.ts` starts by `ROLE`: `api` serves HTTP and sockets, `worker` runs jobs and answers
+  `/health/live` and `/health/ready` on `WORKER_HEALTH_PORT`, `all` does both. One image runs all
+  three. A service with no background work yet still has `worker.ts`.
 
 ## Validation
 
-- Always Zod. `validateBody(schema, req)`, `validateParams(schema, req)`, `validateQuery(schema, req)`
-  from `utils/validateReq.ts` — they throw `ValidationError` (400 `invalid_request`).
-- Ids are UUIDv7: param schemas use `z.guid()` — any 8-4-4-4-12 hex id, as Postgres takes it
-  (`z.uuid()` refuses ids outside RFC 9562's variants).
-- **Lists are cursor-paginated**: a limit, an opaque cursor and a sort; the response is
-  `{ data, hasMore, limit, nextCursor }`. No offset pagination.
-- Query flags (`includeArchived`) parse booleans with
-  `z.enum(["true","false"]).transform(v => v === "true")`, never `z.coerce.boolean()` (which reads
-  `"false"` as true).
+- Always Zod, from `schemas.ts`: `validateBody(schema, req)`, `validateParams`, `validateQuery`
+  (`utils/validateReq.ts`). They throw `ValidationError`: 400 `invalid_request` with
+  `issues: [{ path, message }]`, one per failed field.
+- Request bodies are `z.strictObject` so an unknown field is a 400, not silently dropped.
+- Ids are UUIDv7: param schemas use `z.guid()` (`z.uuid()` refuses ids outside RFC 9562's variants).
+- Query flags parse booleans with `z.enum(["true","false"]).transform(v => v === "true")`, never
+  `z.coerce.boolean()` (which reads `"false"` as true).
 
-## Error Handling
+## API Conventions (5.15)
 
-- Throw the classes from `utils/errors.ts` — never `res.status(400).json(...)`. All extend
-  `AppError`; the body is `{ error: <code>, error_description, ...details }`.
-- `ValidationError` 400 · `BadRequestError(code, message)` 400 · `UnauthorizedError` 401 ·
-  `ForbiddenError` 403 · `NotFoundError` 404 · `ConflictError(message, code?)` 409 ·
-  `TooManyRequestsError` 429 · `ServiceUnavailableError` 503. Archive state is a 409
-  (`resource_archived`, `already_archived`, `not_archived`).
-- A 404 means the row is not there **or the caller may not see it** — never reveal that a row the
-  caller cannot read exists.
-- Prisma constraint errors: map unique and restrict violations to a 409 with a specific message
-  (`utils/prismaErrors.ts`); unmapped ones reach `errorHandler` as a generic 409 `conflict`.
-- `errorHandler` is last in `app.ts`, after a catch-all `NotFoundError`. Anything it doesn't
-  recognise — a library error included — is a 500 `server_error` that leaks nothing.
-- A new error code is documented where the service lists its codes, and in the OpenAPI responses.
+- **Errors**: throw the classes in `utils/errors.ts`, never `res.status(…).json(…)`. The body is
+  `{ error, error_description, issues?, request_id }`; `error` is a snake_case code clients branch
+  on. Classes: `ValidationError` 400 · `BadRequestError(code, msg)` 400 · `UnauthorizedError` 401 ·
+  `ForbiddenError` 403 · `NotFoundError` 404 · `ConflictError(msg, code?)` 409 ·
+  `PreconditionFailedError` 412 · `PayloadTooLargeError` 413 · `UriTooLongError` 414 ·
+  `TooManyRequestsError` 429 · `QueryTimeoutError` / `ServiceUnavailableError` 503.
+- A **new error code** goes in `docs/errors.md` and the operation's OpenAPI responses;
+  `tests/conventions/errorCodes.unit.test.ts` fails on a code missing from `errors.md`.
+- **404 hides what the caller may not see**: a row in another organization is `not_found`.
+- `errorHandler` maps body-parser errors (413 for an over-limit body), then database errors
+  through `utils/prismaErrors.ts` (unique violation → 409, missing row → 404, statement timeout →
+  503 `query_timeout`, Postgres unreachable → 503 `temporarily_unavailable`), then a Redis command
+  that got no answer (503 `temporarily_unavailable`); anything else is a 500 `server_error` that
+  leaks nothing.
+- **Pagination** is by cursor: `limit` and an opaque base64url `cursor` (`utils/cursor.ts`); the
+  answer is `{ data, hasMore, limit, nextCursor }`. No offsets or page numbers.
+- **Request IDs**: `utils/requestId.ts` keeps a well-formed `X-Request-Id` or makes one, returns it
+  on every response, puts it on every log line and in every error body.
+- **Limits**: an explicit JSON body limit on every area mount (100 KB unless a route needs more);
+  413 above it, 414 for an over-long URL (`middleware/uriLength.ts`), both in the error shape.
+- **Conditional requests**: a resource's `GET` and writes answer with an `ETag`
+  (`utils/etag.ts`); updates take `If-Match` and answer 412 when the row changed. Lock the row
+  (`SELECT … FOR UPDATE`) before checking, so the check still holds when the write lands
+  (`lockForWrite` in `routes/v1/projects/project/controllers.ts`).
+- **Idempotency**: `POST` routes take `Idempotency-Key` (`middleware/idempotency.ts`); the key and
+  response are stored with an expiry so a retry on any pod gets the same answer.
+- **Rate limits** are counted in Redis (`middleware/rateLimit.ts`): one budget across pods.
 
-## Authentication, Organizations and Access
+## Authentication, Organizations and Access (5.7)
 
-- Callers sign in through tereo. Tokens are checked by the service's `authenticate` middleware
-  (`middleware/auth.ts`, built on `@tereo-io/sdk`), mounted **once** on the router above what it
-  protects — never per route. Controllers read the caller with `callerOf(req)`.
-- `requirePermission(name)` goes on **each route**. Permission names are tereo's dotted,
-  hierarchical form, `exampleo.<resource>.<action>`: `read < write < archive < delete < admin`;
-  `x.admin` covers its subtree, and the bare `admin` covers everything.
+- Callers sign in through Tereo. `requireAuth` (`middleware/auth.ts`, on `@tereo-io/sdk`'s
+  `auth.requireAuth`) verifies the token and sets the caller; controllers read it with
+  `callerOf(req)`. It is mounted **once**: on `/v1` when there are no public routes, otherwise on
+  the highest router that covers no public route (`routes` skill). Never per route.
+- `requirePermission(PERMISSIONS.…)` goes on **every protected route**. Levels are
+  `read < write < archive < delete < admin`, each including the ones before it; a service declares
+  only the levels it uses, named `exampleo.<area>.<level>`. These five are the only levels: an
+  action that seems to need its own permission (export, private reads) gets the level it belongs
+  to, or its own area.
 - The organization comes from the **token**, never a header. Every query on organization-owned rows
-  puts `organizationId` in its base `where`; a row from another organization is a 404.
-- Finer access rules (ownership, grants, visibility) live in one place per service and are called
-  from route middleware or controllers — never re-implemented inline.
-- The service's permissions, roles and event types are declared in `src/definitions/` and written
-  to its tereo provisioning document (`npm run tereo:provisioning`); commit both together.
+  puts `organizationId` in its `where`; a row from another organization is a 404.
+- Finer access rules (ownership, grants, visibility) live in one place and are called from route
+  middleware or controllers, never re-implemented inline.
+- Permissions, roles, event types and clients are declared in `src/definitions/` and written to
+  the provisioning document (`npm run tereo:provisioning`); commit both. Nothing is created over HTTP.
+- MCP tools are served through `@tereo-io/mcp`, each gated by a Tereo permission.
 
-`requireAuth` (this repo's name for `authenticate`) is mounted once, on the `/v1/projects` mount
-in `routes/v1/index.ts`: `/v1/status` is public and mounted before it. Controllers read the caller
-with `callerOf(req)`; `requirePermission(PERMISSIONS.…)` on each route. Organization scoping is in
-the queries (`db.projects.findInOrganization`); there is no finer access rule yet.
+`requireAuth` goes on the `/v1/projects` mount, after the public `/v1/status`; `/v1/me` takes
+`requireFreshAuth`, which skips the introspection cache, so a UI reloading it after a permission
+change gets the current permissions.
+Organization scope and the archived-row checks live in the projects controllers and
+`utils/projectCache.ts`.
 
-## Database Layer
+## Database Layer (5.4)
 
-- Prisma calls live in `utils/db/{table}.ts`, one file per table, aggregated by `utils/db/index.ts`
-  into one default export: `import db from "../../utils/db/index.js"` → `db.projects.get(id)`.
-- Controllers call `db.*`, not `prisma`.
-- Every write function takes an optional transaction: `(…, tx?: Prisma.TransactionClient)` with
-  `const client = tx ?? prisma;`.
-- `get` throws `NotFoundError`; `findById` / `getBy…` return `null` for the caller to decide.
-- No network call (tereo, an outbound HTTP request) inside a transaction: the round trip holds the
-  transaction's row locks. Make it before, or after commit.
-- **Raw SQL** names the schema on every table — `"exampleo"."projects"`, `"core"."core_outbox"`.
-  There is no `public` schema.
+- Prisma calls live in `utils/db/<table>.ts`, one file per table, gathered into one default export
+  by `utils/db/index.ts`: `db.projects.findInOrganization(id, orgId)`. Code outside `utils/db/`
+  never calls Prisma.
+- Every write function takes an optional `tx?: Prisma.TransactionClient` (`tx ?? prisma`).
+- **Transactions open in controllers**, through `withTransaction(async (tx) => …)` from
+  `utils/transaction.ts`; nothing outside `utils/` calls `$transaction`. Audit and events go on
+  that `tx` (`outbox` skill).
+- **No network call inside a transaction** (Tereo, an HTTP API, a Redis publish): the round trip
+  holds row locks and a connection. `utils/tereo.ts` refuses Tereo calls made inside one.
+- **Raw SQL** names the schema on every table: `"exampleo"."projects"`, `"core"."core_outbox"`.
+- **Statement timeout**: every connection gets `statement_timeout` (30 s default,
+  `DB_STATEMENT_TIMEOUT_MS`, in `utils/db/prisma.ts`). Known-long work raises it for its own
+  transaction with `withStatementTimeout` (`SET LOCAL`); nothing turns it off.
 
-## Prisma Conventions
+## Prisma Conventions and Migrations (5.5, 5.6)
 
-- One `prisma/schema.prisma`; every model and enum carries `@@schema("exampleo")`. Import the client
-  and types from `prisma/generated/client/index.js`.
-- `id String @id @default(uuid(7)) @db.Uuid`; foreign keys `@db.Uuid`.
-- camelCase fields, `@map("snake_case")` columns, `@@map("table_name")` tables.
-- `createdAt @default(now())`, `updatedAt @updatedAt`, both mapped.
-- **Actors**: every mutation records who made it. Every "who" column (`createdBy`, `userId`, …) is a
-  `@db.Uuid` naming a real actor — a person, a service account acting for a client, or the
-  service's system user for background work — never free text.
-- **Archive, don't delete**: archivable rows have `archivedAt DateTime? @map("archived_at")` +
-  `@@index([archivedAt])`; mutations on archived rows are refused. Users and organizations are
+- One `prisma/schema.prisma`; every model and enum carries `@@schema("exampleo")`.
+- `id String @id @default(uuid(7)) @db.Uuid`; camelCase fields with `@map("snake_case")`,
+  `@@map("table_name")`; `createdAt @default(now())`, `updatedAt @updatedAt`, both mapped.
+- **Actors**: every mutation records who made it (`createdBy`, `updatedBy`, `userId`, …), a Tereo
+  user id: a person, a client's service account, or the service's system user for background work.
+  In an app service it is a `@db.Uuid` without a foreign key (users live in Tereo).
+- **Archive, don't delete**: `archivedAt DateTime? @map("archived_at")` + `@@index([archivedAt])`;
+  changes to archived rows are refused (409 `resource_archived`). Users and organizations are
   deactivated or archived, never deleted.
-- Organization-owned models have `organizationId` (`@db.Uuid`), indexed with the columns lists
-  filter on.
+- Migrations: `npm run db:migrate -- --name <name>` (`prisma migrate dev --create-only`), review
+  the SQL, then `npm run db:migrate:deploy`. Append raw SQL only for range partitioning,
+  partial/opclass/GIN indexes and CHECK constraints. On a partitioned table delete only the
+  PK-reset statement Prisma emits (`prisma/migrations/*_init/migration.sql` partitions
+  `project_activity`).
 
-## Migrations
+## Outbound HTTP (5.9, 5.16)
 
-- `npx prisma migrate dev --create-only --name <name>`, review the SQL, then
-  `npx prisma migrate deploy`.
-- Append raw SQL only for what Prisma can't express: range partitioning, partial/opclass/GIN
-  indexes, CHECK constraints.
-- On a range-partitioned table Prisma emits a PK-reset statement Postgres rejects — delete only that
-  statement.
+- Every call to a third-party API goes through `@dianemo/core` (rate limits, retries). Integrations
+  with a specific vendor belong in dianemo-plugins, one package per vendor, never in the service.
+  Protocol clients (OIDC, SMTP) and webhook delivery don't use it, but still go through the SSRF
+  guard.
+- A request to a **URL a user supplied** goes through the SSRF guard (`utils/ssrfGuard.ts`): it
+  refuses private, loopback, link-local and metadata addresses after DNS and on every redirect,
+  and connects only to the address it checked.
 
-## Audit Entries and Webhook Events
+## Runtime (5.16) and High Availability (5.13)
 
-Every mutation records its audit entry and webhook event **in its own transaction**, through tereo's
-outbox (`@tereo-io/sdk`'s `core.outbox`), so they exist exactly when the write commits. Never
-fire-and-forget after commit. Event types are declared before they are emitted. Invoke the `outbox`
-skill for the call pattern.
+- **HTTP server**: `utils/httpServer.ts` sets `keepAliveTimeout` above the load balancer's idle
+  timeout, `headersTimeout` above that, and `requestTimeout`.
+- **Redis**: one module, `utils/redis.ts`: reconnect with backoff (`redisRetry.ts`), retry only
+  commands that are safe to retry (one queued while disconnected waits out a few reconnects; one in
+  flight when the connection drops fails rather than being resent), and time every command out
+  (`commandTimeout`), so a stalled Redis can't hang a request.
+- **Secrets in the database** are sealed with AES-256-GCM under `ENCRYPTION_KEYS` /
+  `ENCRYPTION_KEY_ID`, tagged with the key id (`utils/encryption.ts`), write-only through the API,
+  never logged.
+- **Caches** are bounded (size and expiry, `utils/boundedCache.ts`). When a stale value would be
+  wrong (permissions, keys, access settings), the change is broadcast on Redis pub/sub and every
+  pod drops its copy (`utils/cacheBroadcast.ts`, `utils/projectCache.ts`), after commit.
+- **Retention**: every table that grows without bound has a retention job with its period in
+  configuration; high-volume tables are range-partitioned by month (by day when a month is too
+  large to drop at once), and a job creates future
+  partitions and drops expired ones (`utils/partitions.ts`, `jobs/projectActivityPartitions.ts`).
+- **Many pods**: jobs claim rows with `FOR UPDATE SKIP LOCKED`; work only one pod may do takes a
+  lock: a Postgres advisory lock (`pg_try_advisory_xact_lock`) or a Redis lock with an expiry.
+  Nothing another pod needs lives in memory or on local disk: files go to object storage or a
+  `ReadWriteMany` volume.
+- **Shutdown**: on `SIGTERM`, fail readiness (`utils/lifecycle.ts`), drain sockets and HTTP, let
+  jobs finish, close Redis and Postgres, exit within `SHUTDOWN_TIMEOUT_SECONDS` (`index.ts`'s `stop`).
+- **Health**: `/health/live` checks only the process. `/health/ready` fails while the pod is still
+  starting or draining, and checks only what the pod can't serve without (`utils/health.ts`). It
+  doesn't check Postgres or Redis: an outage would take every pod out at once, so requests answer
+  503 instead.
 
-## Outbound HTTP
+## Websockets (5.14)
 
-Every call to an external API goes through `@dianemo/core` (rate limits, retries, budgets) — never a
-bare `fetch` or `axios` to a third party. Integrations with a specific external API belong in
-[dianemo-plugins](https://github.com/vivo-us/dianemo-plugins), not in the service.
+For services that push live updates (`templates/service/packages/exampleo/src/websocket/`):
 
-## App Wiring
+- socket.io on `/ws` with the Redis adapter; `transports: ["websocket"]` only, so no sticky
+  sessions. The Tereo token comes in the handshake's `auth`; no cookies, no credentialed CORS.
+- **Messages come from the outbox**: the change writes a realtime row in its transaction
+  (`utils/realtime.ts`); the worker's relay job publishes it through the Redis emitter after commit
+  (`jobs/realtimeRelay.ts`). API pods never emit directly.
+- **Hints, not data**: `{ type: "project.changed", id }`. Clients refetch; there is no replay. The
+  exception is a stream whose clients can't refetch everything they show (chat): its messages may
+  carry data when each has a cursor the client resyncs from on reconnect, and the service's docs
+  say which messages do.
+- **Rooms** are `<kind>:<id>`: each socket joins `user:<id>` and `org:<id>` (the organization the
+  token is scoped to, when principals are per organization); `subscribe` to a resource room
+  (`project:<id>`) is checked against the caller's permissions.
+- **Re-checks**: a socket closes when its token expires and leaves rooms (or disconnects) when
+  access is lost. Per-user and per-pod caps are enforced at handshake (`websocket/limits.ts`).
+- The `-sdk` package exports the message names, payload types and room-name helpers, nothing else
+  for sockets (`templates/service/packages/exampleo-sdk/src/realtime.ts`).
 
-- `app.ts` order: `trust proxy` → request id → `helmet()` → CORS → `routes` (`routes/index.ts`) →
-  catch-all `NotFoundError` → `errorHandler`.
-- `routes/index.ts`: `/health` (DB + Redis probe, 503 `degraded` on failure), then `/v1`.
-- `index.ts` starts by `ROLE`: `all` runs the API and the worker, `api` only the API, `worker` only
-  background work. Shutdown drains and closes Postgres and Redis.
-- Background work goes in `src/jobs/`, started from `worker.ts`.
+## Environment, Logging, Telemetry
 
-## Environment Variables and Logging
+- One schema, `src/env.ts`, default export `env`. Add a variable with a Zod type and a default;
+  empty values count as unset. Never read `process.env` elsewhere. Document it in
+  `docs/configuration.md` and `.env.example`.
+- Pino, object first: `logger.info({ projectId }, "msg")`; errors under `err`
+  (`logger.error({ err }, "msg")`). `request_id` is added during a request, `trace_id` and
+  `span_id` when traced (`src/telemetry/`, loaded with `node --import`).
 
-- One schema: `src/env.ts`, default export `env`. Add the variable there with a Zod type and a
-  default; empty values count as unset. Never read `process.env` elsewhere.
-- `src/preload.ts` must be the first import of every entry point.
-- Log with Pino, object first: `logger.info({ projectId }, "msg")`; errors under `err`
-  (`logger.error({ err }, "msg")`) so Pino serializes the stack.
+## Deployment (5.12)
+
+- `docker/Dockerfile` builds two images: `runtime` (the app, non-root `nodejs`, `HEALTHCHECK` on
+  `/health/ready`, no Prisma CLI) and `migrate` (the Prisma CLI and migrations, published as
+  `ghcr.io/vivo-us/exampleo-migrate`). The Helm chart's migration hook and `docker-compose.yml`
+  run the `migrate` image.
+- `charts/exampleo`: separate `api` and `worker` Deployments, PDBs, probes, and
+  `terminationGracePeriodSeconds` longer than `SHUTDOWN_TIMEOUT_SECONDS`.
 
 ## Adding a Resource
 
-1. `src/routes/v1/{area}/…/{resources}/` with `index.ts`, `schemas.ts`, `controllers.ts`, plus
-   `{resource}/` for the `/:id` routes (see the `routes` skill)
-2. Model in `prisma/schema.prisma` (right `@@schema`), migration via `--create-only`
-3. `src/utils/db/{table}.ts`, added to `utils/db/index.ts`
-4. Permissions and event types in `src/definitions/`; regenerate the provisioning document
-5. Audit entry and webhook event in every mutation's transaction (`outbox` skill)
-6. Mount the router in its parent `index.ts` (respect registration order)
-7. OpenAPI paths and schemas (`openapi` skill); tests mirroring the route (`test` skill)
+Follow the `new-feature` skill: declaration → model and migration → `utils/db/<table>.ts` → routes
+(`routes` skill) → transaction with audit, event and realtime hint (`outbox` skill) → OpenAPI
+(`openapi` skill) → tests (`test` skill) → docs (`docs` skill).
 
 ## DO
 
 - Validate every input with `validateBody/Params/Query`; throw error classes for every failure
-- Keep Prisma in `utils/db/`; pass `tx` through for writes inside a transaction
-- Record audit and events inside the mutation's transaction
-- `requirePermission()` on every route; scope every query by the caller's organization
+- Keep Prisma in `utils/db/`; open transactions in controllers with `withTransaction`
+- Record audit, events and realtime hints on the transaction's `tx`
+- `requirePermission()` on every protected route; scope every query by the caller's organization
 - Archive instead of deleting; record the actor on every mutation
 - `.js` on every relative import, directory imports included (`./projects/index.js`)
 - Sort imports with `npm run sort-imports`
 
 ## DON'T
 
-- Never `res.status(400).json(...)` — throw
-- Never audit or emit outside the transaction, or fire-and-forget after commit
-- Never put authentication on individual routes
-- Never read `process.env` outside `env.ts`
-- Never write raw SQL without the schema prefix
-- Never use `any` — `unknown` and narrow
-- Never call an external API without `@dianemo/core`, or add a third-party integration here
+- Never `res.status(400).json(...)`; throw
+- Never call Tereo or any HTTP API inside a transaction, or send audit/events after commit by HTTP
+- Never put `requireAuth` on individual routes, or a public route outside `/v1`
+- Never read `process.env` outside `env.ts`; never write raw SQL without the schema prefix
+- Never use `any`: `unknown` and narrow
+- Never fetch a user-supplied URL except through the SSRF guard; never return or log a secret
+- Never keep state another pod needs in memory; never leave a cache unbounded
 
-## Additional Resources
+Related skills: `routes`, `outbox`, `openapi`, `test`, `docs`, `new-feature`.
 
-- Code examples (routers, middleware, schemas, controllers, db layer, raw SQL, Prisma model, env):
-  [examples.md](examples.md)
-- Related skills: `routes`, `outbox`, `openapi`, `test`, `new-feature`
-
-Per-area notes: `packages/exampleo/docs/projects.md`, `realtime.md`, `errors.md`,
-`configuration.md`; and the root `CLAUDE.md`.
+Per-area notes: `packages/exampleo/docs/projects.md`, `realtime.md`, `ui.md`; and the repo's
+`CLAUDE.md`.

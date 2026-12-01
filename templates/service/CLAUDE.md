@@ -44,14 +44,15 @@ tests' Postgres, Redis and Tereo), `charts/exampleo`, `scripts/`.
   `dev`, `new-feature`, `docs`, `comments`, `pr-description`).
 - The UI follows the `ui` skill: Bulletproof React, strict feature boundaries, `@kosmeo-ui/react`. <!-- @ui-ignore -->
 - Every protected route: `requireAuth` once on the router above it (after the public routes),
-  `requirePermission(PERMISSIONS.…)` on the route. Permissions are `exampleo.<resource>.<level>`,
+  `requirePermission(PERMISSIONS.…)` on the route. Permissions are `exampleo.<area>.<level>`,
   `read < write < archive < delete < admin`.
 - Mutations run in `withTransaction`: the change, its `project_activity` row, `audit(tx, …)`,
   `emit(tx, …)` and the realtime hint, all on `tx`. No network call inside a transaction.
 - Errors are thrown as the classes in `utils/errors.ts`; a new code goes in `docs/errors.md`
   (a convention test checks).
 - Raw SQL names the schema: `"exampleo"."projects"`. There is no `public` schema.
-- Jobs must be safe on several worker pods: `FOR UPDATE SKIP LOCKED` claims, or an advisory lock.
+- Jobs must be safe on several worker pods: `FOR UPDATE SKIP LOCKED` claims, an advisory lock, or a
+  Redis lock with an expiry.
 - Nothing a second pod needs lives in memory or on disk; caches are bounded and invalidated over
   Redis pub/sub.
 - Comments only for a non-obvious why (`comments` skill).

@@ -13,14 +13,15 @@ section 6). It signs in through Tereo with `@tereo-io/react`, routes with `react
 with `@tanstack/react-query` over `axios`, shows toasts with `react-toastify`, and uses Font Awesome
 icons. The same rules apply to a service's UI and to a library's demo app.
 
-<!-- TODO(template-links): the worked example, `templates/service/packages/exampleo-ui/` in the
-VIVO coding standards repository, once it is complete. -->
+**Worked example**: the service template in the
+[VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards) repository,
+`templates/service/packages/exampleo-ui/`, with its end-to-end tests in
+`templates/service/packages/exampleo-e2e/`. Paths below are relative to `exampleo-ui/` unless
+they say otherwise.
 
-The UI is `packages/exampleo-ui`. The server's image carries its build and serves it at `/`, so
-in production it calls the API (`/v1`) and the socket (`/ws`) on its own origin. In development
-its Vite dev server runs on 4040 and forwards `/v1`, `/ws` and `/ui-config.json` to the server on
-4041 (`VITE_EXAMPLEO_URL`), so the code is the same in both. Sign-in settings (Tereo's URL, the
-login client) come from the server at run time, at `/ui-config.json`.
+`packages/exampleo-ui`, dev server on port 4040, calling the server on 4041 (its dev server
+forwards `/v1`, `/ws` and `/ui-config.json`); in production the server's image carries the build and
+serves it at `/`, so the API is same-origin.
 
 ## Layout: `packages/exampleo-ui/src/`
 
@@ -44,7 +45,9 @@ utils/                      # Shared pure helpers
 testing/                    # Test setup, render helpers, mocks; never imported by app code
 ```
 
-<!-- TODO(template-links): `templates/service/packages/exampleo-ui/src/` as the layout example. -->
+The template's `src/` is laid out this way: `features/projects/` and `features/activity/` are
+features, `app/routes/ProjectsRoute.tsx` composes them, and `hooks/useCursorList.ts` is a shared
+hook.
 
 Feature folders are named for what the user does (`projects`, `audit-log`, `file-storage`),
 kebab-case. Not every feature needs every subfolder.
@@ -69,8 +72,7 @@ ESLint enforces these with `no-restricted-paths` (from `eslint-plugin-import-x`,
 `eslint-plugin-import` where the repo already uses it). A lint error from this rule is a design
 signal: move the code, don't add an exception.
 
-<!-- TODO(template-links): `templates/service/packages/exampleo-ui/eslint.config.js` as the config
-to copy. -->
+Copy the template's `eslint.config.js`: its `no-restricted-paths` zones are these rules.
 
 ## Components: `@kosmeo-ui/react` First
 
@@ -110,15 +112,19 @@ Never copy library source into the app or pin a vendored copy: depend on the pub
 - Each feature's `api/` holds its request functions and react-query hooks (`useProjects`,
   `useCreateProject`). Query keys start with the feature name. Mutations invalidate the queries
   they change.
-- Lists use the library's cursor hooks against `{ data, hasMore, limit, nextCursor }` endpoints.
+- Lists page by cursor against `{ data, hasMore, limit, nextCursor }` endpoints. They use
+  `@kosmeo-ui/react`'s cursor hooks once those speak the API's pagination (`limit`, `cursor`,
+  `sortDir`, `includeArchived`); until then, use a shared `hooks/useCursorList.ts` with a "Load
+  more" button, like the template's (`hooks/useCursorList.ts`, `components/LoadMoreButton.tsx`).
 - Errors come back as `{ error, error_description, issues?, request_id }`: show
   `error_description` (with a fallback) in a toast for an action, or on the form for a submitted
   form, using `issues` for field errors.
 - Writes that the API guards with `If-Match` send the `ETag` the UI read; a 412 means refetch and
   let the user retry.
 
-<!-- TODO(template-links): the template's `lib/` auth and API client files, and one feature's
-`api/` folder (e.g. `src/features/projects/api/`). -->
+In the template: `lib/auth/` (the provider and the signed-in user), `lib/api.ts` (the API client
+and its error helpers), `lib/queryClient.ts`, and `features/projects/api/` (`keys.ts`,
+`useProjects.ts`, `useProject.ts`, `mutations.ts`).
 
 ## Live Updates (6.5)
 
@@ -129,10 +135,13 @@ Never copy library source into the app or pin a vendored copy: depend on the pub
 - A message is a hint (`{ type: "project.changed", id }`): it invalidates the matching react-query
   queries. On reconnect the hook invalidates every active query, so the screen refetches what it
   shows. Nothing is replayed.
+- The exception is a stream the client can't refetch whole (chat), whose messages carry data with
+  a cursor: the feature applies them to its cache and, on reconnect, resyncs from the last cursor
+  it holds. The service's docs say which messages do.
 - Message and room types and room-name helpers come from the service's `-sdk` package.
 
-<!-- TODO(template-links): `templates/service/packages/exampleo-ui/src/lib/realtime.ts` and a
-feature hook that subscribes through it. -->
+In the template: `lib/realtime.ts` (the socket hook), and `features/projects/hooks/useLiveProjects.ts`
+and `features/activity/hooks/useLiveActivity.ts`, which subscribe through it.
 
 ## Routing and Serving (6.4)
 
@@ -144,9 +153,9 @@ feature hook that subscribes through it. -->
   with `/health`, `/ws` and similar at the root. The UI's routes stay clear of the service's
   reserved prefixes, and a check in the UI's build enforces it.
 
-Reserved prefixes: `/v1`, `/health`, `/ws`, `/assets` and `/ui-config.json`, from
-`RESERVED_PREFIXES` in `packages/exampleo/src/utils/ui.ts`. `src/app/routes.test.tsx` reads that
-list and checks every route and `public/` file against it; the UI's `check` script runs it.
+Exampleo reserves `/v1`, `/health`, `/ws`, `/assets` and `/ui-config.json` (`RESERVED_PREFIXES` in
+`packages/exampleo/src/utils/ui.ts`); the UI's `check` script runs `src/app/routes.test.tsx`,
+which fails on a route under one of them.
 
 ## Toasts and Icons
 
@@ -166,8 +175,9 @@ list and checks every route and `public/` file against it; the UI's `check` scri
   against the real stack (the service, Postgres, Redis and the released Tereo image). It covers
   sign-in and each feature's main flow; CI runs it on every PR that touches the service or its UI.
 
-<!-- TODO(template-links): `templates/service/packages/exampleo-ui/src/testing/` and
-`templates/service/packages/exampleo-e2e/` (its Playwright config and one spec). -->
+In the template: `src/testing/` (`render.tsx`, `fixtures.ts`) and a component test such as
+`features/projects/components/ProjectsList.test.tsx`; end to end, `exampleo-e2e/playwright.config.ts`
+and `exampleo-e2e/src/tests/projects.spec.ts`.
 
 ## DO
 

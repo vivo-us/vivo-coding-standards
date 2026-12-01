@@ -1,191 +1,214 @@
 ---
 name: test
-description: Testing patterns for Exampleo — the Vitest suite (unit and int projects) where int runs one real server against a dedicated test database with real users and tokens. Use when writing tests, deciding where a test goes, running the suite, or debugging test failures.
+description: Testing patterns for Exampleo — the Vitest suite (unit, int and type-test projects), where each test goes, tags and the size cap, integration tests against a real server and the released Tereo image with real test-client tokens, side-effect and socket tests, published-package checks, UI and end-to-end tests. Use when writing tests, deciding where a test goes, running the suite, or debugging test failures.
 paths:
   - packages/exampleo/src/tests/**
   - packages/exampleo/vitest.config.ts
+  - vitest.config.ts
 ---
 
 # Testing Patterns
 
-The rules live in `packages/exampleo/src/tests/README.md`: layout, filenames, the size cap, projects,
-tags, and a "where does my test go" list with worked cases.
-`src/tests/conventions/testLayout.unit.test.ts` enforces them and names the offending paths. Read the
-README first; this skill covers the parts it does not.
+Tests use **Vitest**. `src/tests/` mirrors `src/` in each package, so a source path tells you which
+test covers it and a test's path tells you what it covers (standards 5.11, 4.6).
 
-## Two projects
+The full rules live in `packages/exampleo/src/tests/README.md`, with a "where does my test go"
+list, enforced by `src/tests/conventions/testLayout.unit.test.ts`. `exampleo` has `unit` and `int`
+tests, and `@exampleo-io/sdk` has `unit` and `types` tests.
 
-| Project | Files            | Needs                                                                                |
-| ------- | ---------------- | ------------------------------------------------------------------------------------ |
-| `unit`  | `*.unit.test.ts` | Nothing: no server, database, Redis or network                                       |
-| `int`   | `*.test.ts`      | Postgres and Redis, and **one real server** that every `int` file talks to over HTTP |
+<!-- @ui-start -->
 
-`int` files run serially (shared server and database) in no promised order.
+`exampleo-ui` has component tests, and `exampleo-e2e` the end-to-end suite.
 
-## Where does my test go?
+<!-- @ui-end -->
 
-`src/tests` mirrors `src/`:
+## Projects
 
-| Changing                            | Test                                                                                                      |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| a route                             | `routes/<URL path>/<folder>.test.ts`, named for the router folder (`routes/v1/projects/projects.test.ts`) |
-| the root router (`routes/index.ts`) | `routes/routes.test.ts`, `routes/routes.<aspect>.test.ts`                                                 |
-| an entry point                      | `index.test.ts`, `app.test.ts`, `worker.test.ts`                                                          |
-| a Zod schema                        | `<base>.validation.unit.test.ts`, one `it.each` table                                                     |
-| a util or module                    | `utils/<name>.unit.test.ts` (pure) or `.test.ts` (database, Redis)                                        |
-| a job                               | `jobs/<job>.test.ts`                                                                                      |
-| a sequence across routes            | `flows/<area>/<flow>.test.ts`                                                                             |
-| the repo's own conventions          | `conventions/<name>.unit.test.ts`                                                                         |
+| Project | Files             | Needs                                                                                         |
+| ------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| `unit`  | `*.unit.test.ts`  | Nothing: no server, database, Redis, Tereo or network                                         |
+| `int`   | other `*.test.ts` | (services) Postgres, Redis, the released Tereo image and **one real server** every file calls |
+| `types` | `*.test-d.ts`     | (published packages) Vitest's typecheck; nothing runs                                         |
 
-Filename form: `<base>[.<aspect>][.<method>][.unit].test.ts`. Aspects are `validation`, `permissions`,
-`races`, `audit`, `limits`, `errors`; a file without one holds the main behaviour. Split by aspect
-only when the main file nears the cap. A test that exercises one route belongs to that route even if
-it sets up state through others.
+`int` files run serially (one server and database) in no promised order.
 
-Tags go at the top, one `// @module-tag` per line, in this order: the tier (`unit` or `int`), the
-primary area, then any other area or detail tags. The primary area comes from the path
-(`src/tests/setup/tags.ts`, longest prefix wins).
+## Where Does My Test Go?
+
+Filename form: `<base>[.<aspect>][.<method>][.unit].test.ts`, `<base>` named for the source file or
+router folder. A library's tests are all `.unit`: `src/parseDuration.ts` →
+`src/tests/parseDuration.unit.test.ts`.
+
+| Changing (services)                 | Test                                                                                |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| a route                             | `routes/<URL path>/<folder>.test.ts` (`routes/v1/projects/project/project.test.ts`) |
+| the root router (`routes/index.ts`) | `routes/routes.<aspect>.test.ts`                                                    |
+| an entry point                      | `index.test.ts`, `app.test.ts`, `worker.test.ts`                                    |
+| a Zod schema                        | `<base>.validation.unit.test.ts`, one `it.each` table                               |
+| a util or module                    | `utils/<name>.unit.test.ts` (pure) or `.test.ts` (database, Redis)                  |
+| a job                               | `jobs/<job>.test.ts`                                                                |
+| the socket server                   | `websocket/index.test.ts`                                                           |
+| a sequence across routes            | `flows/<area>/<flow>.test.ts`                                                       |
+| the repo's own conventions          | `conventions/<name>.unit.test.ts`                                                   |
+
+Aspects are `validation`, `permissions`, `races`, `audit`, `limits`, `errors`; a file without one
+holds the main behaviour. Split by aspect only when the main file nears the cap. A test that
+exercises one route belongs to that route even if it sets up state through others. `setup/`,
+`support/` (`support/pure/` for helpers a `.unit` file may import) and `fixtures/` are not tests.
+
+## Tags and the Size Cap (services)
+
+- Every file starts with `// @module-tag` lines, one per line: the tier (`unit` or `int`, matching
+  the filename), the primary area (the one its path maps to in `setup/tags.ts`), then any other
+  area or detail tags (`race`, `job`, `security`, `slow`). `npx vitest --list-tags` lists them.
+- **800 lines at most** per `.ts` file under `src/tests`. Split by aspect, then by method; a file
+  that still can't fit is listed in `conventions/oversize.ts` with its path, a ceiling and a reason.
+- `conventions/testLayout.unit.test.ts` enforces names, tags, the cap and what a `.unit` file may
+  import.
 
 Areas: `projects`, `realtime` (`websocket/`, `jobs/realtimeRelay`) and `platform` (health, status,
 conventions, app wiring).
 
-## Running tests
+## Running Tests
 
 ```sh
-npm run test:int                                     # repo root: the test stack up, the suite, down
-npm run test:stack:up                                # or keep the stack up and, in packages/exampleo:
-npm run test:unit                                    # unit project
-npm run test:int                                     # int project, against the running stack
+npm run test:unit                                    # unit projects; nothing needed
+npm run test:types                                   # the SDK's type tests
+npx vitest run --project int <path>                  # one file (packages/exampleo, stack up)
+npm run test:int                                     # repo root: test stack up, suite, down
+npm run test:stack:up                                # or keep the stack up, and in packages/exampleo:
+npm run test:int                                     #   the int project against it
 npm run test:local -- --tags-filter "<expr>"         # any tag expression, both projects
-npx vitest --list-tags
-npx vitest run --project int <path>                  # one file
 ```
 
-During work, run the focused tests (the file, or a tag expression) — CI runs the full suite.
+During work, run the focused tests (the file, or a tag expression); CI runs the full suite.
 
-## Setup
+## Setup (services)
 
-- `int` reads the service's `.env` and points it at **`<db>_test`** and **Redis db 1** — never the dev
-  ones. `TEST_DATABASE_URL`, `TEST_REDIS_URL` and `TEST_PORT` override them, so two worktrees can run
-  side by side. `NODE_ENV=test`, `LOG_LEVEL=silent`.
-- `globalSetup` migrates (and seeds, if the service seeds) the test database, then starts the one
-  server. Stop the dev server first if it holds the port.
-- The server's own worker runs mid-test. A test that needs a queue quiet pauses it and resumes it in
-  `afterAll`.
+- `int` runs against a test stack (`docker-compose.test.yml`): Postgres with a **test database**,
+  Redis (db 1) and the **released Tereo image**, provisioned with the service's document and a
+  test-only one. Never the dev database. `TEST_DATABASE_URL`, `TEST_REDIS_URL`, `TEST_TEREO_URL`
+  and `TEST_PORT` move it, so two worktrees can run side by side.
+- `globalSetup` migrates the test database, waits for Tereo, and starts the one server with
+  `ROLE=all`, so the worker's jobs run during the tests. A test that needs a queue quiet says so.
 
-The stack is `docker-compose.test.yml`: Postgres (`exampleo_test`, 5472), Redis (6419, db 1) and the
-released Tereo image (4031), provisioned with `tereo-provisioning.json` and the test document
-`src/tests/fixtures/tereo-test-provisioning.json`. `globalSetup` migrates, waits for Tereo to answer
-and to issue a test client a token, installs the outbox log trigger, and starts the server on 4041
-(`ROLE=all`, so the worker's jobs run during the tests).
+The stack is Postgres (`exampleo_test`, 5472), Redis (6419, db 1) and Tereo (4031), provisioned
+with `tereo-provisioning.json` and the test document `src/tests/fixtures/tereo-test-provisioning.json`.
+`globalSetup` migrates, waits for Tereo to answer and to issue a test client a token, installs the
+outbox log trigger, and starts the server on 4041.
 
-## Auth in Tests
+## Auth in Tests (services)
 
-**There is no test-mode auth.** Every token is a real token for a real user or service account,
-verified by the same middleware as production; permissions come from roles that user really holds.
-Never hand-craft a token, stub the auth middleware, or add a test-only bypass to the service.
+**There is no test-mode auth.** Every token is a real Tereo token, verified by the same middleware
+as production; permissions come from roles that caller really holds. Never hand-craft a token, stub
+the auth middleware, mock Tereo, or add a test-only bypass to the service.
 
-- Tokens come from one helper (`src/tests/support/principals.ts`), which creates the user, the
-  organization and a role holding exactly the permissions the test asks for.
-- A user's permissions are the **union of their roles** — use a fresh user for a narrower set.
-- Permissions, roles and event types a test needs that the service doesn't declare are created under
-  a dedicated test owner, never under the service's own declaration.
+- Tereo issues user tokens only through browser sign-in, so tests use **test clients**: a test-only
+  provisioning document declares one client per access level (`reader`, `writer`, `archiver`,
+  `none`, …), each holding one role, and tests get their tokens with the `client_credentials` grant.
+  Each acts as its own service-account user.
+- The clients are declared once, in code (`support/pure/testClients.ts`), and the test document is
+  generated from them. A new permission level gets a new client.
+- `routes/routes.permissions.test.ts` walks every operation in the OpenAPI spec and checks 401
+  without a token, 403 for `none`, and that a client holding exactly the operation's permission
+  (its security scope) gets through. A new route needs no generic 401/403 test, but does need a
+  `.permissions` test for its own rules (organization scope, ownership).
 
-`getClientToken(name)` (`support/principals.ts`) returns a real Tereo token for one of the test
-clients in `support/pure/testClients.ts`: `reader`, `writer`, `archiver` and `none`, each an
-integration bound to Tereo's default organization that signs in with `client_credentials` and
-holds one role. `freshClientToken` gets an uncached one, `revokeToken` revokes it at Tereo.
-There are no other organizations in the test stack, so cross-organization isolation is covered by
-the queries' organization filter and `getProjectCached`'s check, not by a second tenant.
+`getClientToken(name)` (`support/principals.ts`) returns a cached token for one of the test
+clients in `support/pure/testClients.ts`: `reader`, `writer`, `archiver` and `none`, each bound to
+Tereo's default organization and holding one role. `freshClientToken` gets an uncached one,
+`revokeToken` revokes it at Tereo. There are no other organizations in the test stack, so
+cross-organization isolation is covered by the queries' organization filter and
+`getProjectCached`'s check, not by a second tenant.
 
-### Route auth is generated
-
-`routes/routes.permissions.test.ts` walks every mounted route and asserts 401 without a token and 403
-for a token with no permissions. Routes that take no bearer token are listed with a reason in an
-allowlist. It does **not** prove which permission a route needs or resource-scoped access
-(organization, ownership, grants). So a new route needs no generic 401/403 test, but does need a
-`.permissions` test for its own rules.
-
-## Integration Test Pattern
+## Integration Test Pattern (services)
 
 ```typescript
 // @module-tag int
 // @module-tag projects
-import { getTestPrincipalToken } from "../../../support/principals.js";
-import { BASE_URL } from "../../../support/http.js";
+import { api } from "../../../support/http.js";
 import { describe, expect, it } from "vitest";
 
 describe("POST /v1/projects", () => {
   it("returns 403 without exampleo.projects.write", async () => {
-    const token = await getTestPrincipalToken({
-      organizationId: "other-org-1",
-      permissions: ["exampleo.projects.read"],
+    const res = await api("POST", "/v1/projects", {
+      as: "reader",
+      body: { name: "x" },
     });
 
-    const response = await fetch(`${BASE_URL}/v1/projects`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name: "x", slug: "x" }),
-    });
-
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ error: "forbidden" });
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ error: "forbidden" });
   });
 });
 ```
 
-Errors come back as `{ error, error_description }`.
+Errors come back as `{ error, error_description, issues?, request_id }`. The template's
+`tests/routes/v1/projects/projects.test.ts` is the full example.
 
-## Asserting Side Effects
+## Side Effects and Sockets (services)
 
-Tests may read the test database through `prisma` to check what the API can't show. Write one test
-per mutation for its side effects (in `.audit` when the main file is near the cap):
+- **Audit and webhooks**: the reaper deletes outbox rows once Tereo has them, so tests read a copy
+  that `globalSetup` logs with a trigger (`outboxRowsFor(entityId)` in `support/outboxLog.ts`), and
+  compare each row's transaction id with the change's to show it was written in the same
+  transaction. One test per mutation (in `.audit` when the main file nears the cap).
+- **Atomicity**: a rolled-back mutation leaves no outbox row and sends no socket message.
+- **Sockets**: connect with `socket.io-client` and a real test-client token
+  (`support/socket.ts`): refused without a valid token, a message after a change, nothing after a
+  rolled-back change, a subscription refused without permission, access lost when it is revoked
+  (`tests/websocket/index.test.ts`).
+- **Jobs**: call the job's exported function directly, then check the rows.
 
-- **Audit and webhooks**: the outbox row (`destination = "audit"` / `"webhook"`, the event type, the
-  actor's `userId`) filtered on the test's own organization — or drain it with the SDK's
-  `processBatch()` and check what tereo received.
-- **Atomicity**: a rolled-back mutation leaves no outbox row.
-- **Background jobs**: call the job's exported function directly, then check the rows.
+## Published Packages
+
+For each package published to npm (standards 4.6):
+
+- **Type tests** (`src/tests/*.test-d.ts`, the `types` project) pin the public types with
+  `expectTypeOf`, so a change that widens one to `any` fails.
+- **README examples** are code: `npm run readme:check` type-checks every ` ```ts ` block against
+  the built package and runs it.
+- **Package contents**: `npm run pack:check` checks what `npm pack` would ship (no tests), the
+  `exports` map, and that declared dependencies match what the build imports.
+
+## Writing Tests
+
+- Test through the public API (a library's `src/index.ts`, a service's HTTP routes), not private
+  helpers, unless a helper has rules of its own worth pinning down.
+- Table-driven cases with `it.each`; one case per behaviour.
+- Assert the error class and its fields (or the error code), not only that something threw.
+- No snapshots for values a reader can't check by eye.
+- Name a test for the behaviour: `it("returns 404 for a project in another organization")`.
 
 <!-- @ui-start -->
 
-## UI tests
+## UI and End-to-End Tests
 
-- Vitest + Testing Library (`@testing-library/react`, `@testing-library/user-event`) in jsdom; test
-  files sit next to what they test (`<name>.test.tsx`), setup and render helpers in `src/testing/`.
-- Query by role and accessible name, act with `userEvent`, wait with `findBy…`/`waitFor`, then assert.
-- Mock the network at the axios boundary, never the library components.
-- Name a test for the behaviour a user sees; several inputs with the same act and assertion are one
-  `it.each` table.
+- Vitest + Testing Library (`@testing-library/react`, `@testing-library/user-event`) in jsdom;
+  test files sit next to what they test (`<Name>.test.tsx`), setup and render helpers in
+  `src/testing/`. Query by role and accessible name, act with `userEvent`, wait with
+  `findBy…`/`waitFor`. Mock the network at the axios boundary, never the library components.
+- **End-to-end**: `packages/exampleo-e2e`, Playwright driving the real UI against the real stack
+  (the service, Postgres, Redis and the released Tereo image): sign-in and each feature's main flow
+  (standards 6.6).
 
 <!-- @ui-end -->
 
 ## DO
 
-- Put each test where the README says; one tier tag first, then the primary area tag, **one
-  `// @module-tag` per line**
-- Keep every file at 800 lines or fewer; split by aspect, then method
+- Put each test where the layout says, with its tags first (services)
+- Keep every file at 800 lines or fewer (services)
 - Put validation in `.validation.unit` tables against the route's exported Zod schema, with one 400
   case in the route's `int` file proving the schema is wired in
 - Test through HTTP against the running server for anything a route does
-- Test route-specific authorization (`.permissions`), 404 for unknown **and unreadable** ids, and
-  cross-organization isolation
-- Put multi-route sequences in `flows/<area>/`, and a one-route test with the route
+- Test route-specific authorization (`.permissions`) and 404 for unknown **and unreadable** ids
 - Assert the outbox rows for new mutations
-- Track what you create and remove it in `afterAll`
-- Use unique names and fresh UUIDs — the database persists across runs
-- Use descriptive names: `it("returns 404 for a project in another organization")`
+- Use unique names and fresh UUIDs: the database persists across runs
+- Add type tests and README examples with every new public API of a published package
 
 ## DON'T
 
-- Don't mock the database, Redis or auth — `int` hits real Postgres, Redis and the real middleware
-- Don't import `utils/db/`, `app.ts`, `index.ts`, `worker.ts` or `support/` (except pure helpers) in a
-  `.unit` file
+- Don't mock the database, Redis, Tereo or auth: `int` hits the real ones
+- Don't import `utils/db/`, `utils/redis.ts`, the entry points, `setup/` or non-pure `support/` in
+  a `.unit` file
 - Don't name a file after a bug or ticket, or invent an aspect
-- Don't assume a clean database: migrations apply forward, nothing is reset
+- Don't assume a clean database, or rely on another file's state or an idle worker
 - Don't point tests at the dev database or run them while the dev server holds the port
-- Don't rely on another file's state, or on the server's worker being idle
-- Don't forget `.js` on relative imports; sort imports like source files
+- Don't forget `.js` on relative imports in Node packages; sort imports like source files

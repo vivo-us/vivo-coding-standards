@@ -41,15 +41,16 @@ This skill checks and updates the GitHub PR **only** — it must NOT write any f
    - **Changes Made**: bullets grouped by package or area (`**exampleo:** Added the archive
 endpoint`), one line per change, saying what changed and, where the diff can't show it, why.
      Group by the change, not by file: a fix applied in two places is one bullet.
-   - **Version Plan**: check the box only if a file under `.nx/version-plans/` is listed above.
-     Name the bump each released package takes. A breaking change is a `major` plan, even before
-     1.0.
+   - **Version Plan**: check the box when a file under `.nx/version-plans/` is listed above, or
+     when the diff touches no package the template lists as needing one. Name the bump each
+     released package takes. A breaking change is a `major` plan, even before 1.0.
    - **Testing**: which tests were added or changed, which packages are affected, what you ran.
    - **Additional Notes**: migrations, new env vars, new permissions, roles, event types or
      provisioning keys, breaking changes for consumers (SDK users, app services, UI routes), and
      deployment considerations.
-   - A heading you have nothing for: delete it rather than writing "N/A". Delete the template's own
-     guidance text too.
+   - A section the template marks **REQUIRED** is always filled in. An **OPTIONAL** section with
+     nothing to say is removed, heading included, never left as "N/A". Keep **Version Plan** and
+     its checkbox. Delete the template's guidance text (the `**REQUIRED** | …` lines) too.
 4. Update the PR on GitHub with the completed description:
    - If **Existing PR for this branch** above is `NONE`, stop and tell the user there is no PR to
      update (offer to run `gh pr create --base master` if they want one). Do NOT create a local file.
