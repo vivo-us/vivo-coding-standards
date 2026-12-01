@@ -26,7 +26,9 @@ npm ci
 | Dependency licenses            | `npm run license:check`                                 |
 | Build                          | `npm run build`                                         |
 | Unit tests                     | `npm run test:unit` (one file: `npx vitest run <path>`) |
+| Type tests (`*.test-d.ts`)     | `npm run test:types`                                    |
 | Package contents (after build) | `npm run pack:check`                                    |
+| README examples (after build)  | `npm run readme:check`                                  |
 | Version plan                   | `npm run version-plan`                                  |
 
 ## Before a PR
