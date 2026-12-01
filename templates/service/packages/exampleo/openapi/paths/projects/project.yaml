@@ -180,8 +180,10 @@
     security:
       - BearerAuth: [exampleo.projects.read]
     parameters:
-      - $ref: "../../components/projects/parameters.yaml#/ProjectsLimitParam"
+      - $ref: "../../components/parameters.yaml#/LimitParam"
       - $ref: "../../components/parameters.yaml#/CursorParam"
+      - $ref: "../../components/projects/parameters.yaml#/ActivitySortParam"
+      - $ref: "../../components/parameters.yaml#/SortDirParam"
     responses:
       "200":
         description: A page of activity

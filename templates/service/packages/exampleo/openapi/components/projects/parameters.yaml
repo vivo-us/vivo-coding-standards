@@ -6,12 +6,22 @@ ProjectIdParam:
     type: string
     format: uuid
 
-ProjectsLimitParam:
-  name: limit
+ProjectsSortParam:
+  name: sort
   in: query
   required: false
+  description: What the list is ordered by; `createdAt` with `sortDir=desc` is newest first
   schema:
-    type: integer
-    minimum: 1
-    maximum: 100
-    default: 25
+    type: string
+    enum: [createdAt, name]
+    default: createdAt
+
+ActivitySortParam:
+  name: sort
+  in: query
+  required: false
+  description: What the list is ordered by; with `sortDir=desc`, newest first
+  schema:
+    type: string
+    enum: [createdAt]
+    default: createdAt

@@ -232,8 +232,22 @@ For services that push live updates to browsers.
   may change. A validation failure adds `issues: [{ path, message }]`, one per failed field.
   `docs/errors.md` lists every code, and a convention test (`tests/conventions/errorCodes`) checks
   that every code the code can throw is well formed and maps to a status.
-- **Pagination** is by cursor: list endpoints take `limit` and an opaque base64url `cursor`, and
-  return the cursor for the next page. No page numbers or offsets.
+- **Pagination** is by cursor. No page numbers or offsets.
+  - **Request.** List endpoints take `limit`, `cursor`, `sort` and `sortDir` (`asc` or `desc`).
+    `sort` is one of the fields the endpoint allows. `limit` defaults to 50 and is at most 200; an
+    endpoint that needs other limits states them in its OpenAPI.
+  - **Order.** Rows are ordered by the sort field, then by `id` ascending as a tie-breaker, and the
+    next page is read by keyset (the rows after the last row's sort value and id), so paging never
+    repeats or skips a row.
+  - **Response.** `{ data, hasMore, limit, nextCursor }`, with `nextCursor` null on the last page.
+    API fields are camelCase; the error body above is the one exception.
+  - **Cursors** are opaque to clients: base64url JSON holding the sort, its direction, the last
+    row's sort value and id, and the list it came from (a hash of the request path), signed with
+    HMAC-SHA256 under a key used for nothing else. A cursor names the key that signed it, and the
+    service keeps the older keys to verify with, so a key rotates without breaking cursors already
+    handed out.
+  - **Refusals.** A cursor that was changed, came from another list, or is read with another `sort`
+    or `sortDir` is `400 invalid_cursor`. Tests cover each.
 - **Request IDs.** A request's `X-Request-Id` is used if valid, otherwise one is generated. It is
   returned on every response, logged as `request_id`, and included in error bodies.
 - **Security headers and CORS.** `helmet` on every app. CORS allows only the origins listed in

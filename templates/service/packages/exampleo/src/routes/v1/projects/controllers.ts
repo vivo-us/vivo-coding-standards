@@ -1,6 +1,4 @@
-import { CreateProjectSchema, ListProjectsQuerySchema } from "./schemas.js";
 import { validateBody, validateQuery } from "../../../utils/validateReq.js";
-import { decodeCursor, encodeCursor } from "../../../utils/cursor.js";
 import { publishProjectChanged } from "../../../utils/realtime.js";
 import { withTransaction } from "../../../utils/transaction.js";
 import { formatProject } from "../../../utils/transformers.js";
@@ -10,6 +8,11 @@ import { seal } from "../../../utils/encryption.js";
 import type { Request, Response } from "express";
 import { etagOf } from "../../../utils/etag.js";
 import db from "../../../utils/db/index.js";
+import {
+  CreateProjectSchema,
+  ListProjectsQuerySchema,
+  projectsList,
+} from "./schemas.js";
 
 export const apiTokenContext = (projectId: string) =>
   `project:${projectId}:apiToken`;
@@ -17,19 +20,12 @@ export const apiTokenContext = (projectId: string) =>
 export const listProjects = async (req: Request, res: Response) => {
   const caller = callerOf(req);
   const query = validateQuery(ListProjectsQuerySchema, req);
-  const { rows, hasMore } = await db.projects.list({
+  const rows = await db.projects.list({
     organizationId: caller.organizationId,
-    limit: query.limit,
-    after: query.cursor ? decodeCursor(query.cursor) : undefined,
-    direction: query.sortDir,
     includeArchived: query.includeArchived,
+    window: projectsList.window(req, query),
   });
-  res.json({
-    data: rows.map(formatProject),
-    hasMore,
-    limit: query.limit,
-    nextCursor: hasMore ? encodeCursor(rows[rows.length - 1].id) : null,
-  });
+  res.json(projectsList.page(req, query, rows, formatProject));
 };
 
 export const createProject = async (req: Request, res: Response) => {

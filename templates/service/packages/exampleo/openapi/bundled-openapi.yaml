@@ -27,8 +27,11 @@ info:
 
     ## Pagination
 
-    Lists take `limit` (default 25, at most 100), an opaque `cursor` and `sortDir`, and answer
-    `{ data, hasMore, limit, nextCursor }`; `nextCursor` is `null` on the last page.
+    Lists take `limit` (default 50, at most 200), `sort` (the fields each list allows), `sortDir`
+    and an opaque `cursor`, and answer `{ data, hasMore, limit, nextCursor }`; `nextCursor` is
+    `null` on the last page. Rows that tie on `sort` are in id order, so paging never repeats or
+    skips one. Send `nextCursor` back with the same `sort` and `sortDir`: a cursor that was changed,
+    came from another list or is read with another sort is `400 invalid_cursor`.
 
     ## Errors
 
@@ -199,8 +202,9 @@ paths:
         - BearerAuth:
             - exampleo.projects.read
       parameters:
-        - $ref: '#/components/parameters/ProjectsLimitParam'
+        - $ref: '#/components/parameters/LimitParam'
         - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/ProjectsSortParam'
         - $ref: '#/components/parameters/SortDirParam'
         - $ref: '#/components/parameters/IncludeArchivedParam'
       responses:
@@ -463,8 +467,10 @@ paths:
         - BearerAuth:
             - exampleo.projects.read
       parameters:
-        - $ref: '#/components/parameters/ProjectsLimitParam'
+        - $ref: '#/components/parameters/LimitParam'
         - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/ActivitySortParam'
+        - $ref: '#/components/parameters/SortDirParam'
       responses:
         '200':
           description: A page of activity
@@ -1048,28 +1054,42 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   parameters:
-    ProjectsLimitParam:
+    LimitParam:
       name: limit
       in: query
       required: false
+      description: The most rows a page holds
       schema:
         type: integer
         minimum: 1
-        maximum: 100
-        default: 25
+        maximum: 200
+        default: 50
     CursorParam:
       name: cursor
       in: query
       required: false
-      description: The `nextCursor` of the previous page
+      description: |
+        The `nextCursor` of the previous page, sent with the same `sort` and `sortDir`. A cursor that
+        was changed, came from another list or is read with another sort is `400 invalid_cursor`.
       schema:
         type: string
-        maxLength: 200
+        maxLength: 1024
+    ProjectsSortParam:
+      name: sort
+      in: query
+      required: false
+      description: What the list is ordered by; `createdAt` with `sortDir=desc` is newest first
+      schema:
+        type: string
+        enum:
+          - createdAt
+          - name
+        default: createdAt
     SortDirParam:
       name: sortDir
       in: query
       required: false
-      description: Creation order; `desc` is newest first
+      description: The direction of `sort`; rows that tie are in id order
       schema:
         type: string
         enum:
@@ -1120,6 +1140,16 @@ components:
       description: The project's ETag as last read; a stale one is refused with 412
       schema:
         type: string
+    ActivitySortParam:
+      name: sort
+      in: query
+      required: false
+      description: What the list is ordered by; with `sortDir=desc`, newest first
+      schema:
+        type: string
+        enum:
+          - createdAt
+        default: createdAt
 x-tagGroups:
   - name: Projects
     tags:

@@ -22,8 +22,10 @@ Permissions are hierarchical: `archive` includes `write`, which includes `read`.
   `includeArchived=true`, and refuses changes (`409 resource_archived`) until restored.
 - **Actors**: `createdBy` and `updatedBy` are Tereo user ids (a person, or the service account a
   client acts as). There is no foreign key: users live in Tereo.
-- **Lists** are cursor-paginated: `limit` (1–100, default 25), an opaque `cursor`, `sortDir`.
-  The answer is `{ data, hasMore, limit, nextCursor }`.
+- **Lists** are cursor-paginated: `limit` (1–200, default 50), `sort` (`createdAt` or `name` for
+  projects, `createdAt` for activity), `sortDir` and an opaque, signed `cursor`. The answer is
+  `{ data, hasMore, limit, nextCursor }`. A cursor read with another `sort` or `sortDir`, or on
+  another list, is `400 invalid_cursor`.
 - **ETags**: `GET` and every write answer with a strong `ETag`; `If-None-Match` gets a 304. A
   write with `If-Match` is refused with 412 when the project changed since; the row is locked
   while the check and the write run, so two writers cannot both pass it.

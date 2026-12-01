@@ -1,3 +1,4 @@
+import { defineList } from "../../../utils/cursor.js";
 import { z } from "zod";
 import {
   assertSafeUrlShape,
@@ -19,10 +20,14 @@ export const HomepageUrlSchema = z
 
 export const ApiTokenSchema = z.string().min(1).max(1000);
 
+export const projectsList = defineList({
+  // Ids are UUIDv7, so id order is creation order.
+  sortFields: { createdAt: "id", name: "name" },
+  defaultSort: "createdAt",
+});
+
 export const ListProjectsQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(25),
-  cursor: z.string().min(1).max(200).optional(),
-  sortDir: z.enum(["asc", "desc"]).default("desc"),
+  ...projectsList.query,
   // Not z.coerce.boolean(), which reads "false" as true.
   includeArchived: z
     .enum(["true", "false"])

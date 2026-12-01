@@ -12,6 +12,8 @@ const shared = {
   // Test-only key; production keys come from the deployment's secret store.
   ENCRYPTION_KEYS: "k1:ws3Sb/YssjEL7PfkB9dFUsE02Z2t4+xEQlDHAANL8CI=",
   ENCRYPTION_KEY_ID: "k1",
+  CURSOR_KEYS: "c1:oSjW1SKzN4BJFlJEmaE6V/7bw5I4PL71kQxHRF4mtgE=",
+  CURSOR_KEY_ID: "c1",
   UI_DIST_PATH: fixture("ui-dist"), // @ui-ignore
   UI_CLIENT_ID: "exampleo-ui", // @ui-ignore
 };

@@ -1,4 +1,5 @@
 tereoUrl: http://tereo.tereo.svc.cluster.local
 encryptionKeyId: k1
+cursorKeyId: c1
 secrets:
   existingSecret: exampleo-secrets

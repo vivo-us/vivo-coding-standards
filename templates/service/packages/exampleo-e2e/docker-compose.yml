@@ -19,6 +19,8 @@ x-exampleo-env: &exampleo-env
   REQUEST_HANDLER_KEY: e2e-request-handler-key-0123456789abcdef
   ENCRYPTION_KEYS: e2e1:3nB0wzVYJ1o3MhG2Yx3Tq2pY7m0rL8vC5kD9eF1aH4s=
   ENCRYPTION_KEY_ID: e2e1
+  CURSOR_KEYS: e2e1:P7D6IzwSRrP32Jl+fzuqom1h7lDmyoC8EomlXn0qVCQ=
+  CURSOR_KEY_ID: e2e1
   UI_CLIENT_ID: exampleo-ui
   UI_TEREO_URL: http://localhost:${E2E_TEREO_PORT:-4044}
   # Live updates every 50 ms, so a second browser sees a change at once.

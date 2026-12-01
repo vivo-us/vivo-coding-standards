@@ -23,9 +23,17 @@ export interface Page<T> {
   nextCursor: string | null;
 }
 
+export type SortDir = "asc" | "desc";
+
 export interface ListProjectsOptions {
+  /** 1 to 200; 50 by default. */
   limit?: number;
+  /** The `nextCursor` of the previous page, read with the same sort. */
   cursor?: string;
+  /** `createdAt` by default. */
+  sort?: "createdAt" | "name";
+  /** `desc` by default. */
+  sortDir?: SortDir;
   includeArchived?: boolean;
 }
 
@@ -55,8 +63,13 @@ export interface ProjectActivity {
 }
 
 export interface ListActivityOptions {
+  /** 1 to 200; 50 by default. */
   limit?: number;
+  /** The `nextCursor` of the previous page, read with the same sort. */
   cursor?: string;
+  sort?: "createdAt";
+  /** `desc` (newest first) by default. */
+  sortDir?: SortDir;
 }
 
 export interface WriteOptions {

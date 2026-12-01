@@ -27,8 +27,11 @@ info:
 
     ## Pagination
 
-    Lists take `limit` (default 25, at most 100), an opaque `cursor` and `sortDir`, and answer
-    `{ data, hasMore, limit, nextCursor }`; `nextCursor` is `null` on the last page.
+    Lists take `limit` (default 50, at most 200), `sort` (the fields each list allows), `sortDir`
+    and an opaque `cursor`, and answer `{ data, hasMore, limit, nextCursor }`; `nextCursor` is
+    `null` on the last page. Rows that tie on `sort` are in id order, so paging never repeats or
+    skips one. Send `nextCursor` back with the same `sort` and `sortDir`: a cursor that was changed,
+    came from another list or is read with another sort is `400 invalid_cursor`.
 
     ## Errors
 

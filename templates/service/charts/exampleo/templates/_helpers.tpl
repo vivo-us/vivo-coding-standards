@@ -48,13 +48,16 @@ app.kubernetes.io/component: {{ .component }}
 
 {{- define "exampleo.validate" -}}
 {{- if not .Values.secrets.existingSecret }}
-{{- fail "secrets.existingSecret is required: DATABASE_URL, REDIS_URL, TEREO_CLIENT_SECRET, REQUEST_HANDLER_KEY and ENCRYPTION_KEYS" }}
+{{- fail "secrets.existingSecret is required: DATABASE_URL, REDIS_URL, TEREO_CLIENT_SECRET, REQUEST_HANDLER_KEY, ENCRYPTION_KEYS and CURSOR_KEYS" }}
 {{- end }}
 {{- if not .Values.tereoUrl }}
 {{- fail "tereoUrl is required" }}
 {{- end }}
 {{- if not .Values.encryptionKeyId }}
 {{- fail "encryptionKeyId is required: the id in ENCRYPTION_KEYS that seals new values" }}
+{{- end }}
+{{- if not .Values.cursorKeyId }}
+{{- fail "cursorKeyId is required: the id in CURSOR_KEYS that signs new list cursors" }}
 {{- end }}
 {{- if eq (toString .Values.trustProxy) "true" }}
 {{- fail "trustProxy \"true\" is refused by Exampleo: it would trust any client's X-Forwarded-For" }}
@@ -72,6 +75,8 @@ app.kubernetes.io/component: {{ .component }}
   value: {{ .Values.tereoClientId | quote }}
 - name: ENCRYPTION_KEY_ID
   value: {{ .Values.encryptionKeyId | quote }}
+- name: CURSOR_KEY_ID
+  value: {{ .Values.cursorKeyId | quote }}
 - name: CORS_ORIGINS
   value: {{ join "," .Values.corsOrigins | quote }}
 - name: TRUST_PROXY

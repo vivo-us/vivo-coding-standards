@@ -11,6 +11,8 @@ const minimal = {
   REQUEST_HANDLER_KEY: "k".repeat(32),
   ENCRYPTION_KEYS: `k1:${Buffer.alloc(32, 1).toString("base64")}`,
   ENCRYPTION_KEY_ID: "k1",
+  CURSOR_KEYS: `c1:${Buffer.alloc(32, 2).toString("base64")}`,
+  CURSOR_KEY_ID: "c1",
 };
 
 describe("parseEnv", () => {
@@ -35,6 +37,8 @@ describe("parseEnv", () => {
     ["TRUST_PROXY", { NODE_ENV: "production", TRUST_PROXY: "true" }],
     ["ENCRYPTION_KEYS", { ENCRYPTION_KEYS: "k1:dG9vLXNob3J0" }],
     ["ENCRYPTION_KEY_ID", { ENCRYPTION_KEY_ID: "k9" }],
+    ["CURSOR_KEYS", { CURSOR_KEYS: "c1:dG9vLXNob3J0" }],
+    ["CURSOR_KEY_ID", { CURSOR_KEY_ID: "c9" }],
   ])("refuses an invalid %s", (name, change) => {
     expect(() => parseEnv({ ...minimal, ...change })).toThrow(name);
   });

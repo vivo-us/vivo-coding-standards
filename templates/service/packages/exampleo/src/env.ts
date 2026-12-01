@@ -4,9 +4,10 @@ import { z } from "zod";
 const int = (min: number, max: number, fallback: number) =>
   z.coerce.number().int().min(min).max(max).default(fallback);
 
-// `id:base64key,id:base64key`: every key that may still open a sealed value,
-// each 32 bytes.
-const encryptionKeys = z.string().transform((val, ctx) => {
+// `id:base64key,id:base64key`, each key 32 bytes: ENCRYPTION_KEYS, every key
+// that may still open a sealed value, and CURSOR_KEYS, every key that may
+// still verify a list cursor.
+const keyRing = z.string().transform((val, ctx) => {
   const keys = new Map<string, Buffer>();
   for (const entry of val
     .split(",")
@@ -55,9 +56,12 @@ export const EnvSchema = z
     TEREO_CLIENT_ID: z.string().min(1).default("exampleo"),
     TEREO_CLIENT_SECRET: z.string().min(1),
     REQUEST_HANDLER_KEY: z.string().min(32),
-    ENCRYPTION_KEYS: encryptionKeys,
+    ENCRYPTION_KEYS: keyRing,
     // Seals new values; the others in ENCRYPTION_KEYS only open old ones.
     ENCRYPTION_KEY_ID: z.string().min(1),
+    CURSOR_KEYS: keyRing,
+    // Signs new list cursors; the others in CURSOR_KEYS only verify old ones.
+    CURSOR_KEY_ID: z.string().min(1),
     // Browser origins allowed to call the API; empty allows none.
     CORS_ORIGINS: list.default([]),
     // Express `trust proxy`: a hop count, a CIDR list, or "false".
@@ -102,6 +106,13 @@ export const EnvSchema = z
         code: "custom",
         path: ["ENCRYPTION_KEY_ID"],
         message: "ENCRYPTION_KEY_ID must name a key in ENCRYPTION_KEYS",
+      });
+    }
+    if (!val.CURSOR_KEYS.has(val.CURSOR_KEY_ID)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["CURSOR_KEY_ID"],
+        message: "CURSOR_KEY_ID must name a key in CURSOR_KEYS",
       });
     }
     if (val.NODE_ENV === "production" && val.TRUST_PROXY === "true") {

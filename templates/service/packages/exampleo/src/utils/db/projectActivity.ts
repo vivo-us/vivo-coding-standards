@@ -1,3 +1,4 @@
+import type { ListWindow } from "../cursor.js";
 import type { Prisma } from "./prisma.js";
 import { prisma } from "./prisma.js";
 
@@ -10,22 +11,20 @@ export const record = async (
   await tx.projectActivity.create({ data: entry });
 };
 
-export const listForProject = async (options: {
+export const listForProject = (options: {
   projectId: string;
-  limit: number;
-  before?: string;
-}) => {
-  const rows = await prisma.projectActivity.findMany({
+  /** From the list's `window` (utils/cursor.ts). */
+  window: ListWindow;
+}) =>
+  prisma.projectActivity.findMany({
     where: {
-      ...(options.before ? { id: { lt: options.before } } : {}),
+      ...(options.window.where as Prisma.ProjectActivityWhereInput),
       projectId: options.projectId,
     },
-    orderBy: { id: "desc" },
-    take: options.limit + 1,
+    orderBy: options.window
+      .orderBy as Prisma.ProjectActivityOrderByWithRelationInput[],
+    take: options.window.take,
   });
-  const hasMore = rows.length > options.limit;
-  return { rows: hasMore ? rows.slice(0, options.limit) : rows, hasMore };
-};
 
 export interface Partition {
   name: string;

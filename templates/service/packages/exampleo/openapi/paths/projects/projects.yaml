@@ -11,8 +11,9 @@
     security:
       - BearerAuth: [exampleo.projects.read]
     parameters:
-      - $ref: "../../components/projects/parameters.yaml#/ProjectsLimitParam"
+      - $ref: "../../components/parameters.yaml#/LimitParam"
       - $ref: "../../components/parameters.yaml#/CursorParam"
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsSortParam"
       - $ref: "../../components/parameters.yaml#/SortDirParam"
       - $ref: "../../components/parameters.yaml#/IncludeArchivedParam"
     responses:

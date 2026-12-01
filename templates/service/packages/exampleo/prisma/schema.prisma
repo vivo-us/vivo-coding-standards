@@ -31,6 +31,8 @@ model Project {
   activity ProjectActivity[]
 
   @@index([organizationId, id])
+  // Paging by name (`sort=name`) on the projects list.
+  @@index([organizationId, name, id])
   @@index([archivedAt])
   @@index([homepageCheckedAt])
   @@map("projects")

@@ -1,13 +1,244 @@
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { BadRequestError } from "./errors.js";
+import type { Request } from "express";
+import env from "../env.js";
+import { z } from "zod";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Cursor pagination (standards 5.15). A cursor is base64url JSON naming the
+// list it came from, the sort it continues, and the last row's sort value and
+// id, then an HMAC of that JSON: `<payload>.<tag>`. It names the key that
+// signed it, so after CURSOR_KEY_ID moves to a new key, cursors signed with
+// the old one keep working while that key stays in CURSOR_KEYS.
 
-export const encodeCursor = (id: string): string =>
-  Buffer.from(id, "utf8").toString("base64url");
+export type SortDir = "asc" | "desc";
+type SortValue = string | number | null;
 
-export const decodeCursor = (cursor: string): string => {
-  const id = Buffer.from(cursor, "base64url").toString("utf8");
-  if (!UUID.test(id))
-    throw new BadRequestError("invalid_cursor", "Invalid cursor");
-  return id;
+interface CursorPayload {
+  v: 1;
+  /** The id in CURSOR_KEYS of the key that signed it. */
+  kid: string;
+  /** The list: a hash of the request path. */
+  l: string;
+  s: string;
+  d: SortDir;
+  /** The last row's sort value. */
+  k: SortValue;
+  /** The last row's tie-breaker. */
+  id: string | number;
+}
+
+const TAG_BYTES = 16;
+
+const tagOf = (body: string, key: Buffer) =>
+  createHmac("sha256", key).update(body).digest().subarray(0, TAG_BYTES);
+
+/** The list a request reads: its path, without the query string. */
+export const listOf = (req: Pick<Request, "baseUrl" | "path">): string =>
+  createHash("sha256")
+    .update(req.baseUrl + req.path)
+    .digest("base64url")
+    .slice(0, 16);
+
+export const encodeCursor = (
+  payload: Omit<CursorPayload, "v" | "kid">,
+  keyId: string = env.CURSOR_KEY_ID,
+  keys: Map<string, Buffer> = env.CURSOR_KEYS
+): string => {
+  const key = keys.get(keyId);
+  if (!key) throw new Error(`Cursor key ${keyId} is not in CURSOR_KEYS`);
+  const body: CursorPayload = { v: 1, kid: keyId, ...payload };
+  const b64 = Buffer.from(JSON.stringify(body), "utf8").toString("base64url");
+  return `${b64}.${tagOf(b64, key).toString("base64url")}`;
+};
+
+const invalid = (message = "Invalid cursor") =>
+  new BadRequestError("invalid_cursor", message);
+
+const PayloadSchema = z.strictObject({
+  v: z.literal(1),
+  kid: z.string(),
+  l: z.string(),
+  s: z.string(),
+  d: z.enum(["asc", "desc"]),
+  k: z.union([z.string(), z.number(), z.null()]),
+  id: z.union([z.string(), z.number()]),
+});
+
+/**
+ * The cursor's payload, once its tag checks out under the key it names and it
+ * belongs to this list and sort; anything else is 400 `invalid_cursor`.
+ */
+export const decodeCursor = (
+  raw: string,
+  expected: { list: string; sort: string; sortDir: SortDir },
+  keys: Map<string, Buffer> = env.CURSOR_KEYS
+): CursorPayload => {
+  const [b64, tag, ...rest] = raw.split(".");
+  if (!b64 || !tag || rest.length > 0) throw invalid();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+  } catch {
+    throw invalid();
+  }
+  // Nothing but the key id is read before the tag is checked.
+  const kid = (parsed as { kid?: unknown } | null)?.kid;
+  const key = typeof kid === "string" ? keys.get(kid) : undefined;
+  if (!key) throw invalid();
+  const got = Buffer.from(tag, "base64url");
+  const want = tagOf(b64, key);
+  if (got.length !== want.length || !timingSafeEqual(got, want)) {
+    throw invalid();
+  }
+  const payload = PayloadSchema.safeParse(parsed);
+  if (!payload.success) throw invalid();
+  if (payload.data.l !== expected.list) {
+    throw invalid("Cursor belongs to another list");
+  }
+  if (payload.data.s !== expected.sort || payload.data.d !== expected.sortDir) {
+    throw invalid("Cursor belongs to another sort");
+  }
+  return payload.data;
+};
+
+/**
+ * A Prisma `where` for the rows after the cursor's, in keyset order on
+ * (sort field, tie-breaker). The tie-breaker is always ascending.
+ */
+export const afterCursor = (
+  cursor: Pick<CursorPayload, "d" | "k" | "id">,
+  field: string,
+  tiebreaker: string,
+  nullable: boolean
+): Record<string, unknown> => {
+  const op = cursor.d === "asc" ? "gt" : "lt";
+  // Sorting by the tie-breaker itself: its values are unique.
+  if (field === tiebreaker) return { [field]: { [op]: cursor.k } };
+  const afterTie = { [tiebreaker]: { gt: cursor.id } };
+  // Postgres puts NULLs last ascending and first descending, and no
+  // comparison matches them, so they need their own clauses.
+  if (cursor.k === null) {
+    return {
+      OR: [
+        { [field]: null, ...afterTie },
+        ...(cursor.d === "desc" ? [{ [field]: { not: null } }] : []),
+      ],
+    };
+  }
+  return {
+    OR: [
+      { [field]: { [op]: cursor.k } },
+      { [field]: cursor.k, ...afterTie },
+      ...(nullable && cursor.d === "asc" ? [{ [field]: null }] : []),
+    ],
+  };
+};
+
+const sortValueOf = (value: unknown): SortValue => {
+  if (value instanceof Date) return value.toISOString();
+  if (value === null || typeof value === "string" || typeof value === "number")
+    return value;
+  throw new Error(`Cannot page on a sort value of type ${typeof value}`);
+};
+
+/** What a list's `window` hands the database layer. */
+export interface ListWindow {
+  where: Record<string, unknown>;
+  orderBy: Record<string, SortDir>[];
+  take: number;
+}
+
+export interface ListQuery<S extends string> {
+  limit: number;
+  cursor?: string;
+  sort: S;
+  sortDir: SortDir;
+}
+
+/**
+ * One cursor-paginated list: its query parameters (`limit`, `cursor`, `sort`,
+ * `sortDir`), the Prisma window a request reads, and the page it answers.
+ */
+export const defineList = <S extends string>(config: {
+  /** API sort name → Prisma field. */
+  sortFields: Record<S, string>;
+  defaultSort: NoInfer<S>;
+  defaultDir?: SortDir;
+  defaultLimit?: number;
+  maxLimit?: number;
+  /** Sort names whose column can be NULL. */
+  nullable?: NoInfer<S>[];
+  tiebreaker?: string;
+}) => {
+  const {
+    sortFields,
+    defaultSort,
+    defaultDir = "desc",
+    defaultLimit = 50,
+    maxLimit = 200,
+    nullable = [],
+    tiebreaker = "id",
+  } = config;
+  const names = Object.keys(sortFields) as [S, ...S[]];
+
+  return {
+    /** Spread into the endpoint's query schema. */
+    query: {
+      limit: z.coerce.number().int().min(1).max(maxLimit).default(defaultLimit),
+      cursor: z.string().min(1).max(1024).optional(),
+      sort: z.enum(names).default(defaultSort),
+      sortDir: z.enum(["asc", "desc"]).default(defaultDir),
+    },
+
+    /** Prisma's `where` (the keyset condition, if any), `orderBy` and `take`. */
+    window: (req: Request, query: ListQuery<S>): ListWindow => {
+      const field = sortFields[query.sort];
+      const where = query.cursor
+        ? afterCursor(
+            decodeCursor(query.cursor, {
+              list: listOf(req),
+              sort: query.sort,
+              sortDir: query.sortDir,
+            }),
+            field,
+            tiebreaker,
+            nullable.includes(query.sort)
+          )
+        : {};
+      const orderBy = [
+        { [field]: query.sortDir },
+        ...(field === tiebreaker ? [] : [{ [tiebreaker]: "asc" as const }]),
+      ];
+      // One row past the page says whether another page exists.
+      return { where, orderBy, take: query.limit + 1 };
+    },
+
+    /** `{ data, hasMore, limit, nextCursor }` from the rows `window` read. */
+    page: <R extends object, T>(
+      req: Request,
+      query: ListQuery<S>,
+      rows: R[],
+      format: (row: R) => T
+    ) => {
+      const hasMore = rows.length > query.limit;
+      const kept = hasMore ? rows.slice(0, query.limit) : rows;
+      const last = kept.at(-1) as Record<string, unknown> | undefined;
+      const nextCursor =
+        hasMore && last
+          ? encodeCursor({
+              l: listOf(req),
+              s: query.sort,
+              d: query.sortDir,
+              k: sortValueOf(last[sortFields[query.sort]]),
+              id: last[tiebreaker] as string | number,
+            })
+          : null;
+      return {
+        data: kept.map(format),
+        hasMore,
+        limit: query.limit,
+        nextCursor,
+      };
+    },
+  };
 };
