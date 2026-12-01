@@ -1,0 +1,60 @@
+# 1. Licensing
+
+Applies to: **every public repository** in vivo-us.
+
+## 1.1 Apache-2.0 everywhere
+
+- The repository root has a `LICENSE` file with the unmodified Apache License 2.0 text.
+- Every `package.json` in the repository, private packages included, has
+  `"license": "Apache-2.0"`.
+- GitHub must detect the license (the repo's About box shows "Apache-2.0"). If it doesn't, the
+  `LICENSE` file has been edited; restore the original text.
+
+## 1.2 NOTICE file
+
+Every repository has a `NOTICE` file at the root:
+
+```text
+<Product>
+Copyright <year> <copyright holder>
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+```
+
+Add a paragraph below that for each of these:
+
+- **Bundled third-party software** that a released artifact carries under its own license (for
+  example, a container image that includes the Node.js runtime or a native library).
+- **Copied-in code** (see 1.3): the file, where it came from, its copyright line and its license.
+- **Downloaded material** that a script fetches at build time but the repository doesn't include.
+
+## 1.3 Third-party code
+
+**Dependencies** must be under a permissive license that is compatible with Apache-2.0:
+
+| Allowed                                                                                               | Not allowed                                                                                  |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense, Python-2.0 | GPL (any version), AGPL, SSPL, BUSL, Commons Clause, "non-commercial" or unlicensed packages |
+
+CI checks every production dependency against this allowlist and fails on anything else. The check
+covers production dependencies only; dev-only tools don't ship.
+
+```sh
+npx license-checker-rseidelsohn --production --excludePrivatePackages \
+  --onlyAllow "MIT;ISC;BSD-2-Clause;BSD-3-Clause;Apache-2.0;0BSD;BlueOak-1.0.0;CC0-1.0;Unlicense;Python-2.0"
+```
+
+**Exceptions** (for example, LGPL-3.0 libvips, which `sharp` bundles as a separate native library)
+are listed by package name in the check's exclude list _and_ credited in `NOTICE` with their
+license. Each exception needs a maintainer's approval in the PR that adds it.
+
+**Copied-in code** (a file or function taken from another project) keeps its original license
+header in the file and is credited in `NOTICE`. It must be under a license from the allowed column.
+
+## 1.4 Contributions
+
+Contributions are licensed under Apache-2.0 by section 5 of the license itself. There is no CLA
+and no DCO sign-off. `CONTRIBUTING.md` says so in one line:
+
+> By submitting a contribution you agree that it is licensed under the Apache License 2.0, as
+> section 5 of the license provides.

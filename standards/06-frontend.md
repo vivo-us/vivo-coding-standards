@@ -1,0 +1,60 @@
+# 6. Front-end
+
+Applies to: **every React UI**, both a service's UI (tereo-ui, zeteo-ui) and a library's demo app
+(kosmeo-ui's `apps/demo`). The [`ui`](../skills/ui/SKILL.md) skill carries the detail.
+
+## 6.1 Bulletproof React layout
+
+UIs follow [Bulletproof React](https://github.com/alan2207/bulletproof-react):
+
+```text
+src/
+  app/          provider.tsx, router.tsx, routes/, layouts/ — wires the app together
+  features/
+    <feature>/  components/, hooks/, api/, index.ts — one folder per product area
+  components/   shared components used by more than one feature
+  hooks/        shared hooks
+  lib/          configured libraries (API client, query client, auth, theme)
+  utils/        pure helpers
+  testing/      test setup and helpers
+  main.tsx
+```
+
+## 6.2 Feature boundaries, enforced by ESLint
+
+Imports flow one way, **shared → features → app**:
+
+- A feature never imports from another feature.
+- `app/` imports a feature only through its barrel (`features/<feature>/index.ts`).
+- Features never import from `app/`.
+- Shared code (`components`, `hooks`, `lib`, `types`, `utils`) never imports from `features/` or
+  `app/`.
+
+Every UI enforces these rules with `no-restricted-paths` in its ESLint config (from
+`eslint-plugin-import-x`, or `eslint-plugin-import` where a repository already uses it). Copy
+tereo-ui's config (`packages/tereo-ui/eslint.config.js`) or kosmeo-ui's (root
+`eslint.config.mjs`, for `apps/demo`).
+
+## 6.3 Stack
+
+| Concern                | Use                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Build                  | Vite + React                                                                                                                   |
+| Components and styling | **`@kosmeo-ui/react`** from npm. Never copy its components into a repository; extend kosmeo-ui instead                         |
+| Theming                | CSS variables from `@kosmeo-ui/react`; no hard-coded colors, no inline `style={{}}` ([code style](code-style.md#frontend-css)) |
+| Sign-in                | **`@tereo-io/react`**. No hand-rolled OAuth or token handling                                                                  |
+| Server state           | `@tanstack/react-query`                                                                                                        |
+| HTTP                   | axios                                                                                                                          |
+| Routing                | **`react-router`** (v7). Not `react-router-dom`, which v7 keeps only for compatibility                                         |
+| Icons                  | Font Awesome (`@fortawesome/react-fontawesome`)                                                                                |
+| Toasts                 | `react-toastify`                                                                                                               |
+
+## 6.4 Shipped inside the service
+
+A service's UI is not deployed on its own:
+
+- It is built into the **service's container image** and served by the service at **`/`**.
+- The service's API stays under **`/v1`**. `/health`, `/.well-known` and similar stay at the root.
+- The service keeps a list of its reserved path prefixes. The UI's routes must stay clear of them,
+  and a check in the UI's build enforces this.
+- In development, the UI runs on its own Vite port and calls the service on its port.
