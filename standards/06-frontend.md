@@ -32,9 +32,9 @@ Imports flow one way, **shared → features → app**:
   `app/`.
 
 Every UI enforces these rules with `no-restricted-paths` in its ESLint config (from
-`eslint-plugin-import-x`, or `eslint-plugin-import` where a repository already uses it). Copy
-tereo-ui's config (`packages/tereo-ui/eslint.config.js`) or kosmeo-ui's (root
-`eslint.config.mjs`, for `apps/demo`).
+`eslint-plugin-import-x`, or `eslint-plugin-import` where a repository already uses it). Copy the
+service template's config,
+[`templates/service/packages/exampleo-ui/eslint.config.js`](../templates/service/packages/exampleo-ui/eslint.config.js).
 
 ## 6.3 Stack
 

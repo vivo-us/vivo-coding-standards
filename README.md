@@ -118,7 +118,7 @@ Everything the diff shows should be inside a project block or a filled placehold
   complete, UI and end-to-end tests in progress.
 - Shared skills: `comments`, `pr-description`, `dev` and `test` (templates), `routes`, `backend`,
   `openapi`, `outbox`, `new-feature`, `docs`, `ui`, each pointing at the templates as its worked
-  example. The `ui` skill's links to the template's UI files are still to come.
+  example.
 - Not yet: a check that compares a repository's skills with the copies here.
 - Every existing repository has open gaps, tracked in an issue in that repository.
 
