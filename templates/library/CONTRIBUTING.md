@@ -9,7 +9,7 @@ npm ci
 
 ## Making a change
 
-1. Branch from `master` as `feature/<topic>`, `bugfix/<topic>` or `hotfix/<topic>`.
+1. Branch from `master` as `feature/`, `bugfix/`, `hotfix/` or `chore/` plus a lowercase, hyphenated description (`feature/42-websocket-rooms`). Title the PR as a Conventional Commits header, e.g. `feat(sdk): add project search` (standard 2.4).
 2. Make the change with tests in `packages/core/src/tests/`.
 3. If it changes the published package, add a version plan: `npm run version-plan`, and commit the
    file it writes in `.nx/version-plans/`. A breaking change is `major`.

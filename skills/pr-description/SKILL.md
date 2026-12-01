@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: Generate a PR description from the repo's pull request template and apply it directly to the current branch's GitHub PR
+description: Generate a PR description from the repo's pull request template, check the PR title, and apply both to the current branch's GitHub PR
 disable-model-invocation: true
 argument-hint: "[additional context]"
 ---
@@ -51,7 +51,14 @@ endpoint`), one line per change, saying what changed and, where the diff can't s
    - A section the template marks **REQUIRED** is always filled in. An **OPTIONAL** section with
      nothing to say is removed, heading included, never left as "N/A". Keep **Version Plan** and
      its checkbox. Delete the template's guidance text (the `**REQUIRED** | …` lines) too.
-4. Update the PR on GitHub with the completed description:
+4. Check the PR's title. It becomes the squashed commit on `master`, so it must be a Conventional
+   Commits header: `<type>[(<scope>)][!]: <summary>`, where `<type>` is `feat`, `fix`, `perf`,
+   `refactor`, `docs`, `test`, `build`, `ci`, `chore` or `revert`, `<scope>` is the package or
+   area, and `!` marks a breaking change. The summary is imperative, starts lowercase unless it
+   begins with a name, has no trailing period, and the whole title is at most 72 characters. If the
+   current title doesn't fit or no longer describes the change, set a new one with
+   `gh pr edit <number> --title "…"` in step 5.
+5. Update the PR on GitHub with the completed description:
    - If **Existing PR for this branch** above is `NONE`, stop and tell the user there is no PR to
      update (offer to run `gh pr create --base master` if they want one). Do NOT create a local file.
    - Otherwise, write the body to a temp file in the session scratchpad (never in the repo), check

@@ -41,21 +41,36 @@ section it belongs to, or move it to `docs/`.
 - The default branch is `master`.
 - One branch ruleset on `master`: no direct pushes, no force pushes, a pull request with passing
   CI and code-owner approval (2.5) required to merge.
-- **Squash merge only.** Turn merge commits and rebase merging off in the repository settings.
+- **Squash merge only.** Turn merge commits and rebase merging off in the repository settings, and
+  set the squash commit message to the PR's title and description, so each commit on `master` is
+  titled as in 2.4.
 - **Automatically delete head branches** after merge.
-- Branch names start with `feature/`, `bugfix/` or `hotfix/`; `labels.yml` labels the PR from the
-  prefix.
+- **Branch names** are `<prefix>/<description>`: lowercase, words joined by hyphens, optionally
+  led by the issue number (`feature/42-websocket-rooms`, `bugfix/stale-etag`). The prefix is
+  `feature/`, `bugfix/`, `hotfix/` or `chore/` (docs, refactoring, tests, CI, dependencies);
+  `labels.yml` labels the PR from it. Branches opened by automation (`release/`, `dependabot/`)
+  are exempt.
 
 ## 2.4 Pull requests
 
+- **PR titles are [Conventional Commits](https://www.conventionalcommits.org/) headers**, since
+  the title becomes the squashed commit on `master`: `<type>[(<scope>)][!]: <summary>`.
+  - `<type>` is one of `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`
+    or `revert`.
+  - `<scope>` is optional: the package or area (`feat(sdk): …`, `fix(projects): …`).
+  - `!` marks a breaking change (`feat(sdk)!: …`); it needs a `major` version plan (7.2).
+  - `<summary>` is imperative, starts lowercase unless it begins with a name, and has no trailing
+    period. The whole title is at most 72 characters. Issue numbers go in the description.
+  - Example: `feat(projects): add per-organization websocket rooms`.
 - Every repository has `.github/pull_request_template.md` with these sections: **Description**,
   **Changes Made**, **Version Plan** (with the repo's own list of packages that need one),
   **Testing**, **Additional Notes**.
 - PR descriptions are written with the [`pr-description`](../skills/pr-description/SKILL.md)
   skill and kept under 5,000 characters. Sections the template marks **REQUIRED** are always
   filled in; an **OPTIONAL** section with nothing to say is removed.
-- `.github/workflows/labels.yml` (copy it from this repository) labels PRs `feature`, `bugfix` or
-  `hotfix` from the branch name.
+- `.github/workflows/labels.yml` (copy it from this repository) fails a PR whose branch name or
+  title breaks these rules, and labels it `feature`, `bugfix`, `hotfix` or `chore` from the branch
+  prefix.
 
 ## 2.5 CODEOWNERS
 

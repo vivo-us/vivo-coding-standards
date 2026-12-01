@@ -5,7 +5,7 @@ repository must do, so every PR needs a maintainer's approval (see [CODEOWNERS](
 
 ## Making a change
 
-1. Branch from `master` as `feature/<topic>`, `bugfix/<topic>` or `hotfix/<topic>`.
+1. Branch from `master` as `feature/`, `bugfix/`, `hotfix/` or `chore/` plus a lowercase, hyphenated description (`feature/42-websocket-rooms`). Title the PR as a Conventional Commits header, e.g. `feat(sdk): add project search` (standard 2.4).
 2. Edit the section in `standards/`, or the skill in `skills/`. Keep each rule something a
    reviewer can check: say what, where, and how it is enforced.
 3. If the change makes existing repositories fall short, say which ones in the PR, and file an
