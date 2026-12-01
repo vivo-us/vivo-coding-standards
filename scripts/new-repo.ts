@@ -5,7 +5,8 @@
 //   node scripts/new-repo.ts --kind library --name foreo
 //
 // Every "exampleo" / "Exampleo" / "EXAMPLEO" in file contents and paths becomes the new name.
-// With --no-ui, everything marked as UI-only is removed (see stripUi below).
+// With --no-ui, what the template's template.json lists under `noUi` is removed. Templates are
+// written exactly as a production repository with a UI; nothing in their files marks the UI.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import path from "node:path";
@@ -26,7 +27,13 @@ const SKIP_PATHS = [".nx/cache", ".nx/workspace-data"];
 
 interface TemplateManifest {
   noUi?: {
+    // Files and directories to delete.
     deleteFiles?: string[];
+    // Per file: delete every line that contains one of these strings.
+    deleteLines?: Record<string, string[]>;
+    // Per file: delete from the first line containing `from` through the next line containing `to`.
+    deleteRanges?: Record<string, { from: string; to: string }[]>;
+    // Per JSON file: dotted paths to delete; a numeric segment is an array index.
     jsonDelete?: Record<string, string[]>;
   };
 }
@@ -107,33 +114,28 @@ function copy(from: string, to: string) {
   fs.chmodSync(to, stat.mode);
 }
 
-// UI-only regions are wrapped in marker lines:
-//   // @ui-start … // @ui-end        TypeScript, JavaScript
-//   # @ui-start … # @ui-end          YAML, Dockerfile, shell, .env
-//   <!-- @ui-start --> … <!-- @ui-end -->   Markdown, HTML
-// With the UI kept, only the marker lines go; without it, the whole region does.
-const MARKER = /^\s*(?:\/\/|#|<!--)\s*@ui-(start|end)\b.*$/;
-
-function stripMarkers(file: string, keepUi: boolean) {
-  const text = fs.readFileSync(file, "utf8");
-  if (!text.includes("@ui-start")) return;
-  const out: string[] = [];
-  let depth = 0;
-  for (const line of text.split("\n")) {
-    const marker = MARKER.exec(line);
-    if (marker?.[1] === "start") {
-      depth++;
-      continue;
+function deleteLines(file: string, needles: string[]) {
+  const lines = fs.readFileSync(file, "utf8").split("\n");
+  for (const needle of needles) {
+    if (!lines.some((line) => line.includes(needle))) {
+      fail(`${file}: no line contains "${needle}" (update template.json)`);
     }
-    if (marker?.[1] === "end") {
-      if (depth === 0) fail(`${file}: @ui-end without @ui-start`);
-      depth--;
-      continue;
-    }
-    if (keepUi || depth === 0) out.push(line);
   }
-  if (depth !== 0) fail(`${file}: @ui-start without @ui-end`);
-  fs.writeFileSync(file, out.join("\n"));
+  const kept = lines.filter((line) => !needles.some((n) => line.includes(n)));
+  fs.writeFileSync(file, kept.join("\n"));
+}
+
+function deleteRanges(file: string, ranges: { from: string; to: string }[]) {
+  let lines = fs.readFileSync(file, "utf8").split("\n");
+  for (const { from, to } of ranges) {
+    const start = lines.findIndex((line) => line.includes(from));
+    const end = lines.findIndex((line, i) => i >= start && line.includes(to));
+    if (start === -1 || end === -1) {
+      fail(`${file}: no range "${from}" … "${to}" (update template.json)`);
+    }
+    lines = [...lines.slice(0, start), ...lines.slice(end + 1)];
+  }
+  fs.writeFileSync(file, lines.join("\n"));
 }
 
 function walk(dir: string, visit: (file: string) => void) {
@@ -169,14 +171,25 @@ const manifest: TemplateManifest = fs.existsSync(manifestPath)
   ? JSON.parse(rename(fs.readFileSync(manifestPath, "utf8")))
   : {};
 
-walk(outDir, (file) => stripMarkers(file, !noUi));
 if (noUi) {
-  for (const relative of manifest.noUi?.deleteFiles ?? []) {
-    fs.rmSync(path.join(outDir, relative), { recursive: true, force: true });
-  }
-  for (const [relative, paths] of Object.entries(
-    manifest.noUi?.jsonDelete ?? {}
+  const noUiSpec = manifest.noUi ?? {};
+  for (const [relative, needles] of Object.entries(
+    noUiSpec.deleteLines ?? {}
   )) {
+    deleteLines(path.join(outDir, relative), needles);
+  }
+  for (const [relative, ranges] of Object.entries(
+    noUiSpec.deleteRanges ?? {}
+  )) {
+    deleteRanges(path.join(outDir, relative), ranges);
+  }
+  for (const relative of noUiSpec.deleteFiles ?? []) {
+    const target = path.join(outDir, relative);
+    if (!fs.existsSync(target))
+      fail(`${relative} does not exist (update template.json)`);
+    fs.rmSync(target, { recursive: true });
+  }
+  for (const [relative, paths] of Object.entries(noUiSpec.jsonDelete ?? {})) {
     deleteJsonPaths(path.join(outDir, relative), paths);
   }
 }
