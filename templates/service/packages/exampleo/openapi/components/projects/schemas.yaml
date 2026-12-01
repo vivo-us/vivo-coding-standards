@@ -1,0 +1,161 @@
+Project:
+  type: object
+  required:
+    [
+      id,
+      organizationId,
+      name,
+      description,
+      homepageUrl,
+      homepageStatus,
+      homepageCheckedAt,
+      hasApiToken,
+      archivedAt,
+      createdAt,
+      updatedAt,
+      createdBy,
+      updatedBy,
+    ]
+  properties:
+    id:
+      type: string
+      format: uuid
+    organizationId:
+      type: string
+      format: uuid
+    name:
+      type: string
+      maxLength: 255
+    description:
+      type: [string, "null"]
+      maxLength: 2000
+    homepageUrl:
+      type: [string, "null"]
+      format: uri
+      maxLength: 2048
+    homepageStatus:
+      type: [string, "null"]
+      enum: [reachable, unreachable, blocked, null]
+      description: The worker's latest check of `homepageUrl`; null until one has run
+    homepageCheckedAt:
+      type: [string, "null"]
+      format: date-time
+    hasApiToken:
+      type: boolean
+      description: Whether an API token is stored. The token itself is never returned.
+    archivedAt:
+      type: [string, "null"]
+      format: date-time
+    createdAt:
+      type: string
+      format: date-time
+    updatedAt:
+      type: string
+      format: date-time
+    createdBy:
+      type: string
+      format: uuid
+      description: The Tereo user who created it
+    updatedBy:
+      type: string
+      format: uuid
+      description: The Tereo user who last changed it
+
+CreateProjectRequest:
+  type: object
+  additionalProperties: false
+  required: [name]
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    description:
+      type: [string, "null"]
+      maxLength: 2000
+    homepageUrl:
+      type: [string, "null"]
+      format: uri
+      maxLength: 2048
+      description: http or https, without credentials or a private, loopback or link-local address
+    apiToken:
+      type: [string, "null"]
+      minLength: 1
+      maxLength: 1000
+      writeOnly: true
+      description: Stored encrypted and never returned; null removes it
+
+UpdateProjectRequest:
+  type: object
+  additionalProperties: false
+  minProperties: 1
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    description:
+      type: [string, "null"]
+      maxLength: 2000
+    homepageUrl:
+      type: [string, "null"]
+      format: uri
+      maxLength: 2048
+      description: http or https, without credentials or a private, loopback or link-local address
+    apiToken:
+      type: [string, "null"]
+      minLength: 1
+      maxLength: 1000
+      writeOnly: true
+      description: Stored encrypted and never returned; null removes it
+
+ListProjectsResponse:
+  type: object
+  required: [data, hasMore, limit, nextCursor]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/Project"
+    hasMore:
+      type: boolean
+    limit:
+      type: integer
+    nextCursor:
+      type: [string, "null"]
+
+ProjectActivity:
+  type: object
+  required: [id, projectId, userId, action, createdAt]
+  properties:
+    id:
+      type: string
+      format: uuid
+    projectId:
+      type: string
+      format: uuid
+    userId:
+      type: string
+      format: uuid
+      description: The Tereo user who acted
+    action:
+      type: string
+      enum: [created, updated, archived, restored]
+    createdAt:
+      type: string
+      format: date-time
+
+ListActivityResponse:
+  type: object
+  required: [data, hasMore, limit, nextCursor]
+  properties:
+    data:
+      type: array
+      items:
+        $ref: "#/ProjectActivity"
+    hasMore:
+      type: boolean
+    limit:
+      type: integer
+    nextCursor:
+      type: [string, "null"]

@@ -1,0 +1,86 @@
+/v1/projects:
+  get:
+    tags: [Projects]
+    summary: List projects
+    description: |
+      The projects of the caller's organization, newest first unless `sortDir=asc`.
+
+      **Required permissions:**
+      - `exampleo.projects.read`
+    operationId: listProjects
+    security:
+      - BearerAuth: [exampleo.projects.read]
+    parameters:
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsLimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+      - $ref: "../../components/parameters.yaml#/SortDirParam"
+      - $ref: "../../components/parameters.yaml#/IncludeArchivedParam"
+    responses:
+      "200":
+        description: A page of projects
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/projects/schemas.yaml#/ListProjectsResponse"
+      "400":
+        $ref: "../../components/responses.yaml#/BadRequestResponse"
+      "401":
+        $ref: "../../components/responses.yaml#/UnauthorizedResponse"
+      "403":
+        $ref: "../../components/responses.yaml#/ForbiddenResponse"
+      "414":
+        $ref: "../../components/responses.yaml#/UriTooLongResponse"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"
+      "503":
+        $ref: "../../components/responses.yaml#/ServiceUnavailableResponse"
+  post:
+    tags: [Projects]
+    summary: Create a project
+    description: |
+      Creates a project in the caller's organization, recorded as made by the caller. Emits
+      `exampleo.project.created`.
+
+      **Required permissions:**
+      - `exampleo.projects.write`
+    operationId: createProject
+    security:
+      - BearerAuth: [exampleo.projects.write]
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyHeader"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/projects/schemas.yaml#/CreateProjectRequest"
+    responses:
+      "201":
+        description: The new project
+        headers:
+          ETag:
+            $ref: "../../components/headers.yaml#/ETag"
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/projects/schemas.yaml#/Project"
+      "400":
+        $ref: "../../components/responses.yaml#/BadRequestResponse"
+      "401":
+        $ref: "../../components/responses.yaml#/UnauthorizedResponse"
+      "403":
+        $ref: "../../components/responses.yaml#/ForbiddenResponse"
+      "409":
+        $ref: "../../components/projects/responses.yaml#/ProjectsConflictResponse"
+      "413":
+        $ref: "../../components/responses.yaml#/PayloadTooLargeResponse"
+      "414":
+        $ref: "../../components/responses.yaml#/UriTooLongResponse"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"
+      "503":
+        $ref: "../../components/responses.yaml#/ServiceUnavailableResponse"

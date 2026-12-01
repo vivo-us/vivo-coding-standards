@@ -1,0 +1,85 @@
+# 2. Repository files and GitHub settings
+
+Applies to: **every repository**, except where a rule is marked open source only.
+
+## 2.1 Required files
+
+| File                               | Contents                                                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `README.md`                        | The set outline in 2.2                                                                                         |
+| `LICENSE`, `NOTICE`                | [Section 1](01-licensing.md)                                                                                   |
+| `CONTRIBUTING.md`                  | Setup, the checks to run before a PR, branch naming, version plans, and the contribution-license line from 1.4 |
+| `SECURITY.md`                      | [Section 10](10-security.md)                                                                                   |
+| `CLAUDE.md`                        | [Section 9](09-claude-tooling.md)                                                                              |
+| `.nvmrc`                           | The Node major version used for development ([Section 4](04-tooling.md))                                       |
+| `.editorconfig`                    | 2-space indent, LF, UTF-8, trim trailing whitespace, final newline                                             |
+| `.github/CODEOWNERS`               | 2.5                                                                                                            |
+| `.github/pull_request_template.md` | 2.4                                                                                                            |
+| `.github/workflows/labels.yml`     | 2.4                                                                                                            |
+
+Other top-level folders (beyond `packages/`, `charts/`, `docker/`, `docs/`, `scripts/` and the
+dot-folders) are allowed when the README says what each one holds.
+
+## 2.2 README outline
+
+Sections in this order. Leave out a section that has nothing to say (a library has no
+"Deploy"), but don't reorder or rename them, and don't add others: fold anything else into the
+section it belongs to, or move it to `docs/`.
+
+1. **`# <Product>`**: one paragraph saying what it is and who uses it. If the name is a Greek word,
+   give its meaning ([Section 3](03-naming-and-packages.md)).
+2. **`## Packages`**: a table of the workspace packages, whether each is published, and where.
+3. **`## Getting started`**: the shortest path from clone to running, then local development.
+4. **`## Deploy`**: services only. Image, Helm chart, required configuration.
+5. **`## Documentation`**: links into `docs/`.
+6. **`## Current state`**: what is done, what isn't, and what is known to be missing. Kept true
+   on every PR that changes it.
+7. **`## License`**: "Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE)."
+
+## 2.3 Branches and merging
+
+- The default branch is `master`.
+- One branch ruleset on `master`: no direct pushes, no force pushes, a pull request with passing
+  CI and code-owner approval (2.5) required to merge.
+- **Squash merge only.** Turn merge commits and rebase merging off in the repository settings, and
+  set the squash commit message to the PR's title and description, so each commit on `master` is
+  titled as in 2.4.
+- **Automatically delete head branches** after merge.
+- **Branch names** are `<prefix>/<description>`: lowercase, words joined by hyphens, optionally
+  led by the issue number (`feature/42-websocket-rooms`, `bugfix/stale-etag`). The prefix is
+  `feature/`, `bugfix/`, `hotfix/` or `chore/` (docs, refactoring, tests, CI, dependencies);
+  `labels.yml` labels the PR from it. Branches opened by automation (`release/`, `dependabot/`)
+  are exempt.
+
+## 2.4 Pull requests
+
+- **PR titles are [Conventional Commits](https://www.conventionalcommits.org/) headers**, since
+  the title becomes the squashed commit on `master`: `<type>[(<scope>)][!]: <summary>`.
+  - `<type>` is one of `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`
+    or `revert`.
+  - `<scope>` is optional: the package or area (`feat(sdk): …`, `fix(projects): …`).
+  - `!` marks a breaking change (`feat(sdk)!: …`); it needs a `major` version plan (7.2).
+  - `<summary>` is imperative, starts lowercase unless it begins with a name, and has no trailing
+    period. The whole title is at most 72 characters. Issue numbers go in the description.
+  - Example: `feat(projects): add per-organization websocket rooms`.
+- Every repository has `.github/pull_request_template.md` with these sections: **Description**,
+  **Changes Made**, **Version Plan** (with the repo's own list of packages that need one),
+  **Testing**, **Additional Notes**.
+- PR descriptions are written with the [`pr-description`](../skills/pr-description/SKILL.md)
+  skill and kept under 5,000 characters. Sections the template marks **REQUIRED** are always
+  filled in; an **OPTIONAL** section with nothing to say is removed.
+- `.github/workflows/labels.yml` (copy it from this repository) fails a PR whose branch name or
+  title breaks these rules, and labels it `feature`, `bugfix`, `hotfix` or `chore` from the branch
+  prefix.
+
+## 2.5 CODEOWNERS
+
+`.github/CODEOWNERS` names the repository's maintainers for `*`. The branch ruleset requires a code
+owner's approval to merge.
+
+## 2.6 About box _(open source only; see [11](11-closed-source.md))_
+
+- **Description**: one line saying what the product does. Required.
+- **Topics**: always `vivo-open-source` and `typescript`; then one of `service`, `library` or
+  `ui-library`; then `tereo-app` for services built on Tereo; then a few topics about what it
+  does (`rate-limiting`, `chat`, `sql`, …).

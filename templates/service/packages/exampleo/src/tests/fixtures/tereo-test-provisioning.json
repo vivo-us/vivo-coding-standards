@@ -1,0 +1,57 @@
+{
+  "version": "0.0.0",
+  "roles": [
+    {
+      "name": "exampleo_test_reader",
+      "displayName": "Exampleo test reader",
+      "orgAssignable": true,
+      "permissions": ["exampleo.projects.read"]
+    },
+    {
+      "name": "exampleo_test_writer",
+      "displayName": "Exampleo test writer",
+      "orgAssignable": true,
+      "permissions": ["exampleo.projects.write"]
+    },
+    {
+      "name": "exampleo_test_archiver",
+      "displayName": "Exampleo test archiver",
+      "orgAssignable": true,
+      "permissions": ["exampleo.projects.archive"]
+    }
+  ],
+  "integrations": [
+    {
+      "slug": "exampleo-test-reader",
+      "name": "Exampleo test reader",
+      "organizationId": "a22161a6-8700-56d4-855c-093b3a7e71c2",
+      "secretFrom": "EXAMPLEO_TEST_READER_SECRET",
+      "roles": ["exampleo_test_reader"],
+      "audiences": ["exampleo"]
+    },
+    {
+      "slug": "exampleo-test-writer",
+      "name": "Exampleo test writer",
+      "organizationId": "a22161a6-8700-56d4-855c-093b3a7e71c2",
+      "secretFrom": "EXAMPLEO_TEST_WRITER_SECRET",
+      "roles": ["exampleo_test_writer"],
+      "audiences": ["exampleo"]
+    },
+    {
+      "slug": "exampleo-test-archiver",
+      "name": "Exampleo test archiver",
+      "organizationId": "a22161a6-8700-56d4-855c-093b3a7e71c2",
+      "secretFrom": "EXAMPLEO_TEST_ARCHIVER_SECRET",
+      "roles": ["exampleo_test_archiver"],
+      "audiences": ["exampleo"]
+    },
+    {
+      "slug": "exampleo-test-none",
+      "name": "Exampleo test none",
+      "organizationId": "a22161a6-8700-56d4-855c-093b3a7e71c2",
+      "secretFrom": "EXAMPLEO_TEST_NONE_SECRET",
+      "roles": [],
+      "audiences": ["exampleo"]
+    }
+  ]
+}

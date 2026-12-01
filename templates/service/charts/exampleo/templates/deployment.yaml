@@ -1,0 +1,126 @@
+{{- include "exampleo.validate" . }}
+{{- $roles := list
+  (dict "component" "api" "replicas" .Values.api.replicaCount "port" 4041 "resources" .Values.api.resources)
+  (dict "component" "worker" "replicas" .Values.worker.replicaCount "port" 4042 "resources" .Values.worker.resources) }}
+{{- range $roles }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "exampleo.fullname" $ }}-{{ .component }}
+  labels:
+    {{- include "exampleo.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .component }}
+spec:
+  replicas: {{ .replicas }}
+  selector:
+    matchLabels:
+      {{- include "exampleo.selectorLabels" (dict "root" $ "component" .component) | nindent 6 }}
+  template:
+    metadata:
+      {{- with $.Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "exampleo.labels" $ | nindent 8 }}
+        {{- include "exampleo.selectorLabels" (dict "root" $ "component" .component) | nindent 8 }}
+        {{- with $.Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "exampleo.serviceAccountName" $ }}
+      automountServiceAccountToken: false
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ $.Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: exampleo
+          image: {{ include "exampleo.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            - name: ROLE
+              value: {{ .component }}
+            {{- include "exampleo.env" $ | nindent 12 }}
+          envFrom:
+            {{- include "exampleo.envFrom" $ | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .port }}
+          # Liveness asks only whether the process answers: a restart cannot
+          # fix a database outage. Readiness fails while Postgres or Redis is
+          # down and while the pod drains on shutdown.
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          {{- if and (eq .component "api") (gt (int $.Values.api.preStopSleepSeconds) 0) }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "{{ int $.Values.api.preStopSleepSeconds }}"]
+          {{- end }}
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            # The root filesystem is read-only; Node and npx need a scratch dir.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      affinity:
+        {{- if $.Values.affinity }}
+        {{- toYaml $.Values.affinity | nindent 8 }}
+        {{- else }}
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "exampleo.selectorLabels" (dict "root" $ "component" .component) | nindent 20 }}
+        {{- end }}
+      {{- with $.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "exampleo.fullname" $ }}-{{ .component }}
+  labels:
+    {{- include "exampleo.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ .component }}
+spec:
+  minAvailable: {{ (index $.Values .component).podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "exampleo.selectorLabels" (dict "root" $ "component" .component) | nindent 6 }}
+{{- end }}

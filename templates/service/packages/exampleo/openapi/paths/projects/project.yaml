@@ -1,0 +1,207 @@
+/v1/projects/{projectId}:
+  parameters:
+    - $ref: "../../components/projects/parameters.yaml#/ProjectIdParam"
+  get:
+    tags: [Projects]
+    summary: Get a project
+    description: |
+      Answers with an `ETag`; `If-None-Match` with it answers 304.
+
+      **Required permissions:**
+      - `exampleo.projects.read`
+    operationId: getProject
+    security:
+      - BearerAuth: [exampleo.projects.read]
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IfNoneMatchHeader"
+    responses:
+      "200":
+        $ref: "../../components/projects/responses.yaml#/ProjectResponse"
+      "304":
+        $ref: "../../components/responses.yaml#/NotModifiedResponse"
+      "400":
+        $ref: "../../components/responses.yaml#/BadRequestResponse"
+      "401":
+        $ref: "../../components/responses.yaml#/UnauthorizedResponse"
+      "403":
+        $ref: "../../components/responses.yaml#/ForbiddenResponse"
+      "404":
+        $ref: "../../components/responses.yaml#/NotFoundResponse"
+      "414":
+        $ref: "../../components/responses.yaml#/UriTooLongResponse"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"
+      "503":
+        $ref: "../../components/responses.yaml#/ServiceUnavailableResponse"
+  patch:
+    tags: [Projects]
+    summary: Update a project
+    description: |
+      Changes the given fields; an archived project refuses changes. Emits
+      `exampleo.project.updated`.
+
+      **Required permissions:**
+      - `exampleo.projects.write`
+    operationId: updateProject
+    security:
+      - BearerAuth: [exampleo.projects.write]
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IfMatchHeader"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../components/projects/schemas.yaml#/UpdateProjectRequest"
+    responses:
+      "200":
+        $ref: "../../components/projects/responses.yaml#/ProjectResponse"
+      "400":
+        $ref: "../../components/responses.yaml#/BadRequestResponse"
+      "401":
+        $ref: "../../components/responses.yaml#/UnauthorizedResponse"
+      "403":
+        $ref: "../../components/responses.yaml#/ForbiddenResponse"
+      "404":
+        $ref: "../../components/responses.yaml#/NotFoundResponse"
+      "409":
+        $ref: "../../components/projects/responses.yaml#/ProjectsConflictResponse"
+      "412":
+        $ref: "../../components/responses.yaml#/PreconditionFailedResponse"
+      "413":
+        $ref: "../../components/responses.yaml#/PayloadTooLargeResponse"
+      "414":
+        $ref: "../../components/responses.yaml#/UriTooLongResponse"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"
+      "503":
+        $ref: "../../components/responses.yaml#/ServiceUnavailableResponse"
+
+/v1/projects/{projectId}/archive:
+  parameters:
+    - $ref: "../../components/projects/parameters.yaml#/ProjectIdParam"
+  post:
+    tags: [Projects]
+    summary: Archive a project
+    description: |
+      Archives the project: lists leave it out unless asked, and it refuses changes until restored. Emits
+      `exampleo.project.archived`.
+
+      **Required permissions:**
+      - `exampleo.projects.archive`
+    operationId: archiveProject
+    security:
+      - BearerAuth: [exampleo.projects.archive]
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyHeader"
+      - $ref: "../../components/parameters.yaml#/IfMatchHeader"
+    responses:
+      "200":
+        $ref: "../../components/projects/responses.yaml#/ProjectResponse"
+      "400":
+        $ref: "../../components/responses.yaml#/BadRequestResponse"
+      "401":
+        $ref: "../../components/responses.yaml#/UnauthorizedResponse"
+      "403":
+        $ref: "../../components/responses.yaml#/ForbiddenResponse"
+      "404":
+        $ref: "../../components/responses.yaml#/NotFoundResponse"
+      "409":
+        $ref: "../../components/projects/responses.yaml#/ProjectsConflictResponse"
+      "412":
+        $ref: "../../components/responses.yaml#/PreconditionFailedResponse"
+      "414":
+        $ref: "../../components/responses.yaml#/UriTooLongResponse"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"
+      "503":
+        $ref: "../../components/responses.yaml#/ServiceUnavailableResponse"
+
+/v1/projects/{projectId}/restore:
+  parameters:
+    - $ref: "../../components/projects/parameters.yaml#/ProjectIdParam"
+  post:
+    tags: [Projects]
+    summary: Restore a project
+    description: |
+      Restores an archived project. Emits
+      `exampleo.project.restored`.
+
+      **Required permissions:**
+      - `exampleo.projects.archive`
+    operationId: restoreProject
+    security:
+      - BearerAuth: [exampleo.projects.archive]
+    parameters:
+      - $ref: "../../components/parameters.yaml#/IdempotencyKeyHeader"
+      - $ref: "../../components/parameters.yaml#/IfMatchHeader"
+    responses:
+      "200":
+        $ref: "../../components/projects/responses.yaml#/ProjectResponse"
+      "400":
+        $ref: "../../components/responses.yaml#/BadRequestResponse"
+      "401":
+        $ref: "../../components/responses.yaml#/UnauthorizedResponse"
+      "403":
+        $ref: "../../components/responses.yaml#/ForbiddenResponse"
+      "404":
+        $ref: "../../components/responses.yaml#/NotFoundResponse"
+      "409":
+        $ref: "../../components/projects/responses.yaml#/ProjectsConflictResponse"
+      "412":
+        $ref: "../../components/responses.yaml#/PreconditionFailedResponse"
+      "414":
+        $ref: "../../components/responses.yaml#/UriTooLongResponse"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"
+      "503":
+        $ref: "../../components/responses.yaml#/ServiceUnavailableResponse"
+
+/v1/projects/{projectId}/activity:
+  parameters:
+    - $ref: "../../components/projects/parameters.yaml#/ProjectIdParam"
+  get:
+    tags: [Projects]
+    summary: List a project's activity
+    description: |
+      Who changed the project and how, newest first. Kept for `PROJECT_ACTIVITY_RETENTION_MONTHS`.
+
+      **Required permissions:**
+      - `exampleo.projects.read`
+    operationId: listProjectActivity
+    security:
+      - BearerAuth: [exampleo.projects.read]
+    parameters:
+      - $ref: "../../components/projects/parameters.yaml#/ProjectsLimitParam"
+      - $ref: "../../components/parameters.yaml#/CursorParam"
+    responses:
+      "200":
+        description: A page of activity
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/projects/schemas.yaml#/ListActivityResponse"
+      "400":
+        $ref: "../../components/responses.yaml#/BadRequestResponse"
+      "401":
+        $ref: "../../components/responses.yaml#/UnauthorizedResponse"
+      "403":
+        $ref: "../../components/responses.yaml#/ForbiddenResponse"
+      "404":
+        $ref: "../../components/responses.yaml#/NotFoundResponse"
+      "414":
+        $ref: "../../components/responses.yaml#/UriTooLongResponse"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"
+      "503":
+        $ref: "../../components/responses.yaml#/ServiceUnavailableResponse"

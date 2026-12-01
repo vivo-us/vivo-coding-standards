@@ -1,0 +1,106 @@
+BadRequestResponse:
+  description: The request is invalid (`invalid_request`, with `issues`)
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+UnauthorizedResponse:
+  description: No token, or one Tereo does not accept (`unauthorized`)
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+ForbiddenResponse:
+  description: |
+    The token lacks the operation's permission (`forbidden`) or an organization
+    (`organization_required`)
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+NotFoundResponse:
+  description: Not found, or in another organization (`not_found`)
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+PayloadTooLargeResponse:
+  description: The body is over the area's size limit (`payload_too_large`)
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+NotModifiedResponse:
+  description: The caller's copy (If-None-Match) is current
+
+PreconditionFailedResponse:
+  description: The project changed since the caller read it (`precondition_failed`)
+  headers:
+    X-Request-Id:
+      $ref: "./headers.yaml#/XRequestId"
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+UriTooLongResponse:
+  description: The request path is over 2048 bytes (`uri_too_long`)
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+RateLimitResponse:
+  description: Over the caller's or the address's rate limit (`too_many_requests`)
+  headers:
+    Retry-After:
+      $ref: "./headers.yaml#/RetryAfter"
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+ServiceUnavailableResponse:
+  description: A query ran past the statement timeout (`query_timeout`); retry shortly
+  headers:
+    Retry-After:
+      $ref: "./headers.yaml#/RetryAfter"
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+ServerErrorResponse:
+  description: An unexpected error (`server_error`)
+  content:
+    application/json:
+      schema:
+        $ref: "#/Error"
+
+Error:
+  type: object
+  required: [error, error_description]
+  properties:
+    error:
+      type: string
+      description: A machine-readable code
+    error_description:
+      type: string
+    issues:
+      type: array
+      items:
+        type: object
+        required: [path, message]
+        properties:
+          path:
+            type: string
+          message:
+            type: string
+    request_id:
+      type: string
+      description: The request's `X-Request-Id`, also on every log line of the request

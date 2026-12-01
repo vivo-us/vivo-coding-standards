@@ -1,0 +1,64 @@
+name: Templates
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        visibility: [open, private]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Generate a library (${{ matrix.visibility }})
+        run: >
+          node scripts/new-repo.ts --kind library --name testeo --out "$RUNNER_TEMP/testeo"
+          ${{ matrix.visibility == 'private' && '--private' || '' }}
+
+      - name: Run the generated repo's CI steps
+        working-directory: ${{ runner.temp }}/testeo
+        run: node "$GITHUB_WORKSPACE/scripts/run-template-ci.ts" library
+
+  service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [ui, no-ui, private]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112 # v4.3.0
+
+      - name: Generate a service (${{ matrix.variant }})
+        run: >
+          node scripts/new-repo.ts --kind service --name testeo --out "$RUNNER_TEMP/testeo"
+          ${{ matrix.variant == 'no-ui' && '--no-ui' || '' }}
+          ${{ matrix.variant == 'private' && '--private' || '' }}
+
+      - name: Run the generated repo's CI steps
+        working-directory: ${{ runner.temp }}/testeo
+        run: >
+          node "$GITHUB_WORKSPACE/scripts/run-template-ci.ts" service
+          ${{ matrix.variant == 'no-ui' && '--no-ui' || '' }}

@@ -1,0 +1,46 @@
+{
+  "$comment": "Read by scripts/new-repo.ts and this repository's CI. Not copied into generated repos. ciSteps are the npm scripts .github/workflows/ci.yml runs, in order, after npm ci. noUiSkipSteps are left out for a repository generated with --no-ui.",
+  "ciSteps": [
+    "prisma:generate",
+    "format:check",
+    "sort-imports:check",
+    "lint",
+    "check",
+    "license:check",
+    "build",
+    "test:unit",
+    "test:types",
+    "test:int",
+    "pack:check",
+    "readme:check",
+    "openapi:check",
+    "helm:lint",
+    "docker:smoke",
+    "e2e:browsers",
+    "test:e2e"
+  ],
+  "noUi": {
+    "deleteFiles": [
+      "packages/exampleo/src/routes/ui",
+      "packages/exampleo/src/utils/ui.ts",
+      "packages/exampleo/src/tests/routes/ui",
+      "packages/exampleo/src/tests/utils/ui.unit.test.ts",
+      "packages/exampleo/src/tests/fixtures/ui-dist",
+      "packages/exampleo/docs/ui.md",
+      ".claude/skills/ui",
+      "packages/exampleo-ui",
+      "packages/exampleo-e2e",
+      "scripts/ci/test-e2e.ts"
+    ],
+    "jsonDelete": {
+      "package.json": [
+        "workspaces.2",
+        "workspaces.3",
+        "scripts.e2e:browsers",
+        "scripts.test:e2e"
+      ],
+      "nx.json": ["release.groups.core.projects.1"]
+    }
+  },
+  "noUiSkipSteps": ["e2e:browsers", "test:e2e"]
+}

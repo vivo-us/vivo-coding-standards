@@ -1,0 +1,111 @@
+exampleo.project.created:
+  post:
+    tags: [Projects]
+    summary: Project created
+    description: |
+      Delivered by Tereo to endpoints subscribed to it. Receiving it needs
+      `exampleo.projects.read` in the organization.
+    operationId: webhookProjectCreated
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "../../components/webhook-schemas.yaml#/WebhookEvent"
+              - type: object
+                properties:
+                  eventType:
+                    const: exampleo.project.created
+                  entityType:
+                    const: Project
+                  data:
+                    $ref: "../../components/projects/schemas.yaml#/Project"
+    responses:
+      "2XX":
+        description: Any 2xx acknowledges the delivery; anything else is retried.
+
+exampleo.project.updated:
+  post:
+    tags: [Projects]
+    summary: Project updated
+    description: |
+      Delivered by Tereo to endpoints subscribed to it. Receiving it needs
+      `exampleo.projects.read` in the organization.
+    operationId: webhookProjectUpdated
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "../../components/webhook-schemas.yaml#/WebhookEvent"
+              - type: object
+                properties:
+                  eventType:
+                    const: exampleo.project.updated
+                  entityType:
+                    const: Project
+                  data:
+                    $ref: "../../components/projects/schemas.yaml#/Project"
+    responses:
+      "2XX":
+        description: Any 2xx acknowledges the delivery; anything else is retried.
+
+exampleo.project.archived:
+  post:
+    tags: [Projects]
+    summary: Project archived
+    description: |
+      Delivered by Tereo to endpoints subscribed to it. Receiving it needs
+      `exampleo.projects.read` in the organization.
+    operationId: webhookProjectArchived
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "../../components/webhook-schemas.yaml#/WebhookEvent"
+              - type: object
+                properties:
+                  eventType:
+                    const: exampleo.project.archived
+                  entityType:
+                    const: Project
+                  data:
+                    $ref: "../../components/projects/schemas.yaml#/Project"
+    responses:
+      "2XX":
+        description: Any 2xx acknowledges the delivery; anything else is retried.
+
+exampleo.project.restored:
+  post:
+    tags: [Projects]
+    summary: Project restored
+    description: |
+      Delivered by Tereo to endpoints subscribed to it. Receiving it needs
+      `exampleo.projects.read` in the organization.
+    operationId: webhookProjectRestored
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "../../components/webhook-schemas.yaml#/WebhookEvent"
+              - type: object
+                properties:
+                  eventType:
+                    const: exampleo.project.restored
+                  entityType:
+                    const: Project
+                  data:
+                    $ref: "../../components/projects/schemas.yaml#/Project"
+    responses:
+      "2XX":
+        description: Any 2xx acknowledges the delivery; anything else is retried.

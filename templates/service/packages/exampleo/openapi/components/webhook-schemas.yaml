@@ -1,0 +1,25 @@
+WebhookEvent:
+  type: object
+  description: |
+    The envelope of every webhook delivery, as Tereo builds and signs it. A delivery's headers and
+    signature are Tereo's: see its documentation for how to verify one.
+  required: [id, eventType, entityType, entityId, data]
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Identifier of this payload, per subscribed endpoint
+    organizationId:
+      type: [string, "null"]
+      format: uuid
+    eventType:
+      type: string
+    entityType:
+      type: string
+    entityId:
+      type: string
+    occurredAt:
+      type: string
+      format: date-time
+    data:
+      type: object

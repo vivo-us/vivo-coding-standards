@@ -1,0 +1,23 @@
+node_modules/
+**/dist/
+**/coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.nx/cache
+.nx/workspace-data
+.nx/migrate-runs
+vite.config.*.timestamp*
+vitest.config.*.timestamp*
+packages/*/prisma/generated/
+packages/*/openapi/.bundle-check.yaml
+charts/*/charts/
+dist-chart/
+.claude/worktrees/
+.readme-examples/
+# @ui-start
+packages/*-e2e/test-results/
+packages/*-e2e/playwright-report/
+packages/*-e2e/.auth/
+# @ui-end

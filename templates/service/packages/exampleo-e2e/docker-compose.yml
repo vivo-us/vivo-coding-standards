@@ -1,0 +1,191 @@
+# The stack the end-to-end tests drive: Exampleo's API and worker built from
+# source (the UI's build served at /), its Postgres and Redis, and a released
+# Tereo with its own, provisioned with Exampleo's document and the UI's login
+# client and the test roles (provisioning/e2e.json). Nothing persists.
+#
+#   npm run test:e2e        # from the root: up, the specs, down
+#
+# The browser reaches Exampleo on :4043 and Tereo on :4044 (E2E_EXAMPLEO_PORT,
+# E2E_TEREO_PORT); the e2e login client's redirect URI names the first.
+name: exampleo-e2e
+
+x-exampleo-env: &exampleo-env
+  NODE_ENV: development
+  DATABASE_URL: postgresql://exampleo:exampleo@postgres:5432/exampleo
+  REDIS_URL: redis://redis:6379
+  TEREO_URL: http://tereo:4001
+  TEREO_CLIENT_ID: exampleo
+  TEREO_CLIENT_SECRET: &exampleo-secret tereo_sk_5c3hEQsON9vCjWSTTSEt6QsakQZ7T5itpEZoTx-bEyk
+  REQUEST_HANDLER_KEY: e2e-request-handler-key-0123456789abcdef
+  ENCRYPTION_KEYS: e2e1:3nB0wzVYJ1o3MhG2Yx3Tq2pY7m0rL8vC5kD9eF1aH4s=
+  ENCRYPTION_KEY_ID: e2e1
+  UI_CLIENT_ID: exampleo-ui
+  UI_TEREO_URL: http://localhost:${E2E_TEREO_PORT:-4044}
+  # Live updates every 50 ms, so a second browser sees a change at once.
+  REALTIME_POLL_INTERVAL_MS: "50"
+  RATE_LIMIT_PER_SECOND: "1000"
+  RATE_LIMIT_PRE_AUTH_PER_SECOND: "1000"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: exampleo
+      POSTGRES_PASSWORD: exampleo
+      POSTGRES_DB: exampleo
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U exampleo -d exampleo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tereo
+      POSTGRES_PASSWORD: tereo
+      POSTGRES_DB: tereo
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tereo -d tereo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-migrate:
+    image: &tereo-image ghcr.io/vivo-us/tereo:${TEREO_VERSION:-0.8.3}
+    command: ["./migrate-and-seed.sh"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: &tereo-database-url postgresql://tereo:tereo@tereo-postgres:5432/tereo
+      REDIS_URL: &tereo-redis-url redis://tereo-redis:6379
+    depends_on:
+      tereo-postgres:
+        condition: service_healthy
+
+  tereo:
+    image: *tereo-image
+    environment:
+      EXAMPLEO_CLIENT_SECRET: *exampleo-secret
+      # Production refuses an http:// PUBLIC_URL.
+      NODE_ENV: development
+      PORT: "4001"
+      PUBLIC_URL: http://localhost:${E2E_TEREO_PORT:-4044}
+      UI_BASE_URL: http://localhost:${E2E_TEREO_PORT:-4044}
+      CORS_ALLOWED_ORIGINS: http://localhost:${E2E_TEREO_PORT:-4044},http://localhost:${E2E_EXAMPLEO_PORT:-4043}
+      DATABASE_URL: *tereo-database-url
+      REDIS_URL: *tereo-redis-url
+      PROVISIONING_PATH: /etc/tereo/provisioning
+      # First-run setup with a known token, in place of the one Tereo logs.
+      SETUP_TOKEN: E2E0-SETUP-TOKEN-0000-0000-0000
+      # Every spec signs in from one address.
+      RATE_LIMIT_PER_SECOND: "1000"
+      RATE_LIMIT_PRE_AUTH_PER_SECOND: "1000"
+    volumes:
+      - ../exampleo/tereo-provisioning.json:/etc/tereo/provisioning/exampleo.json:ro
+      - ./provisioning/e2e.json:/etc/tereo/provisioning/e2e.json:ro
+    ports:
+      - "127.0.0.1:${E2E_TEREO_PORT:-4044}:4001"
+    depends_on:
+      tereo-migrate:
+        condition: service_completed_successfully
+      tereo-redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4001/health",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  migrate:
+    image: exampleo-migrate:local
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://exampleo:exampleo@postgres:5432/exampleo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  exampleo:
+    image: exampleo:local
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+      target: runtime
+    environment:
+      <<: *exampleo-env
+      ROLE: api
+      PORT: "4041"
+    ports:
+      - "127.0.0.1:${E2E_EXAMPLEO_PORT:-4043}:4041"
+    depends_on: &exampleo-depends-on
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      tereo:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4041/health/ready",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  exampleo-worker:
+    image: exampleo:local
+    environment:
+      <<: *exampleo-env
+      ROLE: worker
+      WORKER_HEALTH_PORT: "4042"
+    depends_on: *exampleo-depends-on
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4042/health/ready",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 60

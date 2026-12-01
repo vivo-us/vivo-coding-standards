@@ -1,0 +1,135 @@
+# Exampleo needs Postgres and Redis of its own and a Tereo to sign in through;
+# none of them is part of this chart. See the README for what each needs.
+
+image:
+  repository: ghcr.io/vivo-us/exampleo
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Tereo's base URL as the pods reach it (required).
+tereoUrl: ""
+tereoClientId: exampleo
+
+# The key id in ENCRYPTION_KEYS that seals new values (required).
+encryptionKeyId: ""
+
+# Browser origins allowed to call the API and open the socket; empty allows
+# none, which is right when the UI is served by the same pods.
+corsOrigins: []
+
+# @ui-start
+# The UI, served at /: its login client in Tereo (a public client with
+# <Exampleo's origin>/callback as its redirect URI and audience exampleo), and
+# Tereo's URL as browsers reach it, when tereoUrl is an in-cluster address.
+# Without a clientId the UI cannot sign anyone in.
+ui:
+  clientId: ""
+  tereoUrl: ""
+
+# @ui-end
+# The proxies in front: "1" for one ingress hop, a CIDR list, or "false".
+trustProxy: "1"
+
+logLevel: info
+
+# OTLP/HTTP endpoint for traces, e.g. http://otel-collector:4318; empty exports none.
+otelExporterEndpoint: ""
+
+secrets:
+  # A Secret you manage with DATABASE_URL, REDIS_URL, TEREO_CLIENT_SECRET,
+  # REQUEST_HANDLER_KEY and ENCRYPTION_KEYS (required). Every key becomes an
+  # environment variable.
+  existingSecret: ""
+
+# Further plain settings as NAME: value (docs/configuration.md).
+env: {}
+
+extraEnvFrom: []
+
+# Seconds the pods get after SIGTERM. Exampleo drains within
+# SHUTDOWN_TIMEOUT_SECONDS (25 by default); this leaves it room, and the API's
+# preStop sleep comes out of it too.
+terminationGracePeriodSeconds: 40
+
+api:
+  replicaCount: 2
+  # Seconds an API pod keeps serving after it is told to stop, so the ingress
+  # has stopped sending it requests first.
+  preStopSleepSeconds: 5
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  podDisruptionBudget:
+    minAvailable: 1
+
+worker:
+  replicaCount: 2
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      memory: 384Mi
+  podDisruptionBudget:
+    minAvailable: 1
+
+# Runs the migrate image (the Prisma CLI and the migrations, kept out of the
+# app image) as a Helm hook before each install and upgrade.
+migrations:
+  enabled: true
+  image:
+    repository: ghcr.io/vivo-us/exampleo-migrate
+    # Defaults to the chart's appVersion, the app image's version.
+    tag: ""
+    pullPolicy: IfNotPresent
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  resources: {}
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: ""
+  tls: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+# The image runs as the nodejs user, 1001.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+nodeSelector: {}
+tolerations: []
+# Replaces the default: prefer spreading each Deployment's pods over nodes.
+affinity: {}

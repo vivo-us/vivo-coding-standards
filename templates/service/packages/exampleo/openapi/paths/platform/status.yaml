@@ -1,0 +1,21 @@
+/v1/status:
+  get:
+    tags: [Platform]
+    summary: Service status
+    description: |
+      The service and the release it runs.
+
+      **Required permissions:** none; public.
+    operationId: getStatus
+    security: []
+    responses:
+      "200":
+        description: The service's status
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/platform/schemas.yaml#/Status"
+      "429":
+        $ref: "../../components/responses.yaml#/RateLimitResponse"
+      "500":
+        $ref: "../../components/responses.yaml#/ServerErrorResponse"

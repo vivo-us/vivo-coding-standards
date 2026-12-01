@@ -1,0 +1,6 @@
+BearerAuth:
+  type: http
+  scheme: bearer
+  bearerFormat: JWT
+  description: |
+    A Tereo access token. The scopes listed on an operation are the Tereo permissions it needs.

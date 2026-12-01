@@ -1,0 +1,55 @@
+Liveness:
+  type: object
+  required: [status]
+  properties:
+    status:
+      type: string
+      const: ok
+
+Readiness:
+  type: object
+  required: [status]
+  properties:
+    status:
+      type: string
+      enum: [ok, starting, draining]
+
+Status:
+  type: object
+  required: [service, version]
+  properties:
+    service:
+      type: string
+      const: exampleo
+    version:
+      type: string
+      description: The running release
+      examples: ["1.4.0"]
+
+Me:
+  type: object
+  required: [id, name, email, organizationId, permissions]
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: The Tereo user, a person or the service account a client acts as
+    name:
+      type: ["string", "null"]
+    email:
+      type: ["string", "null"]
+    organizationId:
+      type: string
+      format: uuid
+      description: The organization the token was issued for
+    permissions:
+      type: array
+      description: Exampleo's permissions the caller holds
+      items:
+        type: string
+        enum:
+          [
+            exampleo.projects.read,
+            exampleo.projects.write,
+            exampleo.projects.archive,
+          ]

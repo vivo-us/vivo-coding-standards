@@ -1,0 +1,24 @@
+ProjectsConflictResponse:
+  description: |
+    The project's archive state refuses the change: `resource_archived` (changing an archived
+    project), `already_archived` or `not_archived`; or an Idempotency-Key reused with a different
+    request (`idempotency_key_reused`) or still running (`idempotency_key_in_progress`)
+  headers:
+    X-Request-Id:
+      $ref: "../headers.yaml#/XRequestId"
+  content:
+    application/json:
+      schema:
+        $ref: "../responses.yaml#/Error"
+
+ProjectResponse:
+  description: The project
+  headers:
+    ETag:
+      $ref: "../headers.yaml#/ETag"
+    X-Request-Id:
+      $ref: "../headers.yaml#/XRequestId"
+  content:
+    application/json:
+      schema:
+        $ref: "./schemas.yaml#/Project"

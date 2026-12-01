@@ -1,0 +1,66 @@
+import tseslint from "typescript-eslint";
+import eslint from "@eslint/js";
+
+// A Pino call on `logger`, `log`, `this.logger`, …: the object argument is a
+// direct child of the call.
+const LOG_CALL =
+  "CallExpression:matches([callee.object.name=/^(logger|log)$/], [callee.object.property.name=/^(logger|log)$/])[callee.property.name=/^(fatal|error|warn|info|debug|trace)$/] > ObjectExpression";
+
+export default tseslint.config(
+  {
+    ignores: [
+      "**/dist/",
+      "**/node_modules/",
+      "**/generated/",
+      "**/coverage/",
+      ".nx/",
+      ".readme-examples/",
+      // A stand-in UI build the tests serve.
+      "**/tests/fixtures/ui-dist/",
+      // Linted from its own directory, with its own config (npm run lint). // @ui-ignore
+      "packages/exampleo-ui/", // @ui-ignore
+      // Playwright's output. // @ui-ignore
+      "packages/exampleo-e2e/test-results/", // @ui-ignore
+      "packages/exampleo-e2e/playwright-report/", // @ui-ignore
+    ],
+  },
+  eslint.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: {
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+        },
+      ],
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports", fixStyle: "inline-type-imports" },
+      ],
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-namespace": "off",
+      // Pino serializes an Error, with its stack, only under `err`.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: `${LOG_CALL} > Property[key.name='error']`,
+          message:
+            "Log the error itself under `err` (`{ err }`), not under `error`.",
+        },
+        {
+          selector: `${LOG_CALL} > Property[key.name='err']:matches([value.type='MemberExpression'][value.property.name='message'], [value.type='CallExpression'][value.callee.name='String'], [value.type='ConditionalExpression'], [value.type='TemplateLiteral'])`,
+          message:
+            "Log the error itself under `err` (`{ err }`), not its message.",
+        },
+      ],
+    },
+  }
+);

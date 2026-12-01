@@ -1,0 +1,7 @@
+# Lint problems skipped on purpose. The health checks take no input and no
+# token, so they have no 4xx to document.
+openapi/paths/platform/health.yaml:
+  operation-4xx-response:
+    - "#/~1health~1live/get/responses"
+    - "#/~1health~1ready/get/responses"
+    - "#/~1health/get/responses"

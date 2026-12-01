@@ -1,0 +1,61 @@
+{
+  "version": "0.0.0",
+  "service": {
+    "slug": "exampleo",
+    "name": "Exampleo",
+    "secretFrom": "EXAMPLEO_CLIENT_SECRET",
+    "access": {
+      "roles": ["audit_writer", "webhook_publisher"]
+    },
+    "permissions": [
+      {
+        "name": "exampleo.projects.read",
+        "displayName": "Read projects",
+        "description": "List and read projects",
+        "orgAssignable": true
+      },
+      {
+        "name": "exampleo.projects.write",
+        "displayName": "Write projects",
+        "description": "Create and change projects",
+        "orgAssignable": true
+      },
+      {
+        "name": "exampleo.projects.archive",
+        "displayName": "Archive projects",
+        "description": "Archive and restore projects",
+        "orgAssignable": true
+      }
+    ],
+    "systemRoles": [
+      {
+        "name": "exampleo_user",
+        "displayName": "Exampleo user",
+        "description": "Reads and changes projects",
+        "permissions": ["exampleo.projects.write"]
+      }
+    ],
+    "eventTypes": [
+      {
+        "eventType": "exampleo.project.created",
+        "description": "A project was created",
+        "readPermission": "exampleo.projects.read"
+      },
+      {
+        "eventType": "exampleo.project.updated",
+        "description": "A project was updated",
+        "readPermission": "exampleo.projects.read"
+      },
+      {
+        "eventType": "exampleo.project.archived",
+        "description": "A project was archived",
+        "readPermission": "exampleo.projects.read"
+      },
+      {
+        "eventType": "exampleo.project.restored",
+        "description": "A project was restored",
+        "readPermission": "exampleo.projects.read"
+      }
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+# The stack the integration tests run against: Exampleo's own Postgres and
+# Redis, and a released Tereo with its own database, provisioned with
+# Exampleo's document and the test clients' (src/tests/fixtures). The tests
+# start Exampleo themselves.
+#
+#   npm run test:stack:up     # then npm run test:int -w exampleo
+#   npm run test:stack:down
+#
+# Nothing persists: every database lives in tmpfs.
+name: exampleo-test
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: exampleo
+      POSTGRES_PASSWORD: exampleo
+      POSTGRES_DB: exampleo_test
+    ports:
+      - "127.0.0.1:${EXAMPLEO_POSTGRES_PORT:-5472}:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U exampleo -d exampleo_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${EXAMPLEO_REDIS_PORT:-6419}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tereo
+      POSTGRES_PASSWORD: tereo
+      POSTGRES_DB: tereo
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tereo -d tereo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-migrate:
+    image: &tereo-image ghcr.io/vivo-us/tereo:${TEREO_VERSION:-0.8.3}
+    command: ["./migrate-and-seed.sh"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: &tereo-database-url postgresql://tereo:tereo@tereo-postgres:5432/tereo
+      REDIS_URL: &tereo-redis-url redis://tereo-redis:6379
+    depends_on:
+      tereo-postgres:
+        condition: service_healthy
+
+  tereo:
+    image: *tereo-image
+    env_file:
+      - packages/exampleo/src/tests/fixtures/tereo-test.env
+    environment:
+      # Production refuses an http:// PUBLIC_URL.
+      NODE_ENV: development
+      PORT: "4001"
+      PUBLIC_URL: http://localhost:${TEREO_PORT:-4031}
+      UI_BASE_URL: http://localhost:${TEREO_PORT:-4031}
+      DATABASE_URL: *tereo-database-url
+      REDIS_URL: *tereo-redis-url
+      PROVISIONING_PATH: /etc/tereo/provisioning
+      # The tests sign in many times a second from one address.
+      RATE_LIMIT_PER_SECOND: "1000"
+      RATE_LIMIT_PRE_AUTH_PER_SECOND: "1000"
+    volumes:
+      - ./packages/exampleo/tereo-provisioning.json:/etc/tereo/provisioning/exampleo.json:ro
+      - ./packages/exampleo/src/tests/fixtures/tereo-test-provisioning.json:/etc/tereo/provisioning/test-clients.json:ro
+    ports:
+      - "127.0.0.1:${TEREO_PORT:-4031}:4001"
+    depends_on:
+      tereo-migrate:
+        condition: service_completed_successfully
+      tereo-redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4001/health",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 60

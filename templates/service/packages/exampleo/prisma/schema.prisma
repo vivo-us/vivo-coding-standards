@@ -1,0 +1,111 @@
+// `exampleo` holds the service's tables; `core` holds the @tereo-io/sdk outbox.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["exampleo", "core"]
+}
+
+model Project {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  organizationId    String    @map("organization_id") @db.Uuid
+  name              String    @db.VarChar(255)
+  description       String?   @db.VarChar(2000)
+  homepageUrl       String?   @map("homepage_url") @db.VarChar(2048)
+  // Set by the homepageCheck job: reachable, unreachable or blocked.
+  homepageStatus    String?   @map("homepage_status") @db.VarChar(20)
+  homepageCheckedAt DateTime? @map("homepage_checked_at")
+  // Sealed with utils/encryption.ts; never returned by the API.
+  apiTokenSealed    String?   @map("api_token_sealed")
+  archivedAt        DateTime? @map("archived_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  // Tereo user ids; users live in Tereo, so there is no foreign key.
+  createdBy         String    @map("created_by") @db.Uuid
+  updatedBy         String    @map("updated_by") @db.Uuid
+
+  activity ProjectActivity[]
+
+  @@index([organizationId, id])
+  @@index([archivedAt])
+  @@index([homepageCheckedAt])
+  @@map("projects")
+  @@schema("exampleo")
+}
+
+// Who did what to which project. Range-partitioned by month on created_at in
+// the migration (Prisma cannot express it); the projectActivityPartitions job
+// creates future partitions and drops expired ones. The primary key carries the
+// partition column, as Postgres requires.
+model ProjectActivity {
+  id        String   @default(uuid(7)) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  action    String   @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
+
+  @@id([id, createdAt])
+  @@index([projectId, id])
+  @@map("project_activity")
+  @@schema("exampleo")
+}
+
+// A POST's Idempotency-Key and the response it got, so a retry on any pod
+// answers the same; expired rows are deleted by the idempotencyKeyCleanup job.
+model IdempotencyKey {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  key          String   @db.VarChar(255)
+  method       String   @db.VarChar(10)
+  path         String   @db.VarChar(2048)
+  requestHash  String   @map("request_hash") @db.Char(64)
+  statusCode   Int?     @map("status_code")
+  responseBody Json?    @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at")
+  expiresAt    DateTime @map("expires_at")
+
+  @@unique([userId, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+  @@schema("exampleo")
+}
+
+// Socket messages written in the change's transaction; the worker's
+// realtimeRelay job sends them once committed.
+model RealtimeOutbox {
+  id        BigInt    @id @default(autoincrement())
+  rooms     String[]
+  message   Json
+  createdAt DateTime  @default(now()) @map("created_at")
+  claimedAt DateTime? @map("claimed_at")
+  claimedBy String?   @map("claimed_by") @db.VarChar(255)
+
+  @@map("realtime_outbox")
+  @@schema("exampleo")
+}
+
+// The column names are fixed by the SDK's reaper, which queries them in raw
+// SQL. Its partial index on pending rows is raw SQL in the init migration.
+model CoreOutbox {
+  id             String    @id @db.Uuid
+  destination    String    @db.VarChar(64)
+  payload        Json
+  traceparent    String?   @db.VarChar(64)
+  tracestate     String?   @db.VarChar(512)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  nextAttemptAt  DateTime  @default(now()) @map("next_attempt_at")
+  claimedAt      DateTime? @map("claimed_at")
+  claimedBy      String?   @map("claimed_by") @db.VarChar(255)
+  attempts       Int       @default(0)
+  lastError      String?   @map("last_error") @db.VarChar(1000)
+  deadLetteredAt DateTime? @map("dead_lettered_at")
+
+  @@map("core_outbox")
+  @@schema("core")
+}

@@ -1,0 +1,4 @@
+.ex-request-id {
+  color: var(--k-text-color-secondary);
+  font-size: var(--k-text-size-sm);
+}

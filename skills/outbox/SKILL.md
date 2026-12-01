@@ -1,0 +1,182 @@
+---
+name: outbox
+description: Transactions, audit entries, webhook events and realtime hints in an app service — withTransaction in utils/transaction.ts, @tereo-io/sdk's outbox (audit(tx, …) / emit(tx, …)) written in the mutation's own transaction, the core_outbox table and its reaper, the realtime outbox, and adding an event type. Use when writing a mutation that must be audited, emit a webhook event or push a live update; adding or changing an event type; touching the transaction helper; or wiring the Tereo outbox.
+paths:
+  - packages/<service>/src/routes/**
+  - packages/<service>/src/jobs/**
+  - packages/<service>/src/utils/transaction.ts
+  - packages/<service>/src/utils/outbox.ts
+  - packages/<service>/src/utils/realtime.ts
+  - packages/<service>/src/utils/tereo.ts
+  - packages/<service>/src/worker.ts
+  - packages/<service>/src/definitions/**
+---
+
+# Transactional Writes: Audit Entries, Webhook Events, Realtime Hints
+
+An app service records every change's audit entry and webhook event **in the transaction that makes
+the change**, so they exist exactly when the business write commits and not at all when it rolls
+back (standards 5.8). It does this through `@tereo-io/sdk`'s outbox: rows in the service's **own**
+database, sent to Tereo after commit by a reaper. Live updates to browsers follow the same pattern
+through a realtime outbox (5.14).
+
+Worked example: the service template in the
+[VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards) repository. The files
+below are under `templates/service/packages/exampleo/src/`.
+
+| Piece              | Template file                                     | What it does                                                                                        |
+| ------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `withTransaction`  | `utils/transaction.ts`                            | Opens the mutation's transaction; the only way code outside `utils/` starts one                     |
+| `audit(tx, …)`     | `utils/outbox.ts`                                 | Writes an audit row on `tx` through `getTereo().outbox.audit`                                       |
+| `emit(tx, …)`      | `utils/outbox.ts`                                 | Writes a webhook row on `tx` through `getTereo().outbox.emit`, typed to the declared event types    |
+| `core.core_outbox` | `prisma/schema.prisma` (`CoreOutbox`)             | Pending rows: `destination = "audit"` or `"webhook"`, in the service's `core` schema                |
+| The Tereo client   | `utils/tereo.ts`                                  | One `createCoreClient({ …, outbox: { db: prisma, table: "core.core_outbox", dispatch } })`          |
+| Reaper             | started by `getTereo().start()`                   | Claims due rows, sends them to Tereo, deletes on success; dispatches only where `ROLE` is not `api` |
+| Realtime hint      | `utils/realtime.ts`, `utils/db/realtimeOutbox.ts` | Writes a socket message on `tx`; the worker's `jobs/realtimeRelay.ts` publishes it after commit     |
+
+Tereo's database is not the service's, so nothing here writes Tereo's tables. Tereo itself is the
+one exception to the SDK calls: it owns the outbox, so it writes audit entries and events with its
+own `logAuditTx(tx, …)` / `emitTx(tx, …)`, still inside `withTransaction`.
+
+<!-- project: the transaction helper's name if it differs, and any service-specific record written
+alongside the outbox in the same transaction (an activity table, a realtime hint). -->
+
+## Mental Model
+
+1. The **controller** opens the transaction with `withTransaction(async (tx) => …)`, makes the
+   business write through `db.*(…, tx)`, then calls `audit(tx, …)`, `emit(tx, …)` and the realtime
+   publish on the same `tx`.
+2. **After commit**, the reaper claims due rows with `FOR UPDATE SKIP LOCKED`, sends each
+   (`audit` → `audit.logAsync`, `webhook` → `webhooks.emitAsync`) and **deletes the row on
+   success**. Failures back off; after `maxAttempts` the row is **dead-lettered and kept** for
+   replay (a retention job deletes old dead letters: `jobs/outboxRetention.ts`).
+3. **The outbox row id is the idempotency key**, injected by the reaper, so a retry after a crash
+   between send and delete is deduplicated by Tereo.
+
+## Call-Site Pattern
+
+The template's controllers are the example: `createProject` in
+`routes/v1/projects/controllers.ts`, `updateProject` and the archive/restore handlers in
+`routes/v1/projects/project/controllers.ts`. Their shape:
+
+```typescript
+const project = await withTransaction(async (tx) => {
+  const existing = await lockForWrite(req, projectId, tx);
+  const updated = await db.projects.update(
+    projectId,
+    changes,
+    caller.userId,
+    tx
+  );
+  await audit(tx, {
+    userId: caller.userId,
+    organizationId: caller.organizationId,
+    action: "UPDATE",
+    entityType: "Project",
+    entityId: updated.id,
+    entityName: updated.name,
+    changes: AuditLogServiceClient.computeChanges(
+      formatProject(existing),
+      formatProject(updated)
+    ),
+  });
+  await emit(tx, {
+    organizationId: caller.organizationId,
+    eventType: "<service>.project.updated",
+    entityType: "Project",
+    entityId: updated.id,
+    data: formatProject(updated),
+  });
+  await publishProjectChanged(tx, updated);
+  return updated;
+});
+
+// Cache invalidation is a Redis publish: after commit, never inside.
+await invalidateProject(project.id);
+```
+
+- `audit(tx, entry)`: `userId` (the actor), `action`
+  (`CREATE | UPDATE | DELETE | MERGE | ARCHIVE | RESTORE`), `entityType`, `entityId`, and optionally
+  `organizationId`, `entityName`, `changes`, `metadata`, `ipAddress`, `correlationId`. Nothing is
+  filled from the request; pass `ipAddress` and `correlationId` yourself if you want them.
+- `emit(tx, event)`: `organizationId`, `eventType`, `entityType`, `entityId`, `data`. A type missing
+  from the declaration throws now, not at dispatch.
+- `AuditLogServiceClient.computeChanges(old, next)` gives an UPDATE's field diff; pass it only the
+  fields the API shows (never a sealed secret).
+- Leave `idempotencyKey` out: the reaper sets it to the row id.
+- **Every mutation has an actor**: the caller (a person, or a client's service account), or the
+  service's system user for background work. Never leave `userId` empty.
+
+## Four Invariants
+
+1. **Transactions open in controllers, through `withTransaction`.** Code outside `utils/` never
+   calls `prisma.$transaction`.
+2. **Inside the transaction**: outbox and realtime writes use the same `tx` as the business write,
+   called last, just before returning from the callback.
+3. **No network inside the transaction**: no call to Tereo, any HTTP API or a Redis publish
+   between opening and committing it; the round trip holds row locks and a connection. The
+   template's `utils/tereo.ts` throws when a Tereo call is made inside one (`inTransaction()`).
+4. **After the transaction**: side effects with no database write (a cache invalidation) run once
+   it resolves. A failed one logs and never fails the request.
+
+## Realtime Hints (5.14)
+
+- A change that a browser should see writes a message to the realtime outbox in its transaction
+  (`publish(tx, rooms, message)` in `utils/realtime.ts`), addressed to rooms named `<kind>:<id>`.
+- The worker's relay job claims rows with `FOR UPDATE SKIP LOCKED`, publishes them through the
+  socket.io Redis emitter and deletes them. API pods never emit.
+- The message is a hint (`{ type: "project.changed", id }`), not the data. The one exception is a
+  stream whose clients can't refetch everything they show (chat): its messages may carry data when
+  each has a cursor the client resyncs from on reconnect; the service's docs say which messages
+  do. Types and room helpers come from the `-sdk` package.
+
+## Setup
+
+1. **The table**: a migration creates `core.core_outbox` from the SDK's `CoreOutbox` Prisma model
+   or `outboxTableSql("core.core_outbox")`. The reaper's SQL is hard-coded to its column names;
+   never rename them.
+2. **The client**: `createCoreClient` once, in `utils/tereo.ts`, with `dispatch: env.ROLE !== "api"`.
+   `getTereo().start()` at boot starts the reaper; `stop()` on shutdown.
+3. **The roles**: the declaration asks for `audit_writer` and `webhook_publisher`
+   (`service.access.roles` in `definitions/tereoDeclaration.ts`). Without them every send is
+   rejected.
+
+## Adding an Event Type
+
+1. Add it to the `-sdk` package's event list (`templates/service/packages/exampleo-sdk/src/events.ts`)
+   and give it a description in `src/definitions/`, named `<service>.<resource>.<verb>`.
+2. `npm run tereo:provisioning` and commit the regenerated document; a unit test fails when it is
+   stale.
+3. `emit(tx, { eventType: "…" })` in the mutation.
+4. Document it in the OpenAPI `webhooks:` section (`openapi` skill) and the area's doc page.
+
+Removing or renaming an event type subscribers rely on is a breaking change: a `major` version plan.
+
+## Reaper Behaviour
+
+Defaults: `pollIntervalMs` 1000, `batchSize` 100, `maxAttempts` 100, `retryBaseMs` 2000,
+`maxBackoffMs` 30 min, `claimTtlMs` 5 min. Sequential within a batch, oldest first. A permanent
+rejection (a 4xx other than 401, 408, 409, 429) dead-letters at once; watch for
+`outbox.dead_letter` logs. **Replay**: clear `dead_lettered_at`, set `attempts = 0` and
+`next_attempt_at = NOW()`. `processBatch()` is public; tests may call it to drain the outbox.
+
+Delivery is **at least once**, deduplicated by Tereo for 24 hours, and **unordered**: a `created`
+and an `updated` for the same entity can arrive in either order.
+
+## Don't
+
+- Don't call `audit` / `emit` outside a transaction. With no paired write (rare), open one for the
+  record alone.
+- Don't use `audit.log` / `webhooks.emit` (or their `Async` variants) for state changes. They are
+  best-effort and bypass the outbox.
+- Don't emit an event type that isn't declared, or add audit entries or events to read endpoints.
+- Don't send a socket message from an API pod or before commit.
+
+## Gotchas
+
+- **A rolled-back transaction leaves no outbox row**: keep a test that shows it.
+- **Tests read a copy of the outbox**: the reaper deletes rows once Tereo takes them, so the
+  template's `globalSetup` installs a trigger that logs every insert to `core.test_outbox_log`
+  (`tests/support/outboxLog.ts`), with the id of the transaction that wrote it.
+- **`userId` must be a user Tereo knows**; Tereo answers 400 for an unknown user or organization
+  and the row dead-letters.

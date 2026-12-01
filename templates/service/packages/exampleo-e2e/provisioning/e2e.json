@@ -1,0 +1,31 @@
+{
+  "version": "0.0.0",
+  "clients": [
+    {
+      "clientId": "exampleo-ui",
+      "name": "Exampleo UI",
+      "clientType": "public",
+      "grantTypes": ["authorization_code", "refresh_token"],
+      "redirectUris": ["http://localhost:4043/callback"],
+      "postLogoutRedirectUris": ["http://localhost:4043/signed-out"],
+      "scopes": ["openid", "profile", "email", "offline_access"],
+      "audience": ["exampleo"],
+      "consentRequired": false,
+      "liveEvents": true
+    }
+  ],
+  "roles": [
+    {
+      "name": "exampleo_e2e_reader",
+      "displayName": "Exampleo e2e reader",
+      "orgAssignable": true,
+      "permissions": ["exampleo.projects.read"]
+    },
+    {
+      "name": "exampleo_e2e_archiver",
+      "displayName": "Exampleo e2e archiver",
+      "orgAssignable": true,
+      "permissions": ["exampleo.projects.archive"]
+    }
+  ]
+}
