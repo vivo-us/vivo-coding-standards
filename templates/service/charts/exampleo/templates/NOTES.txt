@@ -1,0 +1,5 @@
+Exampleo {{ .Chart.AppVersion }}: {{ .Values.api.replicaCount }} API and {{ .Values.worker.replicaCount }} worker pods.
+
+The API is the Service {{ include "exampleo.fullname" . }} on port {{ .Values.service.port }}.
+Give Tereo the provisioning document packages/exampleo/tereo-provisioning.json of this release,
+with EXAMPLEO_CLIENT_SECRET set to the same value as TEREO_CLIENT_SECRET here.

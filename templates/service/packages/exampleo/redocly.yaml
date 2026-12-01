@@ -1,0 +1,15 @@
+extends:
+  - recommended
+
+apis:
+  exampleo:
+    root: openapi/openapi.yaml
+    output: openapi/bundled-openapi.yaml
+
+rules:
+  # The local development server URL is intended.
+  no-server-example.com: off
+  # Apache-2.0 is given by name and URL, which the strict rule does not take.
+  info-license-strict: off
+  # Public operations (health, status, webhook definitions) say `security: []`.
+  security-defined: error

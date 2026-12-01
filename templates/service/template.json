@@ -1,0 +1,34 @@
+{
+  "$comment": "Read by scripts/new-repo.ts and this repository's CI. Not copied into generated repos. ciSteps are the npm scripts .github/workflows/ci.yml runs, in order, after npm ci.",
+  "ciSteps": [
+    "prisma:generate",
+    "format:check",
+    "sort-imports:check",
+    "lint",
+    "check",
+    "license:check",
+    "build",
+    "test:unit",
+    "test:types",
+    "test:int",
+    "pack:check",
+    "readme:check",
+    "openapi:check",
+    "helm:lint",
+    "docker:smoke"
+  ],
+  "noUi": {
+    "deleteFiles": [
+      "packages/exampleo/src/routes/ui",
+      "packages/exampleo/src/utils/ui.ts",
+      "packages/exampleo/src/tests/routes/ui",
+      "packages/exampleo/src/tests/utils/ui.unit.test.ts",
+      "packages/exampleo/src/tests/fixtures/ui-dist",
+      ".claude/skills/ui"
+    ],
+    "jsonDelete": {
+      "package.json": ["workspaces.2"],
+      "nx.json": ["release.groups.core.projects.1"]
+    }
+  }
+}

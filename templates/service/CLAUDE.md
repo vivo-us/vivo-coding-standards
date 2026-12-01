@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## Project overview
+
+**Exampleo** keeps an app's projects. It is an app service on
+[Tereo](https://github.com/vivo-us/tereo): Tereo signs callers in and decides permissions, and
+receives Exampleo's audit entries and webhook events through the SDK's outbox. Each app deploys its
+own Exampleo beside its own Tereo.
+
+- `packages/exampleo`: the server, port 4041 (`ROLE=all|api|worker`; a worker's probes on 4042),
+  one Postgres database with the schemas `exampleo` and `core` (the Tereo outbox), and Redis.
+- `packages/exampleo-sdk`: `@exampleo-io/sdk`, the typed client, event and socket types.
+- `packages/exampleo-ui`: the UI, built into the image and served at `/`. <!-- @ui-ignore -->
+
+Read [README.md](README.md) first; its _Current state_ section lists what is done and what is not.
+
+## Layout
+
+| Path (`packages/exampleo/`)                                   | Holds                                                                                                    |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/preload.ts`, `env.ts`, `app.ts`, `worker.ts`, `index.ts` | Entry files; `preload.ts` is the first import of every entry point                                       |
+| `src/telemetry/`                                              | OpenTelemetry, loaded with `node --import`                                                               |
+| `src/definitions/`                                            | Permissions, roles and event types; generate `tereo-provisioning.json` from them                         |
+| `src/routes/`                                                 | Mirrors the URL: `health/`, `v1/status/`, `v1/projects/…`, and `ui/` last                                |
+| `src/middleware/`                                             | `auth.ts` (`requireAuth`, `requirePermission`, `callerOf`), rate limits, idempotency, URI length         |
+| `src/websocket/`                                              | socket.io on `/ws`: handshake auth, rooms, caps, token re-checks                                         |
+| `src/jobs/`                                                   | Worker jobs, scheduled in `worker.ts`                                                                    |
+| `src/utils/db/`                                               | The one `db` object, a file per table; nothing else calls Prisma                                         |
+| `src/utils/`                                                  | Errors, validation, logger, transaction and outbox helpers, cache, encryption, SSRF guard, partitions    |
+| `src/tests/`                                                  | Mirrors `src/`; `unit` and `int` projects ([src/tests/README.md](packages/exampleo/src/tests/README.md)) |
+| `prisma/`, `openapi/`, `docs/`                                | Schema and migrations, the OpenAPI spec, per-area notes                                                  |
+
+At the root: `docker/`, `docker-compose.yml` (the whole stack), `docker-compose.test.yml` (the int
+tests' Postgres, Redis and Tereo), `charts/exampleo`, `scripts/`.
+
+## Key conventions
+
+- The Vivo open-source standards apply in full; the skills in `.claude/skills/` carry them
+  (`routes`, `backend`, `openapi`, `outbox`, `test`, `dev`, `new-feature`, `comments`).
+- Every protected route: `requireAuth` once on the router above it (after the public routes),
+  `requirePermission(PERMISSIONS.…)` on the route. Permissions are `exampleo.<resource>.<level>`,
+  `read < write < archive < delete < admin`.
+- Mutations run in `withTransaction`: the change, its `project_activity` row, `audit(tx, …)`,
+  `emit(tx, …)` and the realtime hint, all on `tx`. No network call inside a transaction.
+- Errors are thrown as the classes in `utils/errors.ts`; a new code goes in `docs/errors.md`
+  (a convention test checks).
+- Raw SQL names the schema: `"exampleo"."projects"`. There is no `public` schema.
+- Jobs must be safe on several worker pods: `FOR UPDATE SKIP LOCKED` claims, or an advisory lock.
+- Nothing a second pod needs lives in memory or on disk; caches are bounded and invalidated over
+  Redis pub/sub.
+- Comments only for a non-obvious why (`comments` skill).
+- Before a PR: `npm run format && npm run sort-imports && npm run lint && npm run check`, the tests,
+  and a version plan for a released package.
+
+## Local development
+
+```sh
+npm install
+docker compose up -d postgres redis tereo                # host ports 5472 / 6419 / 4031
+cp packages/exampleo/.env.example packages/exampleo/.env
+npm run prisma:generate && npx nx run @exampleo-io/sdk:build
+npm run db:migrate:deploy -w exampleo
+npm run dev -w exampleo                                  # http://localhost:4041
+npm run test:unit                                        # nothing needed
+npm run test:int                                         # starts and stops the test stack
+```
+
+## What not to do
+
+- Don't add a test-mode auth shortcut or hand-made tokens: tests use real Tereo tokens of the test
+  clients (`src/tests/support/principals.ts`).
+- Don't call Tereo, or any HTTP API, inside a transaction; don't send audit entries or events
+  after commit by HTTP.
+- Don't fetch a user-supplied URL except through `utils/ssrfGuard.ts`.
+- Don't return a sealed secret, or log one.
+- Don't build from another Vivo repository's checkout: depend on its released image or package.

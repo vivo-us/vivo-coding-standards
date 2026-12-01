@@ -1,0 +1,60 @@
+{
+  "name": "exampleo",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "packages/exampleo/src",
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "prisma generate",
+        "cwd": "packages/exampleo"
+      },
+      "inputs": ["{projectRoot}/prisma/schema.prisma"],
+      "outputs": ["{projectRoot}/prisma/generated"],
+      "cache": true
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build", "generate"],
+      "options": {
+        "command": "tsc -p tsconfig.build.json",
+        "cwd": "packages/exampleo"
+      },
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "check": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build", "generate"],
+      "options": {
+        "command": "tsc --noEmit",
+        "cwd": "packages/exampleo"
+      }
+    },
+    "dev": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build", "generate"],
+      "options": {
+        "command": "npm run dev",
+        "cwd": "packages/exampleo"
+      }
+    },
+    "test:unit": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build", "generate"],
+      "options": {
+        "command": "vitest run --project unit",
+        "cwd": "packages/exampleo"
+      }
+    },
+    "test:int": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build", "generate"],
+      "cache": false,
+      "options": {
+        "command": "vitest run --project int",
+        "cwd": "packages/exampleo"
+      }
+    }
+  }
+}

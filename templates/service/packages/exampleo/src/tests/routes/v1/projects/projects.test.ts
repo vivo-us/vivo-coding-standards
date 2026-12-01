@@ -1,0 +1,153 @@
+// @module-tag int
+// @module-tag projects
+import { TEST_ORGANIZATION_ID } from "../../../support/pure/testClients.js";
+import { outboxRowsFor, projectXid } from "../../../support/outboxLog.js";
+import { getClientToken } from "../../../support/principals.js";
+import type { Project, Page } from "@exampleo-io/sdk";
+import { api } from "../../../support/http.js";
+import { describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+
+const uniqueName = () => `Project ${randomUUID()}`;
+
+const create = async (body: Record<string, unknown>) =>
+  api<Project>("POST", "/v1/projects", { as: "writer", body });
+
+describe("POST /v1/projects", () => {
+  it("returns 401 without a token", async () => {
+    const res = await api("POST", "/v1/projects", { body: { name: "x" } });
+    expect(res.status).toBe(401);
+    expect(res.body).toMatchObject({ error: "unauthorized" });
+  });
+
+  it("returns 401 for a token Tereo does not know", async () => {
+    const res = await api("POST", "/v1/projects", {
+      token: "not-a-real-token",
+      body: { name: "x" },
+    });
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 403 without exampleo.projects.write", async () => {
+    const res = await api("POST", "/v1/projects", {
+      as: "reader",
+      body: { name: uniqueName() },
+    });
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ error: "forbidden" });
+  });
+
+  it("creates a project as the client's service account", async () => {
+    const name = uniqueName();
+    const res = await create({ name, description: "First" });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({
+      name,
+      description: "First",
+      organizationId: TEST_ORGANIZATION_ID,
+      archivedAt: null,
+    });
+    expect(res.body.createdBy).toMatch(/^[0-9a-f-]{36}$/);
+    expect(res.body.updatedBy).toBe(res.body.createdBy);
+  });
+
+  it("returns 400 with the issues for an invalid body", async () => {
+    const res = await create({ name: "", extra: true });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: "invalid_request" });
+    expect(res.body).toHaveProperty("issues");
+  });
+
+  it("writes the audit entry and the event in the project's transaction", async () => {
+    const res = await create({ name: uniqueName() });
+    const rows = await outboxRowsFor(res.body.id);
+
+    expect(rows.map((r) => r.destination).sort()).toEqual(["audit", "webhook"]);
+    expect(rows.find((r) => r.destination === "audit")?.payload).toMatchObject({
+      action: "CREATE",
+      entityType: "Project",
+      userId: res.body.createdBy,
+      organizationId: TEST_ORGANIZATION_ID,
+    });
+    expect(
+      rows.find((r) => r.destination === "webhook")?.payload
+    ).toMatchObject({
+      eventType: "exampleo.project.created",
+      entityId: res.body.id,
+    });
+    const xid = await projectXid(res.body.id);
+    expect(rows.every((r) => r.xid === xid)).toBe(true);
+  });
+});
+
+describe("GET /v1/projects", () => {
+  it("returns 403 for a client with no permissions", async () => {
+    const res = await api("GET", "/v1/projects", { as: "none" });
+    expect(res.status).toBe(403);
+  });
+
+  it("lists the organization's projects to a reader, newest first", async () => {
+    const first = await create({ name: uniqueName() });
+    const second = await create({ name: uniqueName() });
+
+    const res = await api<Page<Project>>("GET", "/v1/projects?limit=100", {
+      as: "reader",
+    });
+
+    expect(res.status).toBe(200);
+    const ids = res.body.data.map((p) => p.id);
+    expect(ids.indexOf(second.body.id)).toBeLessThan(
+      ids.indexOf(first.body.id)
+    );
+    expect(
+      res.body.data.every((p) => p.organizationId === TEST_ORGANIZATION_ID)
+    ).toBe(true);
+  });
+
+  it("pages with an opaque cursor", async () => {
+    await create({ name: uniqueName() });
+    await create({ name: uniqueName() });
+
+    const page1 = await api<Page<Project>>("GET", "/v1/projects?limit=1", {
+      as: "reader",
+    });
+    expect(page1.body).toMatchObject({ limit: 1, hasMore: true });
+    const page2 = await api<Page<Project>>(
+      "GET",
+      `/v1/projects?limit=1&cursor=${page1.body.nextCursor}`,
+      { as: "reader" }
+    );
+    expect(page2.status).toBe(200);
+    expect(page2.body.data[0].id).not.toBe(page1.body.data[0].id);
+  });
+
+  it("leaves archived projects out unless includeArchived=true", async () => {
+    const project = await create({ name: uniqueName() });
+    await api("POST", `/v1/projects/${project.body.id}/archive`, {
+      as: "archiver",
+    });
+
+    const ids = async (query: string) =>
+      (
+        await api<Page<Project>>("GET", `/v1/projects?limit=100${query}`, {
+          as: "reader",
+        })
+      ).body.data.map((p) => p.id);
+
+    expect(await ids("")).not.toContain(project.body.id);
+    expect(await ids("&includeArchived=true")).toContain(project.body.id);
+  });
+
+  it("returns 400 for an invalid cursor", async () => {
+    const res = await api("GET", "/v1/projects?cursor=nope", { as: "reader" });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: "invalid_cursor" });
+  });
+
+  it("accepts the same real token on every request", async () => {
+    const token = await getClientToken("reader");
+    const res = await api("GET", "/v1/projects", { token });
+    expect(res.status).toBe(200);
+  });
+});

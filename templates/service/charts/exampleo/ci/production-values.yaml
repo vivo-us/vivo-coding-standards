@@ -1,0 +1,17 @@
+tereoUrl: http://tereo.tereo.svc.cluster.local
+encryptionKeyId: k2
+corsOrigins: [https://app.example.com]
+otelExporterEndpoint: http://otel-collector.observability:4318
+secrets:
+  existingSecret: exampleo-secrets
+api:
+  replicaCount: 3
+worker:
+  replicaCount: 2
+ingress:
+  enabled: true
+  className: nginx
+  host: exampleo.example.com
+  tls:
+    - secretName: exampleo-tls
+      hosts: [exampleo.example.com]

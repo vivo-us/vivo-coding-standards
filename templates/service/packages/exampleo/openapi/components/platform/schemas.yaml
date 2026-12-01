@@ -1,0 +1,33 @@
+Liveness:
+  type: object
+  required: [status]
+  properties:
+    status:
+      type: string
+      const: ok
+
+Readiness:
+  type: object
+  required: [status, postgres, redis]
+  properties:
+    status:
+      type: string
+      enum: [ok, degraded, draining]
+    postgres:
+      type: string
+      enum: [ok, fail]
+    redis:
+      type: string
+      enum: [ok, fail]
+
+Status:
+  type: object
+  required: [service, version]
+  properties:
+    service:
+      type: string
+      const: exampleo
+    version:
+      type: string
+      description: The running release
+      examples: ["1.4.0"]

@@ -1,0 +1,13 @@
+apiVersion: v2
+name: exampleo
+description: Exampleo, projects for apps built on Tereo
+type: application
+# Both are set from the core release group's version when publish.yml packages
+# the chart, so the chart and the image it runs are released together.
+version: 0.0.0
+appVersion: "0.0.0"
+home: https://github.com/vivo-us/exampleo
+sources:
+  - https://github.com/vivo-us/exampleo
+annotations:
+  artifacthub.io/license: Apache-2.0

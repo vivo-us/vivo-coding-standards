@@ -1,0 +1,107 @@
+openapi: 3.1.0
+info:
+  title: Exampleo API
+  version: 0.0.0
+  description: |
+    Exampleo manages projects for apps built on Tereo. Every path in this spec is the full path
+    on the service: the API is versioned under `/v1`, and `GET /health` stays at the root.
+
+    ## Authentication
+
+    Requests carry a Tereo access token as `Authorization: Bearer <token>`, from a person's
+    sign-in or a client's `client_credentials` grant. Exampleo verifies it with Tereo. A missing,
+    unknown or expired token is `401 unauthorized`. `GET /v1/status` and `GET /health` take no
+    token.
+
+    ## Organizations
+
+    Every project belongs to one Tereo organization, and every request is limited to the
+    organization in the token. A token without one is `403 organization_required`. A project in
+    another organization is `404`, as if it did not exist.
+
+    ## Permissions
+
+    Each operation names the permission it needs, both as its `BearerAuth` scope and in its
+    description. Permissions are hierarchical: `exampleo.projects.archive` includes `write`,
+    which includes `read`. Without the permission the answer is `403 forbidden`.
+
+    ## Pagination
+
+    Lists take `limit` (default 25, at most 100), an opaque `cursor` and `sortDir`, and answer
+    `{ data, hasMore, limit, nextCursor }`; `nextCursor` is `null` on the last page.
+
+    ## Errors
+
+    An error is `{ "error": "<code>", "error_description": "<text>", "issues"?, "request_id" }`.
+    A validation failure is `400 invalid_request` with `issues`, a list of `{ path, message }`.
+    Every response carries `X-Request-Id`; send your own (1–64 of `A-Z a-z 0-9 . _ : -`) to
+    trace a request across services.
+
+    ## Concurrency and retries
+
+    `GET /v1/projects/{projectId}` and every write answer with a strong `ETag`. A write with
+    `If-Match` is refused with `412 precondition_failed` when the project changed since. `POST`
+    operations take an `Idempotency-Key`, so a retry after a timeout returns the first result.
+    Rate limits answer `429` with `Retry-After`.
+
+    ## Webhooks
+
+    Exampleo's events are delivered by Tereo, to the endpoints subscribed to them there, signed
+    by Tereo; see Tereo's webhook documentation for headers and signatures.
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+
+servers:
+  - url: http://localhost:4041
+    description: Local development server
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Projects
+    description: Projects, archived rather than deleted
+  - name: Platform
+    description: Health and service status
+
+x-tagGroups:
+  - name: Projects
+    tags: [Projects]
+  - name: Platform
+    tags: [Platform]
+
+paths:
+  /health:
+    $ref: "./paths/platform/health.yaml#/~1health"
+  /health/live:
+    $ref: "./paths/platform/health.yaml#/~1health~1live"
+  /health/ready:
+    $ref: "./paths/platform/health.yaml#/~1health~1ready"
+  /v1/status:
+    $ref: "./paths/platform/status.yaml#/~1v1~1status"
+  /v1/projects:
+    $ref: "./paths/projects/projects.yaml#/~1v1~1projects"
+  /v1/projects/{projectId}:
+    $ref: "./paths/projects/project.yaml#/~1v1~1projects~1{projectId}"
+  /v1/projects/{projectId}/archive:
+    $ref: "./paths/projects/project.yaml#/~1v1~1projects~1{projectId}~1archive"
+  /v1/projects/{projectId}/restore:
+    $ref: "./paths/projects/project.yaml#/~1v1~1projects~1{projectId}~1restore"
+  /v1/projects/{projectId}/activity:
+    $ref: "./paths/projects/project.yaml#/~1v1~1projects~1{projectId}~1activity"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: "./components/security.yaml#/BearerAuth"
+
+webhooks:
+  exampleo.project.created:
+    $ref: "./paths/projects/webhook-events.yaml#/exampleo.project.created"
+  exampleo.project.updated:
+    $ref: "./paths/projects/webhook-events.yaml#/exampleo.project.updated"
+  exampleo.project.archived:
+    $ref: "./paths/projects/webhook-events.yaml#/exampleo.project.archived"
+  exampleo.project.restored:
+    $ref: "./paths/projects/webhook-events.yaml#/exampleo.project.restored"

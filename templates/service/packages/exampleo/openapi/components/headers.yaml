@@ -1,0 +1,14 @@
+XRequestId:
+  description: The request's id, the caller's own when it sent a well-formed one
+  schema:
+    type: string
+
+ETag:
+  description: A strong validator of the representation, for `If-Match` and `If-None-Match`
+  schema:
+    type: string
+
+RetryAfter:
+  description: Seconds to wait before retrying
+  schema:
+    type: integer

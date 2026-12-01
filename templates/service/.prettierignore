@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+CHANGELOG.md
+*.tsbuildinfo
+.nx/
+.readme-examples/
+packages/*/prisma/generated/
+packages/*/prisma/migrations/
+packages/*/openapi/bundled-openapi.yaml
+charts/*/templates/
+package-lock.json

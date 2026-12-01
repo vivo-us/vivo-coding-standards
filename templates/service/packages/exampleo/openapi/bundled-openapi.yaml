@@ -1,0 +1,1074 @@
+openapi: 3.1.0
+info:
+  title: Exampleo API
+  version: 0.0.0
+  description: |
+    Exampleo manages projects for apps built on Tereo. Every path in this spec is the full path
+    on the service: the API is versioned under `/v1`, and `GET /health` stays at the root.
+
+    ## Authentication
+
+    Requests carry a Tereo access token as `Authorization: Bearer <token>`, from a person's
+    sign-in or a client's `client_credentials` grant. Exampleo verifies it with Tereo. A missing,
+    unknown or expired token is `401 unauthorized`. `GET /v1/status` and `GET /health` take no
+    token.
+
+    ## Organizations
+
+    Every project belongs to one Tereo organization, and every request is limited to the
+    organization in the token. A token without one is `403 organization_required`. A project in
+    another organization is `404`, as if it did not exist.
+
+    ## Permissions
+
+    Each operation names the permission it needs, both as its `BearerAuth` scope and in its
+    description. Permissions are hierarchical: `exampleo.projects.archive` includes `write`,
+    which includes `read`. Without the permission the answer is `403 forbidden`.
+
+    ## Pagination
+
+    Lists take `limit` (default 25, at most 100), an opaque `cursor` and `sortDir`, and answer
+    `{ data, hasMore, limit, nextCursor }`; `nextCursor` is `null` on the last page.
+
+    ## Errors
+
+    An error is `{ "error": "<code>", "error_description": "<text>", "issues"?, "request_id" }`.
+    A validation failure is `400 invalid_request` with `issues`, a list of `{ path, message }`.
+    Every response carries `X-Request-Id`; send your own (1–64 of `A-Z a-z 0-9 . _ : -`) to
+    trace a request across services.
+
+    ## Concurrency and retries
+
+    `GET /v1/projects/{projectId}` and every write answer with a strong `ETag`. A write with
+    `If-Match` is refused with `412 precondition_failed` when the project changed since. `POST`
+    operations take an `Idempotency-Key`, so a retry after a timeout returns the first result.
+    Rate limits answer `429` with `Retry-After`.
+
+    ## Webhooks
+
+    Exampleo's events are delivered by Tereo, to the endpoints subscribed to them there, signed
+    by Tereo; see Tereo's webhook documentation for headers and signatures.
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+servers:
+  - url: http://localhost:4041
+    description: Local development server
+security:
+  - BearerAuth: []
+tags:
+  - name: Projects
+    description: Projects, archived rather than deleted
+  - name: Platform
+    description: Health and service status
+paths:
+  /health:
+    get:
+      tags:
+        - Platform
+      summary: Readiness, at the root path
+      description: |
+        The same as `GET /health/ready`.
+
+        **Required permissions:** none; public.
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Postgres or Redis does not answer, or the pod is shutting down
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+  /health/live:
+    get:
+      tags:
+        - Platform
+      summary: Liveness
+      description: |
+        Whether the process answers. A worker answers the same on `WORKER_HEALTH_PORT`.
+
+        **Required permissions:** none; public.
+      operationId: getLiveness
+      security: []
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Liveness'
+  /health/ready:
+    get:
+      tags:
+        - Platform
+      summary: Readiness
+      description: |
+        Whether Postgres and Redis answer and the pod is not draining. A worker answers the same on
+        `WORKER_HEALTH_PORT`.
+
+        **Required permissions:** none; public.
+      operationId: getReadiness
+      security: []
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Postgres or Redis does not answer, or the pod is shutting down
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+  /v1/status:
+    get:
+      tags:
+        - Platform
+      summary: Service status
+      description: |
+        The service and the release it runs.
+
+        **Required permissions:** none; public.
+      operationId: getStatus
+      security: []
+      responses:
+        '200':
+          description: The service's status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+  /v1/projects:
+    get:
+      tags:
+        - Projects
+      summary: List projects
+      description: |
+        The projects of the caller's organization, newest first unless `sortDir=asc`.
+
+        **Required permissions:**
+        - `exampleo.projects.read`
+      operationId: listProjects
+      security:
+        - BearerAuth:
+            - exampleo.projects.read
+      parameters:
+        - $ref: '#/components/parameters/ProjectsLimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+        - $ref: '#/components/parameters/SortDirParam'
+        - $ref: '#/components/parameters/IncludeArchivedParam'
+      responses:
+        '200':
+          description: A page of projects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListProjectsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '414':
+          $ref: '#/components/responses/UriTooLongResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+    post:
+      tags:
+        - Projects
+      summary: Create a project
+      description: |
+        Creates a project in the caller's organization, recorded as made by the caller. Emits
+        `exampleo.project.created`.
+
+        **Required permissions:**
+        - `exampleo.projects.write`
+      operationId: createProject
+      security:
+        - BearerAuth:
+            - exampleo.projects.write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: The new project
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '409':
+          $ref: '#/components/responses/ProjectsConflictResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
+        '414':
+          $ref: '#/components/responses/UriTooLongResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+  /v1/projects/{projectId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectIdParam'
+    get:
+      tags:
+        - Projects
+      summary: Get a project
+      description: |
+        Answers with an `ETag`; `If-None-Match` with it answers 304.
+
+        **Required permissions:**
+        - `exampleo.projects.read`
+      operationId: getProject
+      security:
+        - BearerAuth:
+            - exampleo.projects.read
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatchHeader'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProjectResponse'
+        '304':
+          $ref: '#/components/responses/NotModifiedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '414':
+          $ref: '#/components/responses/UriTooLongResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+    patch:
+      tags:
+        - Projects
+      summary: Update a project
+      description: |
+        Changes the given fields; an archived project refuses changes. Emits
+        `exampleo.project.updated`.
+
+        **Required permissions:**
+        - `exampleo.projects.write`
+      operationId: updateProject
+      security:
+        - BearerAuth:
+            - exampleo.projects.write
+      parameters:
+        - $ref: '#/components/parameters/IfMatchHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProjectResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          $ref: '#/components/responses/ProjectsConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLargeResponse'
+        '414':
+          $ref: '#/components/responses/UriTooLongResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+  /v1/projects/{projectId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/ProjectIdParam'
+    post:
+      tags:
+        - Projects
+      summary: Archive a project
+      description: |
+        Archives the project: lists leave it out unless asked, and it refuses changes until restored. Emits
+        `exampleo.project.archived`.
+
+        **Required permissions:**
+        - `exampleo.projects.archive`
+      operationId: archiveProject
+      security:
+        - BearerAuth:
+            - exampleo.projects.archive
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProjectResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          $ref: '#/components/responses/ProjectsConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '414':
+          $ref: '#/components/responses/UriTooLongResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+  /v1/projects/{projectId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/ProjectIdParam'
+    post:
+      tags:
+        - Projects
+      summary: Restore a project
+      description: |
+        Restores an archived project. Emits
+        `exampleo.project.restored`.
+
+        **Required permissions:**
+        - `exampleo.projects.archive`
+      operationId: restoreProject
+      security:
+        - BearerAuth:
+            - exampleo.projects.archive
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProjectResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '409':
+          $ref: '#/components/responses/ProjectsConflictResponse'
+        '412':
+          $ref: '#/components/responses/PreconditionFailedResponse'
+        '414':
+          $ref: '#/components/responses/UriTooLongResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+  /v1/projects/{projectId}/activity:
+    parameters:
+      - $ref: '#/components/parameters/ProjectIdParam'
+    get:
+      tags:
+        - Projects
+      summary: List a project's activity
+      description: |
+        Who changed the project and how, newest first. Kept for `PROJECT_ACTIVITY_RETENTION_MONTHS`.
+
+        **Required permissions:**
+        - `exampleo.projects.read`
+      operationId: listProjectActivity
+      security:
+        - BearerAuth:
+            - exampleo.projects.read
+      parameters:
+        - $ref: '#/components/parameters/ProjectsLimitParam'
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: A page of activity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListActivityResponse'
+        '400':
+          $ref: '#/components/responses/BadRequestResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedResponse'
+        '403':
+          $ref: '#/components/responses/ForbiddenResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundResponse'
+        '414':
+          $ref: '#/components/responses/UriTooLongResponse'
+        '429':
+          $ref: '#/components/responses/RateLimitResponse'
+        '500':
+          $ref: '#/components/responses/ServerErrorResponse'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailableResponse'
+webhooks:
+  exampleo.project.created:
+    post:
+      tags:
+        - Projects
+      summary: Project created
+      description: |
+        Delivered by Tereo to endpoints subscribed to it. Receiving it needs
+        `exampleo.projects.read` in the organization.
+      operationId: webhookProjectCreated
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/WebhookEvent'
+                - type: object
+                  properties:
+                    eventType:
+                      const: exampleo.project.created
+                    entityType:
+                      const: Project
+                    data:
+                      $ref: '#/components/schemas/Project'
+      responses:
+        2XX:
+          description: Any 2xx acknowledges the delivery; anything else is retried.
+  exampleo.project.updated:
+    post:
+      tags:
+        - Projects
+      summary: Project updated
+      description: |
+        Delivered by Tereo to endpoints subscribed to it. Receiving it needs
+        `exampleo.projects.read` in the organization.
+      operationId: webhookProjectUpdated
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/WebhookEvent'
+                - type: object
+                  properties:
+                    eventType:
+                      const: exampleo.project.updated
+                    entityType:
+                      const: Project
+                    data:
+                      $ref: '#/components/schemas/Project'
+      responses:
+        2XX:
+          description: Any 2xx acknowledges the delivery; anything else is retried.
+  exampleo.project.archived:
+    post:
+      tags:
+        - Projects
+      summary: Project archived
+      description: |
+        Delivered by Tereo to endpoints subscribed to it. Receiving it needs
+        `exampleo.projects.read` in the organization.
+      operationId: webhookProjectArchived
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/WebhookEvent'
+                - type: object
+                  properties:
+                    eventType:
+                      const: exampleo.project.archived
+                    entityType:
+                      const: Project
+                    data:
+                      $ref: '#/components/schemas/Project'
+      responses:
+        2XX:
+          description: Any 2xx acknowledges the delivery; anything else is retried.
+  exampleo.project.restored:
+    post:
+      tags:
+        - Projects
+      summary: Project restored
+      description: |
+        Delivered by Tereo to endpoints subscribed to it. Receiving it needs
+        `exampleo.projects.read` in the organization.
+      operationId: webhookProjectRestored
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/WebhookEvent'
+                - type: object
+                  properties:
+                    eventType:
+                      const: exampleo.project.restored
+                    entityType:
+                      const: Project
+                    data:
+                      $ref: '#/components/schemas/Project'
+      responses:
+        2XX:
+          description: Any 2xx acknowledges the delivery; anything else is retried.
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        A Tereo access token. The scopes listed on an operation are the Tereo permissions it needs.
+  schemas:
+    Readiness:
+      type: object
+      required:
+        - status
+        - postgres
+        - redis
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - degraded
+            - draining
+        postgres:
+          type: string
+          enum:
+            - ok
+            - fail
+        redis:
+          type: string
+          enum:
+            - ok
+            - fail
+    Liveness:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          const: ok
+    Status:
+      type: object
+      required:
+        - service
+        - version
+      properties:
+        service:
+          type: string
+          const: exampleo
+        version:
+          type: string
+          description: The running release
+          examples:
+            - 1.4.0
+    Error:
+      type: object
+      required:
+        - error
+        - error_description
+      properties:
+        error:
+          type: string
+          description: A machine-readable code
+        error_description:
+          type: string
+        issues:
+          type: array
+          items:
+            type: object
+            required:
+              - path
+              - message
+            properties:
+              path:
+                type: string
+              message:
+                type: string
+        request_id:
+          type: string
+          description: The request's `X-Request-Id`, also on every log line of the request
+    Project:
+      type: object
+      required:
+        - id
+        - organizationId
+        - name
+        - description
+        - homepageUrl
+        - homepageStatus
+        - homepageCheckedAt
+        - hasApiToken
+        - archivedAt
+        - createdAt
+        - updatedAt
+        - createdBy
+        - updatedBy
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        homepageUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+          maxLength: 2048
+        homepageStatus:
+          type:
+            - string
+            - 'null'
+          enum:
+            - reachable
+            - unreachable
+            - blocked
+            - null
+          description: The worker's latest check of `homepageUrl`; null until one has run
+        homepageCheckedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        hasApiToken:
+          type: boolean
+          description: Whether an API token is stored. The token itself is never returned.
+        archivedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          format: uuid
+          description: The Tereo user who created it
+        updatedBy:
+          type: string
+          format: uuid
+          description: The Tereo user who last changed it
+    ListProjectsResponse:
+      type: object
+      required:
+        - data
+        - hasMore
+        - limit
+        - nextCursor
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        hasMore:
+          type: boolean
+        limit:
+          type: integer
+        nextCursor:
+          type:
+            - string
+            - 'null'
+    CreateProjectRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        homepageUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+          maxLength: 2048
+          description: http or https, without credentials or a private, loopback or link-local address
+        apiToken:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 1000
+          writeOnly: true
+          description: Stored encrypted and never returned; null removes it
+    UpdateProjectRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+        homepageUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+          maxLength: 2048
+          description: http or https, without credentials or a private, loopback or link-local address
+        apiToken:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 1000
+          writeOnly: true
+          description: Stored encrypted and never returned; null removes it
+    ProjectActivity:
+      type: object
+      required:
+        - id
+        - projectId
+        - userId
+        - action
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+          description: The Tereo user who acted
+        action:
+          type: string
+          enum:
+            - created
+            - updated
+            - archived
+            - restored
+        createdAt:
+          type: string
+          format: date-time
+    ListActivityResponse:
+      type: object
+      required:
+        - data
+        - hasMore
+        - limit
+        - nextCursor
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectActivity'
+        hasMore:
+          type: boolean
+        limit:
+          type: integer
+        nextCursor:
+          type:
+            - string
+            - 'null'
+    WebhookEvent:
+      type: object
+      description: |
+        The envelope of every webhook delivery, as Tereo builds and signs it. A delivery's headers and
+        signature are Tereo's: see its documentation for how to verify one.
+      required:
+        - id
+        - eventType
+        - entityType
+        - entityId
+        - data
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identifier of this payload, per subscribed endpoint
+        organizationId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        eventType:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        data:
+          type: object
+  headers:
+    RetryAfter:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+    ETag:
+      description: A strong validator of the representation, for `If-Match` and `If-None-Match`
+      schema:
+        type: string
+    XRequestId:
+      description: The request's id, the caller's own when it sent a well-formed one
+      schema:
+        type: string
+  responses:
+    RateLimitResponse:
+      description: Over the caller's or the address's rate limit (`too_many_requests`)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServerErrorResponse:
+      description: An unexpected error (`server_error`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    BadRequestResponse:
+      description: The request is invalid (`invalid_request`, with `issues`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnauthorizedResponse:
+      description: No token, or one Tereo does not accept (`unauthorized`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ForbiddenResponse:
+      description: |
+        The token lacks the operation's permission (`forbidden`) or an organization
+        (`organization_required`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UriTooLongResponse:
+      description: The request path is over 2048 bytes (`uri_too_long`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServiceUnavailableResponse:
+      description: A query ran past the statement timeout (`query_timeout`); retry shortly
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProjectsConflictResponse:
+      description: |
+        The project's archive state refuses the change: `resource_archived` (changing an archived
+        project), `already_archived` or `not_archived`; or an Idempotency-Key reused with a different
+        request (`idempotency_key_reused`) or still running (`idempotency_key_in_progress`)
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLargeResponse:
+      description: The body is over the area's size limit (`payload_too_large`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProjectResponse:
+      description: The project
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Project'
+    NotModifiedResponse:
+      description: The caller's copy (If-None-Match) is current
+    NotFoundResponse:
+      description: Not found, or in another organization (`not_found`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PreconditionFailedResponse:
+      description: The project changed since the caller read it (`precondition_failed`)
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  parameters:
+    ProjectsLimitParam:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 25
+    CursorParam:
+      name: cursor
+      in: query
+      required: false
+      description: The `nextCursor` of the previous page
+      schema:
+        type: string
+        maxLength: 200
+    SortDirParam:
+      name: sortDir
+      in: query
+      required: false
+      description: Creation order; `desc` is newest first
+      schema:
+        type: string
+        enum:
+          - asc
+          - desc
+        default: desc
+    IncludeArchivedParam:
+      name: includeArchived
+      in: query
+      required: false
+      description: Include archived rows
+      schema:
+        type: string
+        enum:
+          - 'true'
+          - 'false'
+        default: 'false'
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Makes a retry safe: the first request with a key runs and its response is kept for
+        `IDEMPOTENCY_KEY_TTL_HOURS`; a retry with the same key and request gets that response again,
+        marked `Idempotent-Replayed: true`. Keys are per caller.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    ProjectIdParam:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IfNoneMatchHeader:
+      name: If-None-Match
+      in: header
+      required: false
+      description: An ETag the caller holds; a match answers 304 with no body
+      schema:
+        type: string
+    IfMatchHeader:
+      name: If-Match
+      in: header
+      required: false
+      description: The project's ETag as last read; a stale one is refused with 412
+      schema:
+        type: string
+x-tagGroups:
+  - name: Projects
+    tags:
+      - Projects
+  - name: Platform
+    tags:
+      - Platform

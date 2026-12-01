@@ -1,0 +1,188 @@
+# The whole stack, built from source: Exampleo's API and worker with their
+# Postgres and Redis, and a released Tereo with its own.
+#
+#   docker compose up -d postgres redis tereo   # backing services for `npm run dev`
+#   docker compose up --build                   # everything; Exampleo on http://localhost:4041
+#
+# On first start Tereo logs a setup token for its admin UI on :4031:
+#   docker compose logs tereo | grep "not set up"
+#
+# The credentials below are public development defaults; nothing here is for
+# production. Host ports are published on 127.0.0.1 only and can be moved with
+# EXAMPLEO_POSTGRES_PORT, EXAMPLEO_REDIS_PORT, TEREO_PORT and EXAMPLEO_PORT.
+name: exampleo
+
+x-tereo-dev-secrets: &tereo-dev-secrets
+  EXAMPLEO_CLIENT_SECRET: tereo_sk_qGJ1zOQ1P40XPQXa_o6a6b06GlKRxoGONYBjSti28PI
+
+x-exampleo-env: &exampleo-env
+  NODE_ENV: development
+  DATABASE_URL: postgresql://exampleo:exampleo@postgres:5432/exampleo
+  REDIS_URL: redis://redis:6379
+  TEREO_URL: http://tereo:4001
+  TEREO_CLIENT_ID: exampleo
+  TEREO_CLIENT_SECRET: tereo_sk_qGJ1zOQ1P40XPQXa_o6a6b06GlKRxoGONYBjSti28PI
+  REQUEST_HANDLER_KEY: dev-request-handler-key-0123456789abcdef
+  ENCRYPTION_KEYS: dev1:ZGhip8n766+1yy0pVzXrp9NDBmLG/ID+T9cLDMAa3v8=
+  ENCRYPTION_KEY_ID: dev1
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: exampleo
+      POSTGRES_PASSWORD: exampleo
+      POSTGRES_DB: exampleo
+    ports:
+      - "127.0.0.1:${EXAMPLEO_POSTGRES_PORT:-5472}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U exampleo -d exampleo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${EXAMPLEO_REDIS_PORT:-6419}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tereo
+      POSTGRES_PASSWORD: tereo
+      POSTGRES_DB: tereo
+    volumes:
+      - tereo-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tereo -d tereo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tereo-migrate:
+    image: &tereo-image ghcr.io/vivo-us/tereo:${TEREO_VERSION:-0.8.3}
+    command: ["./migrate-and-seed.sh"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: &tereo-database-url postgresql://tereo:tereo@tereo-postgres:5432/tereo
+      REDIS_URL: &tereo-redis-url redis://tereo-redis:6379
+      UI_BASE_URL: http://localhost:${TEREO_PORT:-4031}
+    depends_on:
+      tereo-postgres:
+        condition: service_healthy
+
+  tereo:
+    image: *tereo-image
+    environment:
+      <<: *tereo-dev-secrets
+      # Production refuses an http:// PUBLIC_URL.
+      NODE_ENV: development
+      PORT: "4001"
+      PUBLIC_URL: http://localhost:${TEREO_PORT:-4031}
+      UI_BASE_URL: http://localhost:${TEREO_PORT:-4031}
+      DATABASE_URL: *tereo-database-url
+      REDIS_URL: *tereo-redis-url
+      PROVISIONING_PATH: /etc/tereo/provisioning
+    volumes:
+      - ./packages/exampleo/tereo-provisioning.json:/etc/tereo/provisioning/exampleo.json:ro
+    ports:
+      - "127.0.0.1:${TEREO_PORT:-4031}:4001"
+    depends_on:
+      tereo-migrate:
+        condition: service_completed_successfully
+      tereo-redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4001/health",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  migrate:
+    image: exampleo:local
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    command: ["./migrate.sh"]
+    environment: *exampleo-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  exampleo:
+    image: exampleo:local
+    environment:
+      <<: *exampleo-env
+      ROLE: api
+      PORT: "4041"
+    ports:
+      - "127.0.0.1:${EXAMPLEO_PORT:-4041}:4041"
+    depends_on: &exampleo-depends-on
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      tereo:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4041/health/ready",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  exampleo-worker:
+    image: exampleo:local
+    environment:
+      <<: *exampleo-env
+      ROLE: worker
+      WORKER_HEALTH_PORT: "4042"
+    depends_on: *exampleo-depends-on
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:4042/health/ready",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  postgres:
+  tereo-postgres:

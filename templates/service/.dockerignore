@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/coverage
+**/prisma/generated
+**/.env
+**/.env.*
+.git
+.github
+.claude
+.nx
+charts
+docs

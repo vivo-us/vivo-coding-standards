@@ -1,0 +1,58 @@
+{
+  "name": "@exampleo-io/sdk",
+  "version": "0.0.0",
+  "description": "Typed client for the Exampleo API",
+  "license": "Apache-2.0",
+  "type": "module",
+  "homepage": "https://github.com/vivo-us/exampleo/tree/master/packages/exampleo-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/vivo-us/exampleo/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vivo-us/exampleo.git",
+    "directory": "packages/exampleo-sdk"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/tests",
+    "!**/*.tsbuildinfo",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "test:unit": "vitest run --project unit",
+    "test:types": "vitest run --project types"
+  },
+  "dependencies": {
+    "@dianemo/backend-redis": "^2.0.2"
+  },
+  "peerDependencies": {
+    "@dianemo/core": "^2.1.1"
+  },
+  "devDependencies": {
+    "@dianemo/core": "^2.1.1",
+    "@types/node": "^26.6.6",
+    "ioredis": "^6.0.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.4"
+  }
+}

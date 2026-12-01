@@ -36,9 +36,9 @@ const { packages: exceptions } = JSON.parse(
 function allowed(expression: string) {
   return expression
     .replace(/[()]/g, "")
-    .split(/\s+OR\s+/)
+    .split(/\s+OR\s+/i)
     .some((alternative) =>
-      alternative.split(/\s+AND\s+/).every((id) => ALLOWED.has(id.trim()))
+      alternative.split(/\s+AND\s+/i).every((id) => ALLOWED.has(id.trim()))
     );
 }
 

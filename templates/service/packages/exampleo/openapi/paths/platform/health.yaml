@@ -1,0 +1,66 @@
+/health/live:
+  get:
+    tags: [Platform]
+    summary: Liveness
+    description: |
+      Whether the process answers. A worker answers the same on `WORKER_HEALTH_PORT`.
+
+      **Required permissions:** none; public.
+    operationId: getLiveness
+    security: []
+    responses:
+      "200":
+        description: Healthy
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/platform/schemas.yaml#/Liveness"
+
+/health/ready:
+  get:
+    tags: [Platform]
+    summary: Readiness
+    description: |
+      Whether Postgres and Redis answer and the pod is not draining. A worker answers the same on
+      `WORKER_HEALTH_PORT`.
+
+      **Required permissions:** none; public.
+    operationId: getReadiness
+    security: []
+    responses:
+      "200":
+        description: Healthy
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/platform/schemas.yaml#/Readiness"
+      "503":
+        description: Postgres or Redis does not answer, or the pod is shutting down
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/platform/schemas.yaml#/Readiness"
+
+/health:
+  get:
+    tags: [Platform]
+    summary: Readiness, at the root path
+    description: |
+      The same as `GET /health/ready`.
+
+      **Required permissions:** none; public.
+    operationId: getHealth
+    security: []
+    responses:
+      "200":
+        description: Healthy
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/platform/schemas.yaml#/Readiness"
+      "503":
+        description: Postgres or Redis does not answer, or the pod is shutting down
+        content:
+          application/json:
+            schema:
+              $ref: "../../components/platform/schemas.yaml#/Readiness"

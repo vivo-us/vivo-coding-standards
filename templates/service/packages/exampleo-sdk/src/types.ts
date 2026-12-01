@@ -1,0 +1,72 @@
+export interface Project {
+  id: string;
+  organizationId: string;
+  name: string;
+  description: string | null;
+  homepageUrl: string | null;
+  /** The latest check of `homepageUrl`; null until one has run. */
+  homepageStatus: "reachable" | "unreachable" | "blocked" | null;
+  homepageCheckedAt: string | null;
+  /** Whether an API token is stored; the token itself is never returned. */
+  hasApiToken: boolean;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+  updatedBy: string;
+}
+
+export interface Page<T> {
+  data: T[];
+  hasMore: boolean;
+  limit: number;
+  nextCursor: string | null;
+}
+
+export interface ListProjectsOptions {
+  limit?: number;
+  cursor?: string;
+  includeArchived?: boolean;
+}
+
+export interface CreateProjectInput {
+  name: string;
+  description?: string | null;
+  homepageUrl?: string | null;
+  /** Stored encrypted; write-only. */
+  apiToken?: string | null;
+}
+
+export interface UpdateProjectInput {
+  name?: string;
+  description?: string | null;
+  homepageUrl?: string | null;
+  /** Replaces the stored token; null removes it. */
+  apiToken?: string | null;
+}
+
+export interface ProjectActivity {
+  id: string;
+  projectId: string;
+  /** The Tereo user who acted. */
+  userId: string;
+  action: "created" | "updated" | "archived" | "restored";
+  createdAt: string;
+}
+
+export interface ListActivityOptions {
+  limit?: number;
+  cursor?: string;
+}
+
+export interface WriteOptions {
+  /** The ETag the change was based on; a stale one is refused with 412. */
+  ifMatch?: string;
+  /** Makes a retry of this call return the first call's result. */
+  idempotencyKey?: string;
+}
+
+export interface Status {
+  service: string;
+  version: string;
+}
