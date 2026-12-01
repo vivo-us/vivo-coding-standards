@@ -31,7 +31,17 @@ info:
     and an opaque `cursor`, and answer `{ data, hasMore, limit, nextCursor }`; `nextCursor` is
     `null` on the last page. Rows that tie on `sort` are in id order, so paging never repeats or
     skips one. Send `nextCursor` back with the same `sort` and `sortDir`: a cursor that was changed,
-    came from another list or is read with another sort is `400 invalid_cursor`.
+    came from another list or is read with another sort or other filters is `400 invalid_cursor`.
+
+    ## Filtering
+
+    Lists filter with `filter[<field>]=<value>` on the fields each list names, comparing by
+    `filter[<field>_op]` (`equals` when absent): `equals`, `in` (comma-separated values, at most
+    100), `contains`, `startsWith` and `endsWith` (ignoring case, with `%`, `_` and `\` matched
+    literally). Ranges put the operator in the key: `filter[<field>_gt]`, `_gte`, `_lt`, `_lte`.
+    Repeating a filter adds a clause, and every clause must hold. A value is at most 500
+    characters, and one filter takes at most 20 values. A field or operator the list doesn't
+    allow, or a value of the wrong type, is `400 invalid_request`.
 
     ## Errors
 

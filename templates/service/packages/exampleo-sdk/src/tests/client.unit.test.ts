@@ -130,6 +130,16 @@ describe("createExampleoClient", () => {
     );
   });
 
+  it("sends filters as filter[<key>]", async () => {
+    await client.projects.list({
+      sort: "name",
+      filter: { name: "an", name_op: "contains" },
+    });
+    expect(last("/v1/projects?").url).toBe(
+      "/v1/projects?sort=name&filter%5Bname%5D=an&filter%5Bname_op%5D=contains"
+    );
+  });
+
   it("calls with a person's token through withToken", async () => {
     await client.withToken("person-token").projects.archive(PROJECT.id);
     expect(last(`/v1/projects/${PROJECT.id}/archive`)).toMatchObject({

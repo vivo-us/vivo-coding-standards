@@ -24,10 +24,20 @@ export const projectsList = defineList({
   // Ids are UUIDv7, so id order is creation order.
   sortFields: { createdAt: "id", name: "name" },
   defaultSort: "createdAt",
+  filters: {
+    name: {
+      operators: ["equals", "contains", "startsWith"],
+      schema: z.string().max(255),
+    },
+    createdBy: { operators: ["equals", "in"], schema: z.guid() },
+    createdAt: {
+      operators: ["gt", "gte", "lt", "lte"],
+      schema: z.iso.datetime({ offset: true }).transform((v) => new Date(v)),
+    },
+  },
 });
 
-export const ListProjectsQuerySchema = z.object({
-  ...projectsList.query,
+export const ListProjectsQuerySchema = projectsList.schema({
   // Not z.coerce.boolean(), which reads "false" as true.
   includeArchived: z
     .enum(["true", "false"])

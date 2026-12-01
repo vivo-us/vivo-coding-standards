@@ -233,21 +233,36 @@ For services that push live updates to browsers.
   `docs/errors.md` lists every code, and a convention test (`tests/conventions/errorCodes`) checks
   that every code the code can throw is well formed and maps to a status.
 - **Pagination** is by cursor. No page numbers or offsets.
-  - **Request.** List endpoints take `limit`, `cursor`, `sort` and `sortDir` (`asc` or `desc`).
-    `sort` is one of the fields the endpoint allows. `limit` defaults to 50 and is at most 200; an
-    endpoint that needs other limits states them in its OpenAPI.
+  - **Request.** List endpoints take `limit`, `cursor`, `sort` and `sortDir` (`asc` or `desc`), and
+    the filters below. `sort` is one of the fields the endpoint allows. `limit` defaults to 50 and
+    is at most 200; an endpoint that needs other limits states them in its OpenAPI.
   - **Order.** Rows are ordered by the sort field, then by `id` ascending as a tie-breaker, and the
     next page is read by keyset (the rows after the last row's sort value and id), so paging never
     repeats or skips a row.
   - **Response.** `{ data, hasMore, limit, nextCursor }`, with `nextCursor` null on the last page.
     API fields are camelCase; the error body above is the one exception.
   - **Cursors** are opaque to clients: base64url JSON holding the sort, its direction, the last
-    row's sort value and id, and the list it came from (a hash of the request path), signed with
-    HMAC-SHA256 under a key used for nothing else. A cursor names the key that signed it, and the
-    service keeps the older keys to verify with, so a key rotates without breaking cursors already
-    handed out.
-  - **Refusals.** A cursor that was changed, came from another list, or is read with another `sort`
-    or `sortDir` is `400 invalid_cursor`. Tests cover each.
+    row's sort value and id, the list it came from (a hash of the request path) and a hash of the
+    filters (every other query parameter except `limit`), signed with HMAC-SHA256 under a key used
+    for nothing else. A cursor names the key that signed it, and the service keeps the older keys to
+    verify with, so a key rotates without breaking cursors already handed out.
+  - **Refusals.** A cursor that was changed, came from another list, or is read with another
+    `sort`, `sortDir` or filters is `400 invalid_cursor`. Tests cover each.
+- **Filtering** is by query parameter on list endpoints.
+  - **Syntax.** `filter[<field>]=<value>`, compared by `filter[<field>_op]` (`equals` when absent).
+    Ranges put the operator in the key: `filter[<field>_gt]`, `_gte`, `_lt`, `_lte`.
+  - **Operators.** `equals`, `in` (comma-separated values), `contains`, `startsWith` and
+    `endsWith` (ignoring case, with `%`, `_` and `\` matched literally), `gt`, `gte`, `lt`, `lte`.
+    No others.
+  - **Fields.** Each list allows its own fields and, per field, its own operators, and its OpenAPI
+    lists them as parameters. A field or operator the list doesn't allow, or a value of the wrong
+    type, is `400 invalid_request`.
+  - **Combining.** Repeating a filter adds a clause; every clause must hold (AND). Filters only
+    narrow what the caller may already see, never widen it.
+  - **Limits.** A value is at most 500 characters, `in` takes at most 100 values, and one filter at
+    most 20 clauses.
+  - Flags that aren't a field comparison, such as `includeArchived`, stay their own parameters and
+    count as filters for the cursor.
 - **Request IDs.** A request's `X-Request-Id` is used if valid, otherwise one is generated. It is
   returned on every response, logged as `request_id`, and included in error bodies.
 - **Security headers and CORS.** `helmet` on every app. CORS allows only the origins listed in

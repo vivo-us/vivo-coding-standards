@@ -184,6 +184,10 @@
       - $ref: "../../components/parameters.yaml#/CursorParam"
       - $ref: "../../components/projects/parameters.yaml#/ActivitySortParam"
       - $ref: "../../components/parameters.yaml#/SortDirParam"
+      - $ref: "../../components/projects/parameters.yaml#/ActivityActionFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ActivityActionFilterOpParam"
+      - $ref: "../../components/projects/parameters.yaml#/ActivityUserIdFilterParam"
+      - $ref: "../../components/projects/parameters.yaml#/ActivityUserIdFilterOpParam"
     responses:
       "200":
         description: A page of activity

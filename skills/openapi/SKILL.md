@@ -75,7 +75,9 @@ no group). Tag names are unique across areas; prefix them with the area where tw
 - **Ids** are UUIDs (`format: uuid`, UUIDv7).
 - **Pagination** is by cursor (standards 5.15): `LimitParam` (1–200, default 50, or an area's own
   when the list needs other limits), `CursorParam`, the area's `<Area>SortParam` (an enum of the
-  sort fields, with its default) and `SortDirParam`. List responses are
+  sort fields, with its default), `SortDirParam`, and one parameter per filter key the list allows
+  (`filter[name]`, `filter[name_op]` with its operator enum, `filter[createdAt_gte]`, …, as
+  `<Area><Field>FilterParam` / `<Area><Field>FilterOpParam`). List responses are
   `{ data, hasMore, limit, nextCursor }`, `nextCursor` null on the last page; the 400 response
   covers `invalid_cursor`. No offset parameter.
 - **Errors** share one schema, `Error` in `components/responses.yaml`:

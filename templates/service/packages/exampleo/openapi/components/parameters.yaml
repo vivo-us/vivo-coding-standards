@@ -14,8 +14,9 @@ CursorParam:
   in: query
   required: false
   description: |
-    The `nextCursor` of the previous page, sent with the same `sort` and `sortDir`. A cursor that
-    was changed, came from another list or is read with another sort is `400 invalid_cursor`.
+    The `nextCursor` of the previous page, sent with the same `sort`, `sortDir` and filters. A
+    cursor that was changed, came from another list, or is read with another sort or other
+    filters is `400 invalid_cursor`.
   schema:
     type: string
     maxLength: 1024

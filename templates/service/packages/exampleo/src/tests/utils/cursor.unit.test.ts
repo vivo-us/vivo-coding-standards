@@ -1,11 +1,13 @@
 // @module-tag unit
 // @module-tag platform
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   afterCursor,
   decodeCursor,
   defineList,
   encodeCursor,
+  filtersOf,
   listOf,
 } from "../../utils/cursor.js";
 
@@ -14,14 +16,16 @@ const keys = new Map([
   ["c2", Buffer.alloc(32, 2)],
 ]);
 const list = listOf({ baseUrl: "/v1/projects", path: "/" });
+const filters = filtersOf({ includeArchived: false, filterWhere: {} });
 const payload = {
   l: list,
+  f: filters,
   s: "name",
   d: "asc" as const,
   k: "Beta",
   id: "01937c5e-8f2a-7b3c-9d4e-5f6a7b8c9d0e",
 };
-const expected = { list, sort: "name", sortDir: "asc" as const };
+const expected = { list, filters, sort: "name", sortDir: "asc" as const };
 
 const refused = (message = "Invalid cursor") =>
   expect.objectContaining({ statusCode: 400, code: "invalid_cursor", message });
@@ -75,6 +79,37 @@ describe("cursor", () => {
       refused("Cursor belongs to another sort")
     );
   });
+
+  it("refuses a cursor read with other filters", () => {
+    const cursor = encodeCursor(payload, "c1", keys);
+    const other = filtersOf({ includeArchived: true, filterWhere: {} });
+    expect(() =>
+      decodeCursor(cursor, { ...expected, filters: other }, keys)
+    ).toThrow(refused("Cursor belongs to other filters"));
+  });
+});
+
+describe("filtersOf", () => {
+  it("ignores the paging parameters and the order of keys", () => {
+    expect(
+      filtersOf({
+        limit: 5,
+        cursor: "x",
+        sort: "a",
+        sortDir: "asc",
+        b: 1,
+        a: 2,
+      })
+    ).toBe(filtersOf({ a: 2, b: 1 }));
+  });
+
+  it("changes with any filter", () => {
+    expect(
+      filtersOf({ filterWhere: { AND: [{ name: { equals: "a" } }] } })
+    ).not.toBe(
+      filtersOf({ filterWhere: { AND: [{ name: { equals: "b" } }] } })
+    );
+  });
 });
 
 describe("afterCursor", () => {
@@ -115,17 +150,24 @@ describe("defineList", () => {
   const people = defineList({
     sortFields: { createdAt: "id", name: "name" },
     defaultSort: "createdAt",
+    filters: {
+      name: { operators: ["equals", "contains"], schema: z.string() },
+    },
   });
+  const schema = people.schema();
   const req = { baseUrl: "/v1/people", path: "/" } as Parameters<
     typeof people.window
   >[0];
 
   it("defaults to 50 a page, newest first, and refuses more than 200", () => {
-    expect(people.query.limit.parse(undefined)).toBe(50);
-    expect(people.query.sort.parse(undefined)).toBe("createdAt");
-    expect(people.query.sortDir.parse(undefined)).toBe("desc");
-    expect(people.query.limit.safeParse(201).success).toBe(false);
-    expect(people.query.sort.safeParse("email").success).toBe(false);
+    expect(schema.parse({})).toMatchObject({
+      limit: 50,
+      sort: "createdAt",
+      sortDir: "desc",
+      filterWhere: {},
+    });
+    expect(schema.safeParse({ limit: "201" }).success).toBe(false);
+    expect(schema.safeParse({ sort: "email" }).success).toBe(false);
   });
 
   it("orders by the sort field, then the id", () => {
@@ -154,8 +196,43 @@ describe("defineList", () => {
     expect(
       people.window(req, { ...query, cursor: page.nextCursor! }).where
     ).toEqual({
-      OR: [{ name: { gt: "Bo" } }, { name: "Bo", id: { gt: "b" } }],
+      AND: [{ OR: [{ name: { gt: "Bo" } }, { name: "Bo", id: { gt: "b" } }] }],
     });
+  });
+
+  it("ANDs the filters with the keyset", () => {
+    const query = schema.parse({ "filter[name]": "Bo", sort: "name" });
+    const page = people.page(
+      req,
+      { ...query, limit: 1 },
+      [
+        { id: "a", name: "Bo" },
+        { id: "b", name: "Bo" },
+      ],
+      (r) => r
+    );
+    expect(
+      people.window(req, { ...query, limit: 1, cursor: page.nextCursor! }).where
+    ).toEqual({
+      AND: [
+        { AND: [{ name: { equals: "Bo" } }] },
+        { OR: [{ name: { lt: "Bo" } }, { name: "Bo", id: { gt: "a" } }] },
+      ],
+    });
+  });
+
+  it("refuses the cursor once a filter changes", () => {
+    const query = schema.parse({ "filter[name]": "Bo" });
+    const page = people.page(
+      req,
+      { ...query, limit: 1 },
+      [{ id: "a" }, { id: "b" }],
+      (r) => r
+    );
+    const changed = schema.parse({ "filter[name]": "Cy" });
+    expect(() =>
+      people.window(req, { ...changed, cursor: page.nextCursor! })
+    ).toThrow(refused("Cursor belongs to other filters"));
   });
 
   it("answers no cursor on the last page", () => {

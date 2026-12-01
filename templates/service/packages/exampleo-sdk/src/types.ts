@@ -25,6 +25,14 @@ export interface Page<T> {
 
 export type SortDir = "asc" | "desc";
 
+/**
+ * List filters, sent as `filter[<key>]`: `{ name: "Ann" }`, an operator in
+ * `<field>_op` (`{ name: "an", name_op: "contains" }`), a list for `in` as
+ * comma-separated values, and a range in the key (`{ createdAt_gte: iso }`).
+ * Each list's filters and operators are in its API reference.
+ */
+export type ListFilter = Record<string, string | undefined>;
+
 export interface ListProjectsOptions {
   /** 1 to 200; 50 by default. */
   limit?: number;
@@ -34,6 +42,8 @@ export interface ListProjectsOptions {
   sort?: "createdAt" | "name";
   /** `desc` by default. */
   sortDir?: SortDir;
+  /** On `name`, `createdBy` and `createdAt`. */
+  filter?: ListFilter;
   includeArchived?: boolean;
 }
 
@@ -70,6 +80,8 @@ export interface ListActivityOptions {
   sort?: "createdAt";
   /** `desc` (newest first) by default. */
   sortDir?: SortDir;
+  /** On `action` and `userId`. */
+  filter?: ListFilter;
 }
 
 export interface WriteOptions {

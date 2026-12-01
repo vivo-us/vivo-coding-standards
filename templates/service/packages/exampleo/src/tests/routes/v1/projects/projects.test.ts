@@ -166,6 +166,48 @@ describe("GET /v1/projects", () => {
     expect(res.body).toMatchObject({ error: "invalid_cursor" });
   });
 
+  it("filters by name, ignoring case and treating % as itself", async () => {
+    const tag = randomUUID();
+    const match = await create({ name: `Report 100% ${tag}` });
+    await create({ name: `Report 100 ${tag}` });
+
+    const res = await api<Page<Project>>(
+      "GET",
+      `/v1/projects?filter[name]=${encodeURIComponent(`100% ${tag}`.toUpperCase())}&filter[name_op]=contains`,
+      { as: "reader" }
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((p) => p.id)).toEqual([match.body.id]);
+  });
+
+  it("returns 400 for a filter the list doesn't allow", async () => {
+    const res = await api("GET", "/v1/projects?filter[apiToken]=x", {
+      as: "reader",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: "invalid_request" });
+  });
+
+  it.each([
+    ["a filter changed", "&filter[name_op]=startsWith&filter[name]=P"],
+    ["includeArchived changed", "&includeArchived=true"],
+  ])("refuses a cursor read with %s", async (_, change) => {
+    await create({ name: uniqueName() });
+    await create({ name: uniqueName() });
+    const page1 = await api<Page<Project>>("GET", "/v1/projects?limit=1", {
+      as: "reader",
+    });
+
+    const res = await api(
+      "GET",
+      `/v1/projects?limit=1${change}&cursor=${page1.body.nextCursor}`,
+      { as: "reader" }
+    );
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ error: "invalid_cursor" });
+  });
+
   it("leaves archived projects out unless includeArchived=true", async () => {
     const project = await create({ name: uniqueName() });
     await api("POST", `/v1/projects/${project.body.id}/archive`, {

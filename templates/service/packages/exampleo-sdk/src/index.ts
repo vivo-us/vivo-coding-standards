@@ -10,11 +10,13 @@ export type { ExampleoEventType } from "./events.js";
 export type {
   CreateProjectInput,
   ListActivityOptions,
+  ListFilter,
   ListProjectsOptions,
   Me,
   Page,
   Project,
   ProjectActivity,
+  SortDir,
   Status,
   UpdateProjectInput,
   WriteOptions,

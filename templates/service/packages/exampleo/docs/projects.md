@@ -24,8 +24,11 @@ Permissions are hierarchical: `archive` includes `write`, which includes `read`.
   client acts as). There is no foreign key: users live in Tereo.
 - **Lists** are cursor-paginated: `limit` (1–200, default 50), `sort` (`createdAt` or `name` for
   projects, `createdAt` for activity), `sortDir` and an opaque, signed `cursor`. The answer is
-  `{ data, hasMore, limit, nextCursor }`. A cursor read with another `sort` or `sortDir`, or on
-  another list, is `400 invalid_cursor`.
+  `{ data, hasMore, limit, nextCursor }`. A cursor read with another `sort`, `sortDir` or filters,
+  or on another list, is `400 invalid_cursor`.
+- **Filters** (`filter[<field>]`, operator in `filter[<field>_op]`): projects on `name` (`equals`,
+  `contains`, `startsWith`), `createdBy` (`equals`, `in`) and `createdAt` (`_gt`, `_gte`, `_lt`,
+  `_lte`); activity on `action` and `userId` (`equals`, `in`).
 - **ETags**: `GET` and every write answer with a strong `ETag`; `If-None-Match` gets a 304. A
   write with `If-Match` is refused with 412 when the project changed since; the row is locked
   while the check and the write run, so two writers cannot both pass it.

@@ -25,3 +25,112 @@ ActivitySortParam:
     type: string
     enum: [createdAt]
     default: createdAt
+
+ProjectsNameFilterParam:
+  name: "filter[name]"
+  in: query
+  required: false
+  description: The project's name, compared by `filter[name_op]`
+  schema:
+    type: string
+    maxLength: 255
+
+ProjectsNameFilterOpParam:
+  name: "filter[name_op]"
+  in: query
+  required: false
+  description: How `filter[name]` compares; `contains` and `startsWith` ignore case and match `%`, `_` and `\` literally
+  schema:
+    type: string
+    enum: [equals, contains, startsWith]
+    default: equals
+
+ProjectsCreatedByFilterParam:
+  name: "filter[createdBy]"
+  in: query
+  required: false
+  description: The Tereo user who created the project; with `filter[createdBy_op]=in`, comma-separated ids (at most 100)
+  schema:
+    type: string
+
+ProjectsCreatedByFilterOpParam:
+  name: "filter[createdBy_op]"
+  in: query
+  required: false
+  description: How `filter[createdBy]` compares
+  schema:
+    type: string
+    enum: [equals, in]
+    default: equals
+
+ProjectsCreatedAtGtFilterParam:
+  name: "filter[createdAt_gt]"
+  in: query
+  required: false
+  description: Projects created after this time (ISO 8601, with an offset)
+  schema:
+    type: string
+    format: date-time
+
+ProjectsCreatedAtGteFilterParam:
+  name: "filter[createdAt_gte]"
+  in: query
+  required: false
+  description: Projects created at or after this time (ISO 8601, with an offset)
+  schema:
+    type: string
+    format: date-time
+
+ProjectsCreatedAtLtFilterParam:
+  name: "filter[createdAt_lt]"
+  in: query
+  required: false
+  description: Projects created before this time (ISO 8601, with an offset)
+  schema:
+    type: string
+    format: date-time
+
+ProjectsCreatedAtLteFilterParam:
+  name: "filter[createdAt_lte]"
+  in: query
+  required: false
+  description: Projects created at or before this time (ISO 8601, with an offset)
+  schema:
+    type: string
+    format: date-time
+
+ActivityActionFilterParam:
+  name: "filter[action]"
+  in: query
+  required: false
+  description: The action; with `filter[action_op]=in`, comma-separated actions
+  schema:
+    type: string
+
+ActivityActionFilterOpParam:
+  name: "filter[action_op]"
+  in: query
+  required: false
+  description: How `filter[action]` compares
+  schema:
+    type: string
+    enum: [equals, in]
+    default: equals
+
+ActivityUserIdFilterParam:
+  name: "filter[userId]"
+  in: query
+  required: false
+  description: The Tereo user who acted; with `filter[userId_op]=in`, comma-separated ids (at most 100)
+  schema:
+    type: string
+
+ActivityUserIdFilterOpParam:
+  name: "filter[userId_op]"
+  in: query
+  required: false
+  description: How `filter[userId]` compares
+  schema:
+    type: string
+    enum: [equals, in]
+    default: equals
