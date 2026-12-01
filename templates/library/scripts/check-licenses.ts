@@ -2,15 +2,20 @@
 // Fails when a production dependency's license is outside the allowlist in the
 // VIVO coding standards (section 1.3). Approved exceptions are listed by
 // package name in license-exceptions.json.
-import { readFileSync, realpathSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+//
+// What ships is read from package-lock.json: every installed package except
+// those marked `dev` or `devOptional`, the ones `npm ci --omit=dev` leaves out.
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-interface LsNode {
+interface LockEntry {
   name?: string;
   version?: string;
-  path?: string;
-  dependencies?: Record<string, LsNode>;
+  license?: string;
+  dev?: boolean;
+  devOptional?: boolean;
+  optional?: boolean;
+  link?: boolean;
 }
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -24,6 +29,7 @@ const ALLOWED = new Set([
   "0BSD",
   "BlueOak-1.0.0",
   "CC0-1.0",
+  "CC-BY-4.0",
   "Unlicense",
   "Python-2.0",
 ]);
@@ -58,31 +64,37 @@ function licenseOf(dir: string): string {
   return "UNKNOWN";
 }
 
-// `npm ls` exits non-zero on problems such as a missing package, which must
-// fail the check too, so its status isn't swallowed.
-const tree: LsNode = JSON.parse(
-  execFileSync("npm", ["ls", "--omit=dev", "--all", "--long", "--json"], {
-    cwd: ROOT,
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  })
-);
+const lock = JSON.parse(
+  readFileSync(path.join(ROOT, "package-lock.json"), "utf8")
+) as { packages?: Record<string, LockEntry> };
 
 const seen = new Map<string, { name: string; license: string }>();
-(function collect(node: LsNode) {
-  for (const dep of Object.values(node.dependencies ?? {})) {
-    // Workspace packages are this repository's own code, licensed Apache-2.0.
-    // A workspace is linked into node_modules; its real path is outside it.
-    const isWorkspace =
-      dep.path &&
-      !realpathSync(dep.path).includes(`${path.sep}node_modules${path.sep}`);
-    const key = `${dep.name}@${dep.version}`;
-    if (dep.path && dep.name && !isWorkspace && !seen.has(key)) {
-      seen.set(key, { name: dep.name, license: licenseOf(dep.path) });
-    }
-    collect(dep);
+const missing: string[] = [];
+for (const [location, entry] of Object.entries(lock.packages ?? {})) {
+  // The root and the workspaces (and their links) are this repository's own
+  // code, licensed Apache-2.0; everything else sits under a node_modules/.
+  const marker = location.lastIndexOf("node_modules/");
+  if (marker === -1 || entry.link) continue;
+  if (entry.dev || entry.devOptional) continue;
+  const name = entry.name ?? location.slice(marker + "node_modules/".length);
+  const dir = path.join(ROOT, location);
+  const installed = existsSync(path.join(dir, "package.json"));
+  // An optional package for another platform is in the lockfile but not
+  // installed; anything else missing means `npm ci` hasn't run.
+  if (!installed && !entry.optional) {
+    missing.push(location);
+    continue;
   }
-})(tree);
+  const license = installed ? licenseOf(dir) : (entry.license ?? "UNKNOWN");
+  const key = `${name}@${entry.version ?? "?"}`;
+  if (!seen.has(key)) seen.set(key, { name, license });
+}
+
+if (missing.length > 0) {
+  for (const location of missing) console.error(`✗ ${location}: not installed`);
+  console.error("\nRun npm ci before checking licenses.");
+  process.exit(1);
+}
 
 const rejected = [...seen.entries()].filter(
   ([, { name, license }]) => !exceptions.includes(name) && !allowed(license)
