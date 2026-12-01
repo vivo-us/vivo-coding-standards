@@ -8,6 +8,8 @@
     "license:check",
     "build",
     "test:unit",
-    "pack:check"
+    "test:types",
+    "pack:check",
+    "readme:check"
   ]
 }

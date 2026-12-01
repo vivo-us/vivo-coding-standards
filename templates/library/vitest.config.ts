@@ -10,6 +10,18 @@ export default defineConfig({
           environment: "node",
         },
       },
+      {
+        test: {
+          name: "types",
+          include: [],
+          typecheck: {
+            enabled: true,
+            only: true,
+            include: ["packages/*/src/tests/**/*.test-d.ts"],
+            tsconfig: "./tsconfig.json",
+          },
+        },
+      },
     ],
   },
 });

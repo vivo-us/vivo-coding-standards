@@ -69,3 +69,10 @@ A service's UI is not deployed on its own:
 - A message invalidates the matching react-query queries. On reconnect, the hook invalidates every
   active query, so the screen refetches what it shows.
 - Message and room types come from the service's `-sdk` package ([5.14](05-backend.md#514-websockets)).
+
+## 6.6 End-to-end tests
+
+A service with a UI has an end-to-end suite in its own package (`packages/<name>-e2e`), using
+Playwright to drive the real UI in a browser against the real stack: the service, its database and
+Redis, and the released Tereo image. It covers sign-in and the main flow of each feature. CI runs it
+on every PR that touches the service or its UI.

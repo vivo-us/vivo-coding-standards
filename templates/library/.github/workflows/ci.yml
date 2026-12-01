@@ -49,5 +49,11 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
-      - name: Check package contents
+      - name: Type tests
+        run: npm run test:types
+
+      - name: Check package contents, exports and dependencies
         run: npm run pack:check
+
+      - name: Check README examples
+        run: npm run readme:check

@@ -11,3 +11,4 @@ templates/*/packages/*/NOTICE
 .env*
 !.env.example
 .claude/worktrees/
+.readme-examples/

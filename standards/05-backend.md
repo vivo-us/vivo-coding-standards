@@ -128,6 +128,10 @@ directly.
   real Postgres and Redis).
 - `src/tests/` mirrors `src/`. Test files are named `<base>[.<aspect>][.unit].test.ts`. Rules that
   apply across the codebase live in `tests/conventions/` as unit tests.
+- **Tags.** Every test file starts with `@module-tag` lines naming its area and kind, so a subset
+  runs with `npm run test:local -- --tags-filter "<expression>"`.
+- **800-line cap.** A test file over 800 lines is split by aspect, or listed with its reason and a
+  ceiling in `tests/conventions/oversize.ts`. The test-layout convention test enforces both.
 - **No test-mode auth shortcut.** Integration tests run against the **released Tereo image**
   (started with the test stack), never against a mocked Tereo or a test mode with fake tokens.
 - Tereo issues user tokens only through browser sign-in, so tests use **test clients**: a
@@ -137,7 +141,8 @@ directly.
 
 ## 5.12 Deployment
 
-- **Docker image**, built from `docker/Dockerfile`. CI builds it and smoke-tests it (starts it with
+- **Docker image**, built from `docker/Dockerfile`. It runs as the non-root user `nodejs` and has a
+  `HEALTHCHECK` on `/health/ready`. CI builds it and smoke-tests it (starts it with
   its database and waits for `/health/ready`).
 - **`docker-compose.yml`** at the root runs the whole stack locally from source.
 - **Helm chart** in `charts/<name>`, released at the image's version
@@ -199,3 +204,47 @@ For services that push live updates to browsers.
 - **Tests.** Integration tests connect with `socket.io-client` using real test-client tokens:
   refused without a valid token, a message after a change, nothing after a rolled-back change, a
   subscription refused without permission, and access lost when permission is removed.
+
+## 5.15 API conventions
+
+- **Errors** have one shape: `{ "error": "<code>", "error_description": "<text>", "request_id":
+"<id>" }`. `error` is a snake_case code clients branch on; `error_description` is for people and
+  may change. A validation failure adds `issues: [{ path, message }]`, one per failed field.
+  `docs/errors.md` lists every code, and a convention test (`tests/conventions/errorCodes`) checks
+  that every code the code can throw is well formed and maps to a status.
+- **Pagination** is by cursor: list endpoints take `limit` and an opaque base64url `cursor`, and
+  return the cursor for the next page. No page numbers or offsets.
+- **Request IDs.** A request's `X-Request-Id` is used if valid, otherwise one is generated. It is
+  returned on every response, logged as `request_id`, and included in error bodies.
+- **Security headers and CORS.** `helmet` on every app. CORS allows only the origins listed in
+  configuration, never `*` with credentials.
+- **Request limits.** Every service sets an explicit JSON body limit (100 KB unless a route needs
+  more) and answers `413` above it and `414` for an over-long URL, in the error shape above.
+- **Conditional requests.** A resource's `GET` returns an `ETag`. Updates accept `If-Match` and
+  answer `412` when the resource has changed since.
+
+## 5.16 Runtime
+
+- **HTTP server timeouts** are set in `utils/httpServer.ts`: `keepAliveTimeout` above the load
+  balancer's idle timeout, plus `headersTimeout` and `requestTimeout`.
+- **Redis** is reached through one module (`utils/redis.ts`) that reconnects with backoff, retries
+  commands that are safe to retry, and times out commands so a stalled Redis can't hang a request.
+- **Database errors** are mapped to API errors in `utils/prismaErrors.ts`: a unique violation
+  becomes `409`, a missing row `404`, and so on. Raw Prisma errors never reach a client.
+- **Data retention.** Every table that grows without bound has a retention job, with its period in
+  configuration. High-volume tables are range-partitioned by month; a job creates future
+  partitions and drops expired ones.
+- **Secrets stored in the database** (API tokens, credentials) are encrypted with AES-256-GCM
+  under a key from the environment, tagged with the key's ID so keys can be rotated. They are
+  write-only through the API.
+- **SSRF protection.** Any request to a URL a user supplied goes through a guard that refuses
+  private, loopback, link-local and cloud-metadata addresses, checked after DNS resolution and on
+  every redirect.
+
+## 5.17 Documentation
+
+- Each area has a page in `packages/<name>/docs/<area>.md`: what it does, its rules, and how the
+  code is organized.
+- `docs/configuration.md` lists every environment variable with its default and meaning.
+- `docs/errors.md` lists the error codes (5.15).
+- The [`docs`](../skills/docs/SKILL.md) skill says how these pages are written.

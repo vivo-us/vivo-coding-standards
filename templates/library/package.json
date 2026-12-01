@@ -18,8 +18,10 @@
     "check": "nx run-many -t check",
     "license:check": "node scripts/check-licenses.mjs",
     "build": "nx run-many -t build",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:types": "vitest run --project types",
     "pack:check": "node scripts/check-pack.mjs",
+    "readme:check": "node scripts/check-readme-examples.mjs",
     "version-plan": "nx release plan",
     "version-plan:check": "nx release plan:check"
   },

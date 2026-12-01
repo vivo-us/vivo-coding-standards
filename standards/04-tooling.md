@@ -54,3 +54,24 @@ libraries' minimum once the oldest LTS reaches end-of-life.
 Every repository carries the [`comments`](../skills/comments/SKILL.md) skill. In short: a comment
 explains why the code at that spot is the way it is. No narration of the process, no doc blocks
 that just restate the code, no change history.
+
+## 4.6 Published packages
+
+Applies to every package published to npm.
+
+- **Exports.** `package.json` `exports` lists each public entry point with `types` and `default`,
+  each built from a file in `src/`; `main` and `types` match the `"."` entry. CI checks this.
+- **Dependencies.**
+  - `dependencies`: what the built code imports at runtime.
+  - `peerDependencies`: what the consumer must provide a single copy of (a framework, a client
+    the consumer configures). Never a package nothing imports; npm installs required peers
+    automatically.
+  - `devDependencies`: everything else, including packages needed only for types (type-only
+    imports disappear from the build).
+  - Ranges are caret ranges (`^1.2.0`).
+  - CI fails when a declared runtime or peer dependency is never imported by the built output,
+    or when the output imports a package it doesn't declare.
+- **README examples** are code: CI extracts every ` ```ts ` block from the READMEs, type-checks it
+  against the built package and runs it.
+- **Type-level tests** (`*.test-d.ts`, run with Vitest's typecheck) pin the public types, so a
+  change that widens one to `any` fails CI.
