@@ -12,7 +12,7 @@ export const createProject = async (
   fields: { description?: string; homepageUrl?: string } = {}
 ): Promise<string> => {
   await page.goto("/projects");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("button", { name: "Add new" }).click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByLabel("Name").fill(name);
   if (fields.description) {

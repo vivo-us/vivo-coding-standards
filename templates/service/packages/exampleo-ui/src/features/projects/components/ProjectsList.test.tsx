@@ -1,7 +1,7 @@
 // @module-tag unit
 // @module-tag projects
-import { screen, waitFor, act } from "@testing-library/react";
-import { answer, requests, signInAs } from "@/testing/tereo";
+import { screen, waitFor, act, within } from "@testing-library/react";
+import { answer, queryOf, requests, signInAs } from "@/testing/tereo";
 import userEvent from "@testing-library/user-event";
 import { page, project } from "@/testing/fixtures";
 import { renderPage } from "@/testing/render";
@@ -25,12 +25,12 @@ describe("ProjectsList", () => {
   it.each([
     ["a reader", READ, false],
     ["a writer", WRITE, true],
-  ])("offers New project to %s: %s", async (_who, permissions, shown) => {
+  ])("offers adding a project to %s: %s", async (_who, permissions, shown) => {
     signInAs(permissions);
     answer(() => ({ status: 200, data: page([]) }));
     renderPage(<ProjectsList />);
     await screen.findByText("No projects yet.");
-    expect(!!screen.queryByRole("button", { name: "New project" })).toBe(shown);
+    expect(!!screen.queryByRole("button", { name: "Add new" })).toBe(shown);
   });
 
   it("asks for archived projects too when they are shown", async () => {
@@ -38,24 +38,31 @@ describe("ProjectsList", () => {
     answer(() => ({ status: 200, data: page([]) }));
     renderPage(<ProjectsList />);
     await screen.findByText("No projects yet.");
-    await userEvent.click(screen.getByLabelText("Show archived"));
+    await userEvent.click(screen.getByRole("button", { name: "Archived" }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Show archived" })
+    );
     await waitFor(() =>
-      expect(requests.at(-1)?.params).toMatchObject({ includeArchived: true })
+      expect(queryOf(requests.at(-1)!).get("includeArchived")).toBe("true")
     );
   });
 
   it("loads more with the next cursor", async () => {
     signInAs(READ);
     answer((req) =>
-      req.params.cursor === "next"
+      queryOf(req).get("cursor") === "next"
         ? { status: 200, data: page([project({ name: "Second" })]) }
         : { status: 200, data: page([project({ name: "First" })], "next") }
     );
     renderPage(<ProjectsList />);
     await screen.findByText("First");
-    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Fetch Next Page" })
+    );
     await screen.findByText("Second");
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "No More Pages" })
+    ).toBeDisabled();
   });
 
   it("creates a project with an idempotency key and opens it", async () => {
@@ -68,9 +75,12 @@ describe("ProjectsList", () => {
     );
     const { router } = renderPage(<ProjectsList />, { path: "/projects" });
     await userEvent.click(
-      await screen.findByRole("button", { name: "New project" })
+      await screen.findByRole("button", { name: "Add new" })
     );
-    await userEvent.type(screen.getByLabelText(/Name/), "Gemini");
+    await userEvent.type(
+      within(screen.getByRole("dialog")).getByLabelText(/Name/),
+      "Gemini"
+    );
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() =>
@@ -106,9 +116,12 @@ describe("ProjectsList", () => {
     );
     renderPage(<ProjectsList />);
     await userEvent.click(
-      await screen.findByRole("button", { name: "New project" })
+      await screen.findByRole("button", { name: "Add new" })
     );
-    await userEvent.type(screen.getByLabelText(/Name/), "Local");
+    await userEvent.type(
+      within(screen.getByRole("dialog")).getByLabelText(/Name/),
+      "Local"
+    );
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(
       await screen.findByText("Must not be a private address")

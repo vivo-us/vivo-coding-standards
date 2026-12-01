@@ -4,6 +4,7 @@ import { LoadMoreButton } from "@/components/LoadMoreButton";
 import type { ProjectActivity } from "@exampleo-io/sdk";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { formatDate } from "@/utils/formatDate";
+import { toApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import "./styles.css";
 import {
@@ -51,13 +52,13 @@ export const ActivityList = ({ projectId }: { projectId: string }) => {
 
   return (
     <BorderedSection title="Activity">
-      <ErrorNotice error={activity.error} />
+      <ErrorNotice error={activity.error && toApiError(activity.error)} />
       {activity.isLoading ? (
         <Spinner />
-      ) : activity.items.length === 0 && !activity.error ? (
+      ) : activity.data.length === 0 && !activity.error ? (
         <EmptyState>No activity yet.</EmptyState>
       ) : (
-        <Table columns={columns} rows={activity.items} rowKey={(r) => r.id} />
+        <Table columns={columns} rows={activity.data} rowKey={(r) => r.id} />
       )}
       <LoadMoreButton
         hasMore={activity.hasMore}

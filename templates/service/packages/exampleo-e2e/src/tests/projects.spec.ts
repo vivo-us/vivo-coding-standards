@@ -52,7 +52,8 @@ test("an archived project leaves the list until archived ones are shown", async 
   await page.goto("/projects");
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await expect(page.getByRole("link", { name })).toBeHidden();
-  await page.getByLabel("Show archived").check();
+  await page.getByRole("button", { name: "Archived" }).click();
+  await page.getByRole("checkbox", { name: "Show archived" }).check();
   await expect(page.getByRole("link", { name })).toBeVisible();
 });
 
@@ -121,7 +122,7 @@ test("a homepage the server may not fetch is refused beside its field", async ({
   page,
 }) => {
   await page.goto("/projects");
-  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByRole("button", { name: "Add new" }).click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByLabel("Name").fill(uniqueName("Private"));
   await dialog.getByLabel("Homepage").fill("http://127.0.0.1/admin");
