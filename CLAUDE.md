@@ -11,12 +11,12 @@ is done.
 
 ## Layout
 
-| Path                      | Holds                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------- |
-| `standards/NN-<topic>.md` | One section of the standards each, numbered as in the README                      |
-| `standards/code-style.md` | The full code-style reference that section 4 points to                            |
-| `skills/<name>/SKILL.md`  | The canonical shared skills; `skills/README.md` says which repositories need each |
-| `.github/`                | PR template, CODEOWNERS, CI (Prettier) and the PR label workflow                  |
+| Path                      | Holds                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `standards/NN-<topic>.md` | One section of the standards each, numbered as in the README                               |
+| `standards/code-style.md` | The full code-style reference that section 4 points to                                     |
+| `skills/<name>/SKILL.md`  | The canonical shared skills; the README's Skills section says which repositories need each |
+| `.github/`                | PR template, CODEOWNERS, CI (Prettier) and the PR label workflow                           |
 
 ## Key conventions
 

@@ -1,7 +1,6 @@
 # 6. Front-end
 
-Applies to: **every React UI**, both a service's UI (tereo-ui, zeteo-ui) and a library's demo app
-(kosmeo-ui's `apps/demo`). The [`ui`](../skills/ui/SKILL.md) skill carries the detail.
+Applies to: **every React UI**, both a service's UI and a library's demo app. The [`ui`](../skills/ui/SKILL.md) skill carries the detail.
 
 ## 6.1 Bulletproof React layout
 

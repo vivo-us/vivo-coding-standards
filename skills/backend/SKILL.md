@@ -143,7 +143,7 @@ skill for the call pattern.
 
 Every call to an external API goes through `@dianemo/core` (rate limits, retries, budgets) — never a
 bare `fetch` or `axios` to a third party. Integrations with a specific external API belong in
-[dianemo-plugins](https://github.com/dianemo/dianemo-plugins), not in the service.
+[dianemo-plugins](https://github.com/vivo-us/dianemo-plugins), not in the service.
 
 ## App Wiring
 

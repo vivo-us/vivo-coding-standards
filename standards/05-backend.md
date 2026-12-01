@@ -1,6 +1,6 @@
 # 5. Back-end services
 
-Applies to: **service repositories**. Reference implementations: tereo, homileo, zeteo. The
+Applies to: **service repositories**. The
 [`routes`](../skills/routes/SKILL.md), [`backend`](../skills/backend/SKILL.md),
 [`openapi`](../skills/openapi/SKILL.md), [`outbox`](../skills/outbox/SKILL.md) and
 [`new-feature`](../skills/new-feature/SKILL.md) skills carry the detail.
@@ -51,7 +51,7 @@ One image runs all three ways. A service with no background work yet still has `
 ## 5.4 Database
 
 - **Postgres**, through **Prisma**.
-- **One Postgres schema per area** (`auth`, `files`, `chat`, …) plus `core` for the outbox. There is
+- **One Postgres schema per area** (`billing`, `inventory`, …) plus `core` for the outbox. There is
   no `public` schema.
 - **Raw SQL always names the schema**: `"files"."objects"`, never `objects`.
 - **`utils/db/`** exposes **one `db` object** for every table, with **one file per table**

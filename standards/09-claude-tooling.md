@@ -20,7 +20,7 @@ Tereo's `CLAUDE.md` is the model.
 ## 9.2 Skills
 
 Skills live in `.claude/skills/<name>/SKILL.md`. The **canonical copies are in this repository**,
-under [`skills/`](../skills/README.md). A repository copies the skills that apply to it, fills in
+under [`skills/`](../skills/) (see the [README's Skills section](../README.md#skills)). A repository copies the skills that apply to it, fills in
 the marked project-specific parts, and keeps the rest identical, so a diff against this repository
 shows any drift.
 

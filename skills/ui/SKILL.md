@@ -8,7 +8,7 @@ paths:
 # UI Patterns
 
 A Vivo UI is a **Vite + React** app laid out the Bulletproof React way and built from
-[`@kosmeo-ui/react`](https://github.com/kosmeo-ui/kosmeo-ui), installed from npm. It signs in through
+[`@kosmeo-ui/react`](https://github.com/vivo-us/kosmeo-ui), installed from npm. It signs in through
 tereo with `@tereo-io/react`, routes with `react-router`, fetches with `@tanstack/react-query` over
 `axios`, shows toasts with `react-toastify`, and uses Font Awesome icons.
 
@@ -71,7 +71,7 @@ hooks (`useInfiniteCursor`, `useInfiniteArchivableCursor`, `usePaginated`, `useL
 
 1. **An existing component covers ~70%+** → use it; compose children, pass slots as props.
 2. **A small variation** → ask for a prop on the library component (an issue or PR on
-   `kosmeo-ui/kosmeo-ui`), not a fork here.
+   `vivo-us/kosmeo-ui`), not a fork here.
 3. **A genuinely new primitive** → it belongs in `@kosmeo-ui/react` upstream, not a one-off here.
 4. **An app-specific composition** → `features/<feature>/components/`, or `components/` if several
    features use it, built from library pieces.

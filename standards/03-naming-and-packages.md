@@ -2,8 +2,8 @@
 
 ## 3.1 Product names (recommended)
 
-Vivo's open-source products are named with Greek-derived words ending in **-eo**: tereo,
-homileo, zeteo, kosmeo, dianemo. New products are encouraged, not required, to follow this.
+Vivo's open-source products are named with Greek-derived words ending in **-eo** (for example,
+tereo). New products are encouraged, not required, to follow this.
 When a product follows it, its README's first paragraph gives the word's meaning.
 
 Names are lowercase in package names and repository names, and capitalized in prose ("Tereo").
@@ -28,5 +28,5 @@ A service repository is an npm-workspaces monorepo under `packages/`:
 | `@<name>-io/mcp`: MCP tooling                            | npm                                                             | When the service offers MCP |
 | `<name>-e2e`: end-to-end tests                           | No                                                              | Optional                    |
 
-Library repositories (dianemo, kosmeo-ui) publish each package under the product's scope, and may
+Library repositories publish each package under the product's scope, and may
 keep example or demo apps under `apps/`, which are private.

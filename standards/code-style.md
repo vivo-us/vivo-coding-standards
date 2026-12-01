@@ -33,11 +33,11 @@ Enforced by Prettier. Key settings:
 | -------------------------------- | ----------------------------------------------- | ---------------------------------------- |
 | Variables / functions            | camelCase                                       | `getUserById`, `isActive`                |
 | Classes / interfaces / types     | PascalCase                                      | `CoreClient`, `AuditLogEntry`            |
-| React components                 | PascalCase                                      | `BucketList`, `CreateServiceButton`      |
-| Files (backend)                  | camelCase                                       | `coreRegistration.ts`, `bucketAccess.ts` |
-| Files (frontend)                 | PascalCase for components, camelCase for hooks  | `BucketList.tsx`, `useCreateBucket.ts`   |
+| React components                 | PascalCase                                      | `ProjectList`, `CreateProjectButton`     |
+| Files (backend)                  | camelCase                                       | `projectAccess.ts`, `rateLimit.ts`       |
+| Files (frontend)                 | PascalCase for components, camelCase for hooks  | `ProjectList.tsx`, `useCreateProject.ts` |
 | Database fields                  | camelCase (Prisma maps to snake_case in the DB) | `createdAt`, `organizationId`            |
-| Environment variables            | SCREAMING_SNAKE_CASE                            | `REDIS_URL`, `CORE_CLIENT_ID`            |
+| Environment variables            | SCREAMING_SNAKE_CASE                            | `REDIS_URL`, `TEREO_CLIENT_ID`           |
 | CSS classes (`@kosmeo-ui/react`) | `v-` prefix + kebab-case                        | `v-button`, `v-modal-content`            |
 
 ## Error Handling
@@ -51,7 +51,7 @@ Enforced by Prettier. Key settings:
 
 ```typescript
 // Good
-throw new NotFoundError("Bucket not found");
+throw new NotFoundError("Project not found");
 throw new ForbiddenError("Write permission required");
 
 // Bad
@@ -99,18 +99,17 @@ Imports are sorted by **line length, longest first**. Single-line imports come b
 imports, which are ordered by the length of their last line.
 
 ```typescript
-// packages/<name>/src/routes/v1/account/index.ts
+// packages/<name>/src/routes/v1/projects/index.ts
 import { rateLimitGeneral } from "../../middleware/rateLimit.js";
 import { requireAuth } from "../../middleware/auth.js";
-import photoRouter from "./photo/index.js";
-import totpRouter from "./totp/index.js";
+import projectRouter from "./project/index.js";
 import { Router } from "express";
 import {
-  getProfile,
-  getSessions,
-  revokeSession,
-  revokeAllSessions,
-  changePassword,
+  listProjects,
+  createProject,
+  archiveProject,
+  restoreProject,
+  exportProjects,
 } from "./controllers.js";
 ```
 
