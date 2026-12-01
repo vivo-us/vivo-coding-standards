@@ -8,7 +8,7 @@
 //   file in `src/`, and `main` / `types` match the "." entry.
 // - Dependencies: every runtime `dependency` and `peerDependency` is imported
 //   by the built output, and everything the output imports is declared.
-//   (Vivo open-source standards, section 4.6.)
+//   (VIVO coding standards, section 4.6.)
 import { execFileSync } from "node:child_process";
 import { builtinModules } from "node:module";
 import path from "node:path";

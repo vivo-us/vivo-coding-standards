@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails when a production dependency's license is outside the allowlist in the
-// Vivo open-source standards (section 1.3). Approved exceptions are listed by
+// VIVO coding standards (section 1.3). Approved exceptions are listed by
 // package name in license-exceptions.json.
 import { readFileSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";

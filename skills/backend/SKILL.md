@@ -9,7 +9,7 @@ paths:
 
 # Backend Patterns
 
-A Vivo service is **one service** (`packages/<service>`) with **one Postgres database**, a schema per
+A VIVO service is **one service** (`packages/<service>`) with **one Postgres database**, a schema per
 area and no `public` schema. Areas share one Express app, one `db` object and one env schema;
 nothing calls another area over HTTP. Authentication, files, webhooks, notifications and audit are
 **tereo's**, reached through `@tereo-io/sdk`. Outbound HTTP goes through `@dianemo/core`.

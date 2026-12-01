@@ -62,8 +62,10 @@ jobs:
     permissions:
       # Tags each published version.
       contents: write
-      # npm trusted publishing (OIDC) and provenance.
+      # npm trusted publishing (OIDC) and provenance, for a public repository.
       id-token: write
+      # GitHub Packages, for a private repository (standards section 11.2).
+      packages: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -74,13 +76,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          registry-url: https://registry.npmjs.org
+          registry-url: ${{ github.event.repository.private && 'https://npm.pkg.github.com' || 'https://registry.npmjs.org' }}
 
       # Compared against the version npm prints rather than its exit status: a
       # registry error then reads as "not published", and the publish it leads
       # to is refused by npm instead of being silently skipped.
       - name: Find versions npm or git does not have
         id: pending
+        env:
+          NODE_AUTH_TOKEN: ${{ github.event.repository.private && secrets.GITHUB_TOKEN || '' }}
         run: |
           publish=""
           tag=""
@@ -114,15 +118,19 @@ jobs:
         if: steps.pending.outputs.publish != ''
         run: npm run build
 
-      # npm authenticates through each package's trusted publisher — this
-      # workflow's OIDC token — so there is no npm token and no OTP.
+      # A public repository publishes to npm through each package's trusted
+      # publisher (this workflow's OIDC token), with provenance. A private one
+      # publishes to GitHub Packages with the workflow token; npm offers
+      # provenance only for public repositories.
       - name: Publish
         if: steps.pending.outputs.publish != ''
         env:
           PACKAGES: ${{ steps.pending.outputs.publish }}
+          NODE_AUTH_TOKEN: ${{ github.event.repository.private && secrets.GITHUB_TOKEN || '' }}
+          PROVENANCE: ${{ github.event.repository.private && '--no-provenance' || '--provenance' }}
         run: |
           for name in $PACKAGES; do
-            npm publish -w "$name" --provenance
+            npm publish -w "$name" "$PROVENANCE"
           done
 
       - name: Tag

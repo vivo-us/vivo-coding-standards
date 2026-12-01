@@ -1,6 +1,6 @@
 # 2. Repository files and GitHub settings
 
-Applies to: **every public repository**.
+Applies to: **every repository**, except where a rule is marked open source only.
 
 ## 2.1 Required files
 
@@ -58,7 +58,7 @@ Sections in this order. Leave out a section that has nothing to say (a library h
 `.github/CODEOWNERS` names the repository's maintainers for `*`. The branch ruleset requires a code
 owner's approval to merge.
 
-## 2.6 About box
+## 2.6 About box _(open source only; see [11](11-closed-source.md))_
 
 - **Description**: one line saying what the product does. Required.
 - **Topics**: always `vivo-open-source` and `typescript`; then one of `service`, `library` or

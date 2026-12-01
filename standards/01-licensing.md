@@ -1,8 +1,9 @@
 # 1. Licensing
 
-Applies to: **every public repository** in vivo-us.
+Applies to: **every repository**. 1.1, 1.2 and 1.4 are for open-source repositories; a
+closed-source repository follows [section 11](11-closed-source.md) instead.
 
-## 1.1 Apache-2.0 everywhere
+## 1.1 Apache-2.0 everywhere _(open source only; see [11](11-closed-source.md))_
 
 - The repository root has a `LICENSE` file with the unmodified Apache License 2.0 text.
 - Every `package.json` in the repository, private packages included, has
@@ -10,7 +11,7 @@ Applies to: **every public repository** in vivo-us.
 - GitHub must detect the license (the repo's About box shows "Apache-2.0"). If it doesn't, the
   `LICENSE` file has been edited; restore the original text.
 
-## 1.2 NOTICE file
+## 1.2 NOTICE file _(open source only; see [11](11-closed-source.md))_
 
 Every repository has a `NOTICE` file at the root:
 
@@ -48,7 +49,7 @@ license. Each exception needs a maintainer's approval in the PR that adds it.
 **Copied-in code** (a file or function taken from another project) keeps its original license
 header in the file and is credited in `NOTICE`. It must be under a license from the allowed column.
 
-## 1.4 Contributions
+## 1.4 Contributions _(open source only; see [11](11-closed-source.md))_
 
 Contributions are licensed under Apache-2.0 by section 5 of the license itself. There is no CLA
 and no DCO sign-off. `CONTRIBUTING.md` says so in one line:

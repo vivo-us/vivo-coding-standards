@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // Creates a new repository from one of the templates in templates/.
 //
-//   node scripts/new-repo.ts --kind service --name foreo [--no-ui] [--out ../foreo]
-//   node scripts/new-repo.ts --kind library --name foreo
+//   node scripts/new-repo.ts --kind service --name foreo [--no-ui] [--private] [--out ../foreo]
+//   node scripts/new-repo.ts --kind library --name foreo [--private]
 //
 // Every "exampleo" / "Exampleo" / "EXAMPLEO" in file contents and paths becomes the new name.
-// UI-only code is marked in the template, and the markers never reach a generated repo:
+// Code that exists only with the UI (`ui`) or only in open-source repos (`oss`) is marked in the
+// template, and the markers never reach a generated repo:
 //   // @ui-start … // @ui-end           a block (also `#` and `<!-- -->` comments)
 //   import uiRouter from "./ui/index.js"; // @ui-ignore     a single line
-// With the UI kept, only the markers go; with --no-ui, the marked code goes too. Whole files and
-// JSON keys are listed in the template's template.json under `noUi`.
+// When the feature is kept, only the markers go; with --no-ui or --private, the marked code goes
+// too. Whole files and JSON keys removed by --no-ui are listed in template.json under `noUi`.
+// --private also applies standards section 11: a proprietary LICENSE and SECURITY.md,
+// "UNLICENSED" packages under the @vivo-us scope, published to GitHub Packages.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import path from "node:path";
@@ -48,6 +51,7 @@ const { values } = parseArgs({
     name: { type: "string" },
     out: { type: "string" },
     "no-ui": { type: "boolean", default: false },
+    private: { type: "boolean", default: false },
     "skip-lockfile": { type: "boolean", default: false },
     "skip-format": { type: "boolean", default: false },
   },
@@ -56,6 +60,7 @@ const { values } = parseArgs({
 const kind = values.kind ?? fail("--kind is required (service or library)");
 const name = values.name ?? fail("--name is required");
 const noUi = values["no-ui"];
+const isPrivate = values.private;
 
 const templateDir = path.join(ROOT, "templates", kind);
 if (!fs.existsSync(templateDir)) {
@@ -79,7 +84,15 @@ const pascal = name
   .split("-")
   .map((part) => part[0].toUpperCase() + part.slice(1))
   .join("");
+// GitHub Packages only serves npm packages under the organization's scope, so a private
+// repository's `@exampleo-io/sdk` becomes `@vivo-us/exampleo-sdk` before the name is replaced.
 const replacements: [RegExp, string][] = [
+  ...(isPrivate
+    ? ([
+        [/@exampleo-io\//g, "@vivo-us/exampleo-"],
+        [/@exampleo-io\b/g, "@vivo-us"],
+      ] as [RegExp, string][])
+    : []),
   [/EXAMPLEO/g, name.toUpperCase().replaceAll("-", "_")],
   [/Exampleo/g, pascal],
   [/exampleo/g, name],
@@ -113,34 +126,73 @@ function copy(from: string, to: string) {
   fs.chmodSync(to, stat.mode);
 }
 
-const BLOCK_MARKER = /^\s*(?:\/\/|#|<!--)\s*@ui-(start|end)\b.*$/;
-const LINE_MARKER = /\s*(?:\/\/|#|<!--)\s*@ui-ignore\b(?:\s*-->)?\s*$/;
+const BLOCK_MARKER = /^\s*(?:\/\/|#|<!--)\s*@(ui|oss)-(start|end)\b.*$/;
+const LINE_MARKER = /\s*(?:\/\/|#|<!--)\s*@(ui|oss)-ignore\b(?:\s*-->)?\s*$/;
 
-function stripMarkers(file: string, keepUi: boolean) {
+function stripMarkers(file: string, keep: Record<string, boolean>) {
   const text = fs.readFileSync(file, "utf8");
-  if (!text.includes("@ui-")) return;
+  if (!/@(ui|oss)-/.test(text)) return;
   const out: string[] = [];
-  let depth = 0;
+  const open: string[] = [];
   for (const line of text.split("\n")) {
     const block = BLOCK_MARKER.exec(line);
-    if (block?.[1] === "start") {
-      depth++;
+    if (block?.[2] === "start") {
+      open.push(block[1]);
       continue;
     }
-    if (block?.[1] === "end") {
-      if (depth === 0) fail(`${file}: @ui-end without @ui-start`);
-      depth--;
+    if (block?.[2] === "end") {
+      if (open.pop() !== block[1]) fail(`${file}: unmatched @${block[1]}-end`);
       continue;
     }
-    if (!keepUi && depth > 0) continue;
-    if (LINE_MARKER.test(line)) {
-      if (keepUi) out.push(line.replace(LINE_MARKER, ""));
+    if (open.some((feature) => !keep[feature])) continue;
+    const lineMarker = LINE_MARKER.exec(line);
+    if (lineMarker) {
+      if (keep[lineMarker[1]]) out.push(line.replace(LINE_MARKER, ""));
       continue;
     }
     out.push(line);
   }
-  if (depth !== 0) fail(`${file}: @ui-start without @ui-end`);
+  if (open.length > 0) fail(`${file}: @${open.at(-1)}-start without an end`);
   fs.writeFileSync(file, out.join("\n"));
+}
+
+// Standards section 11: what a closed-source repository has instead of the open-source files.
+const APACHE_PHRASES: [string, string][] = [
+  [
+    "Licensed under the Apache License, Version 2.0 (see LICENSE).",
+    "Proprietary and confidential. See LICENSE.",
+  ],
+  [
+    "Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).",
+    "Proprietary. See [LICENSE](LICENSE) and [NOTICE](NOTICE).",
+  ],
+];
+
+function makePrivate(file: string) {
+  const relative = path.relative(outDir, file);
+  if (relative === "LICENSE") {
+    fs.copyFileSync(path.join(ROOT, "scripts", "private", "LICENSE"), file);
+    return;
+  }
+  if (relative === "SECURITY.md") {
+    const text = fs.readFileSync(
+      path.join(ROOT, "scripts", "private", "SECURITY.md"),
+      "utf8"
+    );
+    fs.writeFileSync(file, rename(text));
+    return;
+  }
+  let text = fs.readFileSync(file, "utf8");
+  for (const [from, to] of APACHE_PHRASES) text = text.replaceAll(from, to);
+  if (path.basename(file) === "package.json") {
+    const manifest = JSON.parse(text);
+    manifest.license = "UNLICENSED";
+    if (manifest.publishConfig) {
+      manifest.publishConfig = { registry: "https://npm.pkg.github.com" };
+    }
+    text = `${JSON.stringify(manifest, null, 2)}\n`;
+  }
+  fs.writeFileSync(file, text);
 }
 
 function walk(dir: string, visit: (file: string) => void) {
@@ -176,7 +228,18 @@ const manifest: TemplateManifest = fs.existsSync(manifestPath)
   ? JSON.parse(rename(fs.readFileSync(manifestPath, "utf8")))
   : {};
 
-walk(outDir, (file) => stripMarkers(file, !noUi));
+walk(outDir, (file) => stripMarkers(file, { ui: !noUi, oss: !isPrivate }));
+if (isPrivate) {
+  walk(outDir, (file) => {
+    if (!file.includes(`${path.sep}node_modules${path.sep}`)) makePrivate(file);
+  });
+  const npmrc = path.join(outDir, ".npmrc");
+  const existing = fs.existsSync(npmrc) ? fs.readFileSync(npmrc, "utf8") : "";
+  fs.writeFileSync(
+    npmrc,
+    `${existing}@vivo-us:registry=https://npm.pkg.github.com\n`
+  );
+}
 if (noUi) {
   const noUiSpec = manifest.noUi ?? {};
   for (const relative of noUiSpec.deleteFiles ?? []) {
@@ -190,14 +253,14 @@ if (noUi) {
   }
 }
 
-// Removing the UI workspace leaves the lockfile listing it, and `npm ci` refuses a lockfile
-// that doesn't match package.json.
+// Removing the UI workspace or renaming packages leaves the lockfile out of date, and `npm ci`
+// refuses a lockfile that doesn't match package.json.
 if (
-  noUi &&
+  (noUi || isPrivate) &&
   !values["skip-lockfile"] &&
   fs.existsSync(path.join(outDir, "package-lock.json"))
 ) {
-  console.log("Updating package-lock.json for the removed UI…");
+  console.log("Updating package-lock.json…");
   execFileSync(
     "npm",
     [
@@ -240,10 +303,29 @@ walk(outDir, (file) => {
 });
 if (leftover.length > 0) fail(`"${TOKEN}" is still in: ${leftover.join(", ")}`);
 
-console.log(`Created ${path.relative(process.cwd(), outDir) || "."} from templates/${kind}${noUi ? " (no UI)" : ""}.
+if (isPrivate) {
+  const open: string[] = [];
+  walk(outDir, (file) => {
+    const text = fs.readFileSync(file, "utf8");
+    const relative = path.relative(outDir, file);
+    if (
+      APACHE_PHRASES.some(([from]) => text.includes(from)) ||
+      (path.basename(file) === "package.json" &&
+        /"license": "Apache-2.0"/.test(text)) ||
+      text.includes(`@${name}-io/`)
+    ) {
+      open.push(relative);
+    }
+  });
+  if (open.length > 0)
+    fail(`open-source terms are still in: ${open.join(", ")}`);
+}
+
+const variant = [noUi && "no UI", isPrivate && "closed source"].filter(Boolean);
+console.log(`Created ${path.relative(process.cwd(), outDir) || "."} from templates/${kind}${variant.length ? ` (${variant.join(", ")})` : ""}.
 
 Next:
   cd ${path.relative(process.cwd(), outDir) || "."}
-  git init -b master && git add -A && git commit -m "Initial commit from vivo-open-source-standards"
+  git init -b master && git add -A && git commit -m "Initial commit from vivo-coding-standards"
   npm ci
-  Fill in README.md's opening paragraph and Current state, and NOTICE's copyright line.`);
+  Fill in README.md's opening paragraph and Current state, and NOTICE's copyright line.${isPrivate ? "\n  Make the GitHub repository private before the first push." : ""}`);

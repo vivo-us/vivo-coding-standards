@@ -1,8 +1,8 @@
 # 10. Security
 
-Applies to: **every public repository**.
+Applies to: **every repository**, except where a rule is marked open source only.
 
-## 10.1 Reporting vulnerabilities
+## 10.1 Reporting vulnerabilities _(open source only; see [11](11-closed-source.md))_
 
 - **Private vulnerability reporting** is turned on in every repository's security settings.
 - `SECURITY.md` tells reporters to use it ("Report a vulnerability" on the Security tab), and
@@ -20,7 +20,7 @@ Applies to: **every public repository**.
   provisioning documents do), never by value.
 - **Secret scanning** and **push protection** are turned on in every repository.
 
-## 10.3 Code and dependency scanning
+## 10.3 Code and dependency scanning _(open source only; see [11](11-closed-source.md))_
 
 - **Dependabot alerts** are turned on.
 - **CodeQL** code scanning runs on every PR and on `master` (GitHub's default setup is enough).

@@ -2,15 +2,15 @@
 
 ## 3.1 Product names (recommended)
 
-Vivo's open-source products are named with Greek-derived words ending in **-eo** (for example,
+VIVO's open-source products are named with Greek-derived words ending in **-eo** (for example,
 tereo). New products are encouraged, not required, to follow this.
 When a product follows it, its README's first paragraph gives the word's meaning.
 
 Names are lowercase in package names and repository names, and capitalized in prose ("Tereo").
 
-## 3.2 npm scopes
+## 3.2 npm scopes _(open source only; see [11](11-closed-source.md))_
 
-- Each product publishes under **its own npm scope**, not a shared Vivo scope.
+- Each product publishes under **its own npm scope**, not a shared VIVO scope.
 - New products use **`@<name>-io`** (`@tereo-io/sdk`, `@zeteo-io/sdk`).
 - Existing scopes that don't follow the pattern (`@kosmeo-ui`, `@dianemo`) are not renamed.
 - The repository always lives in `vivo-us`, whatever the scope.

@@ -23,7 +23,11 @@ npm ci
 5. Open a pull request using the template. It is squash-merged once CI passes and a code owner
    approves.
 
+<!-- @oss-start -->
+
 ## License
 
 By submitting a contribution you agree that it is licensed under the Apache License 2.0, as
 section 5 of the license provides.
+
+<!-- @oss-end -->

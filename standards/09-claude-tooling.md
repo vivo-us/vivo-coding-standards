@@ -7,7 +7,7 @@ Applies to: **every repository**.
 Every repository has a `CLAUDE.md` at the root with these sections, in this order:
 
 1. **Project overview**: what the product is, its packages and ports, and how it relates to the
-   other Vivo products. Point to the README's _Current state_.
+   other VIVO products. Point to the README's _Current state_.
 2. **Layout**: a table of the main package's folders and what each holds.
 3. **Key conventions**: the rules an agent must follow in this repository: links to
    these standards plus anything specific to the repo.
@@ -15,7 +15,7 @@ Every repository has a `CLAUDE.md` at the root with these sections, in this orde
    test.
 5. **What not to do**: the mistakes this repository has seen.
 
-Tereo's `CLAUDE.md` is the model.
+The templates' `CLAUDE.md` files ([service](../templates/service/CLAUDE.md), [library](../templates/library/CLAUDE.md)) are the model.
 
 ## 9.2 Skills
 

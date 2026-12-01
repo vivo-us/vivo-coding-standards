@@ -11,6 +11,10 @@ permissions:
 jobs:
   library:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        visibility: [open, private]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -20,8 +24,10 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Generate a library
-        run: node scripts/new-repo.ts --kind library --name testeo --out "$RUNNER_TEMP/testeo"
+      - name: Generate a library (${{ matrix.visibility }})
+        run: >
+          node scripts/new-repo.ts --kind library --name testeo --out "$RUNNER_TEMP/testeo"
+          ${{ matrix.visibility == 'private' && '--private' || '' }}
 
       - name: Run the generated repo's CI steps
         working-directory: ${{ runner.temp }}/testeo
@@ -33,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [ui, no-ui]
+        variant: [ui, no-ui, private]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -49,6 +55,7 @@ jobs:
         run: >
           node scripts/new-repo.ts --kind service --name testeo --out "$RUNNER_TEMP/testeo"
           ${{ matrix.variant == 'no-ui' && '--no-ui' || '' }}
+          ${{ matrix.variant == 'private' && '--private' || '' }}
 
       - name: Run the generated repo's CI steps
         working-directory: ${{ runner.temp }}/testeo

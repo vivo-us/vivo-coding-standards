@@ -40,7 +40,7 @@ One image runs all three ways. A service with no background work yet still has `
 - Every `:param` is mounted from **its own singular folder**: `/webhooks/:id` lives in
   `webhooks/webhook/`.
 - Register in this order: static paths, then `:param` mounts, then `/`.
-- `tests/conventions/routeLayout.unit.test.ts` enforces all of this. Copy it from tereo.
+- `tests/conventions/routeLayout.unit.test.ts` enforces all of this (the [service template's](../templates/service/packages/exampleo/src/tests/conventions/routeLayout.unit.test.ts)).
 
 ## 5.3 Shared utilities
 

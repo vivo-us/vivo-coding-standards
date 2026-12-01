@@ -21,7 +21,7 @@ Guidance for Claude Code when working in this repository.
 ## Key conventions
 
 - This repository follows the
-  [Vivo open-source standards](https://github.com/vivo-us/vivo-open-source-standards).
+  [VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards).
 - ESM only, TypeScript strict, `.js` extensions on relative imports.
 - Imports sorted by length (`npm run sort-imports`); Prettier; `import type` for types; no `any`.
 - `engines.node` is a minimum (`>=22`), so don't use APIs newer than Node 22.

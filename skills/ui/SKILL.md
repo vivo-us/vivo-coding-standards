@@ -7,7 +7,7 @@ paths:
 
 # UI Patterns
 
-A Vivo UI is a **Vite + React** app laid out the Bulletproof React way and built from
+A VIVO UI is a **Vite + React** app laid out the Bulletproof React way and built from
 [`@kosmeo-ui/react`](https://github.com/vivo-us/kosmeo-ui), installed from npm. It signs in through
 tereo with `@tereo-io/react`, routes with `react-router`, fetches with `@tanstack/react-query` over
 `axios`, shows toasts with `react-toastify`, and uses Font Awesome icons.

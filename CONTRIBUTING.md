@@ -1,6 +1,6 @@
 # Contributing
 
-This repository holds standards, not code. A change here changes what every Vivo open-source
+This repository holds standards, not code. A change here changes what every VIVO open-source
 repository must do, so every PR needs a maintainer's approval (see [CODEOWNERS](.github/CODEOWNERS)).
 
 ## Making a change

@@ -31,7 +31,7 @@ A service's container image and its Helm chart are both tagged with the **`core`
   amd64 and arm64.
 - Charts go to `oci://ghcr.io/vivo-us/charts/<name>`.
 
-## 7.5 npm publishing
+## 7.5 npm publishing _(open source only; see [11](11-closed-source.md))_
 
 - Packages publish from GitHub Actions with **npm trusted publishing** (OIDC, `id-token: write`),
   with no stored `NPM_TOKEN`.
@@ -40,6 +40,6 @@ A service's container image and its Helm chart are both tagged with the **`core`
 
 ## 7.6 Released artifacts only
 
-Projects that depend on another Vivo product use its **released** images and npm packages. Never
+Projects that depend on another VIVO product use its **released** images and npm packages. Never
 build from another repository's checkout, link a workspace across repositories, or commit
 vendored tarballs.

@@ -1,28 +1,58 @@
-# Vivo Open Source Standards
+# VIVO Coding Standards
 
-The standards every open-source repository in [vivo-us](https://github.com/vivo-us) follows: how
-it is licensed, how its repository and code are laid out, which shared Vivo packages it builds on,
-and how it is tested, released and secured. They are drawn from the open-source products already
-published in vivo-us.
+The coding standards every repository in [vivo-us](https://github.com/vivo-us) follows, open
+or closed source: how it is licensed, how its repository and code are laid out, which shared VIVO
+packages it builds on, and how it is tested, released and secured. They are drawn from the
+open-source products already published in vivo-us, and come with templates to start a new
+repository from.
+
+Every rule applies to every repository unless it is marked _open source only_; [section
+11](standards/11-closed-source.md) says what a closed-source repository does instead.
 
 ## Standards
 
-| #   | Section                                                                                                                                       | Applies to                    |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| 1   | [Licensing](standards/01-licensing.md): Apache-2.0, NOTICE, third-party licenses, contributions                                               | All                           |
-| 2   | [Repository files and GitHub settings](standards/02-repository.md): required files, README outline, merging, CODEOWNERS                       | All                           |
-| 3   | [Naming and packages](standards/03-naming-and-packages.md): product names, npm scopes, a service's packages                                   | All                           |
-| 4   | [Tooling and code style](standards/04-tooling.md): Nx, TypeScript, Prettier, lint, Node versions ([full code style](standards/code-style.md)) | All                           |
-| 5   | [Back-end services](standards/05-backend.md): entry files, routes, database, Tereo auth, outbox, deployment, high availability, websockets    | Services                      |
-| 6   | [Front-end](standards/06-frontend.md): Bulletproof React, kosmeo-ui, Tereo sign-in, live updates                                              | UIs                           |
-| 7   | [Releases](standards/07-releases.md): version plans, release groups, npm trusted publishing                                                   | Published packages and images |
-| 8   | [CI](standards/08-ci.md): the required jobs                                                                                                   | All                           |
-| 9   | [Claude and agent tooling](standards/09-claude-tooling.md): CLAUDE.md, shared skills                                                          | All                           |
-| 10  | [Security](standards/10-security.md): reporting, secrets, scanning                                                                            | All                           |
+| #   | Section                                                                                                                                       | Applies to                           |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 1   | [Licensing](standards/01-licensing.md): Apache-2.0, NOTICE, third-party licenses, contributions                                               | All (1.1, 1.2, 1.4 open source only) |
+| 2   | [Repository files and GitHub settings](standards/02-repository.md): required files, README outline, merging, CODEOWNERS                       | All                                  |
+| 3   | [Naming and packages](standards/03-naming-and-packages.md): product names, npm scopes, a service's packages                                   | All                                  |
+| 4   | [Tooling and code style](standards/04-tooling.md): Nx, TypeScript, Prettier, lint, Node versions ([full code style](standards/code-style.md)) | All                                  |
+| 5   | [Back-end services](standards/05-backend.md): entry files, routes, database, Tereo auth, outbox, deployment, high availability, websockets    | Services                             |
+| 6   | [Front-end](standards/06-frontend.md): Bulletproof React, kosmeo-ui, Tereo sign-in, live updates                                              | UIs                                  |
+| 7   | [Releases](standards/07-releases.md): version plans, release groups, npm trusted publishing                                                   | Published packages and images        |
+| 8   | [CI](standards/08-ci.md): the required jobs                                                                                                   | All                                  |
+| 9   | [Claude and agent tooling](standards/09-claude-tooling.md): CLAUDE.md, shared skills                                                          | All                                  |
+| 10  | [Security](standards/10-security.md): reporting, secrets, scanning                                                                            | All                                  |
+| 11  | [Closed-source repositories](standards/11-closed-source.md): license, private packages, internal security reporting                           | Closed source                        |
+
+## Templates
+
+Complete, runnable repositories that follow every standard here, for a made-up product called
+`exampleo`. Start a new repository from one instead of copying from existing products.
+
+| Template                                 | What it is                                                                          |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`templates/service`](templates/service) | A service on Tereo: server, SDK, UI, end-to-end tests, Docker images and Helm chart |
+| [`templates/library`](templates/library) | A published TypeScript library                                                      |
+
+```sh
+npm ci
+npm run new-repo -- --kind service --name foreo --out ../foreo            # with a UI
+npm run new-repo -- --kind service --name foreo --no-ui --out ../foreo    # without one
+npm run new-repo -- --kind library --name foreo --out ../foreo
+npm run new-repo -- --kind library --name foreo --private --out ../foreo  # closed source (section 11)
+```
+
+The generator renames `exampleo` throughout, removes what `--no-ui` and `--private` leave out,
+and formats the result. This repository's CI generates every variant and runs its full CI on each
+pull request, so the templates can't fall behind the standards.
+
+Shared scripts the templates carry live once, in [`shared/scripts/`](shared/scripts)
+([4.7](standards/04-tooling.md#47-shared-scripts)).
 
 ## Skills
 
-The canonical Claude Code skills for Vivo's repositories, in [`skills/`](skills/). Every repo
+The canonical Claude Code skills for VIVO's repositories, in [`skills/`](skills/). Every repo
 carries the skills that apply to it under `.claude/skills/<name>/`, copied from here and adapted
 only where the copy marks a project-specific part. Keeping the rest identical means a diff between
 a repo's copy and this folder shows real drift, not rewording.
@@ -82,11 +112,13 @@ Everything the diff shows should be inside a project block or a filled placehold
 
 ## Current state
 
-- Sections 1–10 written.
+- Sections 1–11 written.
+- Templates: `library` complete (open and closed source); `service` server, SDK, chart and CI
+  complete, UI and end-to-end tests in progress.
 - Shared skills: `comments`, `pr-description`, `dev` and `test` (templates), `routes`, `backend`,
-  `openapi`, `outbox`, `new-feature`, `ui`.
-- Not yet: a repository template to start new projects from, and a check that compares a
-  repository's skills with the copies here.
+  `openapi`, `outbox`, `new-feature`, `ui`; they don't yet point at the templates, and a `docs`
+  skill is still to be written.
+- Not yet: a check that compares a repository's skills with the copies here.
 - Every existing repository has open gaps, tracked in an issue in that repository.
 
 ## License

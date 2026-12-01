@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails when a production dependency's license is outside the allowlist in the
-// Vivo open-source standards (section 1.3). Approved exceptions are listed by
+// VIVO coding standards (section 1.3). Approved exceptions are listed by
 // package name in license-exceptions.json.
 import { readFileSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -36,9 +36,9 @@ const { packages: exceptions } = JSON.parse(
 function allowed(expression: string) {
   return expression
     .replace(/[()]/g, "")
-    .split(/\s+OR\s+/)
+    .split(/\s+OR\s+/i)
     .some((alternative) =>
-      alternative.split(/\s+AND\s+/).every((id) => ALLOWED.has(id.trim()))
+      alternative.split(/\s+AND\s+/i).every((id) => ALLOWED.has(id.trim()))
     );
 }
 
