@@ -59,3 +59,13 @@ A service's UI is not deployed on its own:
 - The service keeps a list of its reserved path prefixes. The UI's routes must stay clear of them,
   and a check in the UI's build enforces this.
 - In development, the UI runs on its own Vite port and calls the service on its port.
+
+## 6.5 Live updates
+
+- A UI opens **one socket per tab**, through a single hook in `lib/` (for example
+  `lib/realtime.ts`). It takes the access token from `@tereo-io/react` and sends a fresh one when
+  it reconnects.
+- Features subscribe to rooms through that hook, never by opening their own socket.
+- A message invalidates the matching react-query queries. On reconnect, the hook invalidates every
+  active query, so the screen refetches what it shows.
+- Message and room types come from the service's `-sdk` package ([5.14](05-backend.md#514-websockets)).

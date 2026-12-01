@@ -13,8 +13,8 @@ published in vivo-us.
 | 2   | [Repository files and GitHub settings](standards/02-repository.md): required files, README outline, merging, CODEOWNERS                       | All                           |
 | 3   | [Naming and packages](standards/03-naming-and-packages.md): product names, npm scopes, a service's packages                                   | All                           |
 | 4   | [Tooling and code style](standards/04-tooling.md): Nx, TypeScript, Prettier, lint, Node versions ([full code style](standards/code-style.md)) | All                           |
-| 5   | [Back-end services](standards/05-backend.md): entry files, routes, database, Tereo auth, outbox, deployment                                   | Services                      |
-| 6   | [Front-end](standards/06-frontend.md): Bulletproof React, kosmeo-ui, Tereo sign-in                                                            | UIs                           |
+| 5   | [Back-end services](standards/05-backend.md): entry files, routes, database, Tereo auth, outbox, deployment, high availability, websockets    | Services                      |
+| 6   | [Front-end](standards/06-frontend.md): Bulletproof React, kosmeo-ui, Tereo sign-in, live updates                                              | UIs                           |
 | 7   | [Releases](standards/07-releases.md): version plans, release groups, npm trusted publishing                                                   | Published packages and images |
 | 8   | [CI](standards/08-ci.md): the required jobs                                                                                                   | All                           |
 | 9   | [Claude and agent tooling](standards/09-claude-tooling.md): CLAUDE.md, shared skills                                                          | All                           |

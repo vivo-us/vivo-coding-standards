@@ -21,7 +21,8 @@ The server package's `src/` has these files at the top:
 
 - `all`: one process does everything. Used for local development and small deployments.
 - `api`: serves HTTP only. Scale it out behind a load balancer.
-- `worker`: background work only. Answers `GET /health` on a separate port (`WORKER_HEALTH_PORT`).
+- `worker`: background work only. Answers `/health/live` and `/health/ready` on a separate port
+  (`WORKER_HEALTH_PORT`).
 
 One image runs all three ways. A service with no background work yet still has `worker.ts` and
 `ROLE`.
@@ -30,6 +31,7 @@ One image runs all three ways. A service with no background work yet still has `
 
 - Folders under `src/routes/` mirror the URL. The service's own API lives under `routes/v1/`.
   `health/`, `well-known/` and similar stay at the root.
+  Public routes are versioned too (5.7).
 - Each folder has:
   - `index.ts`: one `Router`, and only wires routes; no handler logic.
   - `controllers.ts`: the handlers.
@@ -136,10 +138,64 @@ directly.
 ## 5.12 Deployment
 
 - **Docker image**, built from `docker/Dockerfile`. CI builds it and smoke-tests it (starts it with
-  its database and checks `/health`).
+  its database and waits for `/health/ready`).
 - **`docker-compose.yml`** at the root runs the whole stack locally from source.
 - **Helm chart** in `charts/<name>`, released at the image's version
   ([Section 7](07-releases.md)), with external Postgres and Redis and migrations as a Helm hook.
   CI lints it.
 - **OpenTelemetry** in `src/telemetry/`, loaded with `node --import` before the app. Traces export
   over OTLP when configured, and logs carry `trace_id` and `span_id`.
+
+## 5.13 High availability
+
+Every service runs as several pods at once in production. These rules keep that safe.
+
+- **Graceful shutdown.** On `SIGTERM` a pod fails readiness first, stops accepting connections,
+  drains HTTP requests and websockets, lets in-flight jobs finish, closes Postgres and Redis, and
+  exits within `SHUTDOWN_TIMEOUT_MS`. The chart's `terminationGracePeriodSeconds` is longer than
+  that timeout.
+- **Safe with many workers.** Any job may run on several worker pods at the same time. Jobs claim
+  rows with `FOR UPDATE SKIP LOCKED`; work only one pod may do takes a Postgres advisory lock
+  (`pg_advisory_xact_lock`, or `pg_try_advisory_lock` to skip when another pod holds it).
+- **Health endpoints.** `/health/live` checks only that the process is running. `/health/ready`
+  checks Postgres and Redis and fails while the pod is draining. The worker serves the same pair
+  on its health port. Kubernetes probes and the Docker smoke test use them.
+- **No local state.** A pod keeps nothing on local disk or in memory that another pod needs.
+  Files go to shared storage; sessions, caches and limits that matter across requests go to Redis
+  or Postgres.
+- **Shared rate limits.** Rate limits are kept in Redis, so every pod enforces the same budget.
+- **Idempotency.** `POST` endpoints accept an `Idempotency-Key` header. The key and the response
+  are stored, with an expiry, so a retry that reaches another pod returns the same result instead
+  of repeating the change.
+- **Helm chart defaults for production**: separate `api` and `worker` Deployments with their own
+  replica counts (`api` defaults to 2), a PodDisruptionBudget for each, preferred pod
+  anti-affinity, resource requests and limits, and liveness and readiness probes.
+- **Databases.** Each chart's README states what the service expects of Postgres (high
+  availability, point-in-time-recovery backups) and Redis (persistence, failover) in production.
+
+## 5.14 Websockets
+
+For services that push live updates to browsers.
+
+- **socket.io on `/ws`**, with the Redis adapter, so a message reaches clients on every pod.
+- **WebSocket transport only** (`transports: ["websocket"]`). With no long-polling fallback, any
+  pod can take any connection and no sticky sessions are needed.
+- **Authentication.** The client sends its Tereo access token in the handshake's `auth` field. The
+  server verifies it on connect. No cookies and no credentialed CORS.
+- **Messages come from the outbox.** A change writes its outbox row in its own transaction; after
+  commit the worker publishes the message through the socket.io Redis emitter. Nothing is sent for
+  work that rolled back, and API pods never emit directly.
+- **Messages are hints, not data**: `{ type: "project.changed", id }` tells a client what to
+  refetch. On reconnect, a client refetches what it shows. There is no replay log.
+- **Rooms** are named `<kind>:<id>`. The server joins each socket to `user:<id>` and `org:<id>`.
+  Clients `subscribe` and `unsubscribe` to resource rooms (`project:<id>`), and each subscription
+  is checked against the user's permissions.
+- **Permission re-checks.** A socket is disconnected when its token expires, and removed from rooms
+  (or disconnected) when the user loses access.
+- **Limits.** Per-user and per-pod connection caps are enforced during the handshake. Sockets are
+  drained on shutdown (5.13).
+- **Types in the SDK.** The service's `-sdk` package exports the message names, payload types and
+  room-name helpers, and nothing else for websockets. The server and the UI both use them.
+- **Tests.** Integration tests connect with `socket.io-client` using real test-client tokens:
+  refused without a valid token, a message after a change, nothing after a rolled-back change, a
+  subscription refused without permission, and access lost when permission is removed.
