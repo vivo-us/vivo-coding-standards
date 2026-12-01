@@ -13,8 +13,16 @@ if (!kind) {
   process.exit(1);
 }
 
-const manifestPath = path.resolve(import.meta.dirname, "..", "templates", kind, "template.json");
-const { ciSteps } = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as { ciSteps: string[] };
+const manifestPath = path.resolve(
+  import.meta.dirname,
+  "..",
+  "templates",
+  kind,
+  "template.json"
+);
+const { ciSteps } = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+  ciSteps: string[];
+};
 
 function run(args: string[]) {
   try {

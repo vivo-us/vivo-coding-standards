@@ -57,7 +57,9 @@ if (!fs.existsSync(templateDir)) {
   fail(`unknown --kind "${kind}"; choose one of: ${kinds}`);
 }
 if (!/^[a-z][a-z0-9-]*$/.test(name)) {
-  fail("--name must be lowercase letters, digits and hyphens, starting with a letter");
+  fail(
+    "--name must be lowercase letters, digits and hyphens, starting with a letter"
+  );
 }
 if (name.includes(TOKEN)) fail(`--name may not contain "${TOKEN}"`);
 if (noUi && kind !== "service") fail("--no-ui applies only to --kind service");
@@ -77,7 +79,10 @@ const replacements: [RegExp, string][] = [
   [/exampleo/g, name],
 ];
 const rename = (text: string) =>
-  replacements.reduce((acc, [pattern, value]) => acc.replace(pattern, value), text);
+  replacements.reduce(
+    (acc, [pattern, value]) => acc.replace(pattern, value),
+    text
+  );
 
 function isBinary(buffer: Buffer) {
   return buffer.subarray(0, 8000).includes(0);
@@ -85,7 +90,8 @@ function isBinary(buffer: Buffer) {
 
 function copy(from: string, to: string) {
   const relative = path.relative(templateDir, from);
-  if (SKIP_PATHS.some((p) => relative === p || relative.startsWith(`${p}/`))) return;
+  if (SKIP_PATHS.some((p) => relative === p || relative.startsWith(`${p}/`)))
+    return;
   const stat = fs.lstatSync(from);
   if (stat.isDirectory()) {
     fs.mkdirSync(to, { recursive: true });
@@ -142,7 +148,9 @@ function walk(dir: string, visit: (file: string) => void) {
 function deleteJsonPaths(file: string, paths: string[]) {
   const data = JSON.parse(fs.readFileSync(file, "utf8"));
   // Highest indices first, so deleting one doesn't shift the next.
-  const sorted = [...paths].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  const sorted = [...paths].sort((a, b) =>
+    b.localeCompare(a, undefined, { numeric: true })
+  );
   for (const dotted of sorted) {
     const keys = dotted.split(".");
     const last = keys.pop()!;
@@ -166,33 +174,54 @@ if (noUi) {
   for (const relative of manifest.noUi?.deleteFiles ?? []) {
     fs.rmSync(path.join(outDir, relative), { recursive: true, force: true });
   }
-  for (const [relative, paths] of Object.entries(manifest.noUi?.jsonDelete ?? {})) {
+  for (const [relative, paths] of Object.entries(
+    manifest.noUi?.jsonDelete ?? {}
+  )) {
     deleteJsonPaths(path.join(outDir, relative), paths);
   }
 }
 
 // Removing the UI workspace leaves the lockfile listing it, and `npm ci` refuses a lockfile
 // that doesn't match package.json.
-if (noUi && !values["skip-lockfile"] && fs.existsSync(path.join(outDir, "package-lock.json"))) {
+if (
+  noUi &&
+  !values["skip-lockfile"] &&
+  fs.existsSync(path.join(outDir, "package-lock.json"))
+) {
   console.log("Updating package-lock.json for the removed UI…");
-  execFileSync("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], {
-    cwd: outDir,
-    stdio: "inherit",
-  });
+  execFileSync(
+    "npm",
+    [
+      "install",
+      "--package-lock-only",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+    ],
+    {
+      cwd: outDir,
+      stdio: "inherit",
+    }
+  );
 }
 
 // Renaming changes line lengths, so Markdown tables and wrapped lines need reformatting. The
 // generated repo's own Prettier settings and ignore file apply.
 if (!values["skip-format"]) {
-  execFileSync("npx", ["--yes", "prettier@3", "--write", ".", "--log-level", "warn"], {
-    cwd: outDir,
-    stdio: "inherit",
-  });
+  execFileSync(
+    "npx",
+    ["--yes", "prettier@3", "--write", ".", "--log-level", "warn"],
+    {
+      cwd: outDir,
+      stdio: "inherit",
+    }
+  );
 }
 
 const leftover: string[] = [];
 walk(outDir, (file) => {
-  if (/exampleo/i.test(fs.readFileSync(file, "utf8"))) leftover.push(path.relative(outDir, file));
+  if (/exampleo/i.test(fs.readFileSync(file, "utf8")))
+    leftover.push(path.relative(outDir, file));
 });
 if (leftover.length > 0) fail(`"${TOKEN}" is still in: ${leftover.join(", ")}`);
 

@@ -86,7 +86,5 @@ if (rejected.length > 0) {
   );
   process.exitCode = 1;
 } else {
-  console.log(
-    `✓ Production dependencies with allowed licenses: ${seen.size}.`
-  );
+  console.log(`✓ Production dependencies with allowed licenses: ${seen.size}.`);
 }
