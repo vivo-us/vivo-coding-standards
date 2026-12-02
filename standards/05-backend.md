@@ -184,7 +184,8 @@ Every service runs as several pods at once in production. These rules keep that 
   Files go to object storage or a `ReadWriteMany` volume; sessions, caches and limits that matter across requests go to Redis
   or Postgres.
 - **Shared rate limits.** Rate limits are kept in Redis, so every pod enforces the same budget.
-- **Idempotency.** `POST` endpoints accept an `Idempotency-Key` header. The key and the response
+- **Idempotency.** `POST` endpoints accept an `Idempotency-Key` header (standard-protocol
+  endpoints follow their specification instead; see 5.15). The key and the response
   are stored, with an expiry, so a retry that reaches another pod returns the same result instead
   of repeating the change.
 - **Helm chart defaults for production**: separate `api` and `worker` Deployments with their own
@@ -227,6 +228,14 @@ For services that push live updates to browsers.
 
 ## 5.15 API conventions
 
+- **Standard protocols.** An endpoint that implements a published protocol — OAuth 2.0 and OpenID
+  Connect (RFC 6749, 6750, 7009, 7662, 8414; OpenID Connect Core and Discovery), SCIM 2.0
+  (RFC 7643, 7644) and the like — follows that specification wherever it differs from this section
+  or from 5.13: request and response shapes, the error body, status codes, pagination, conditional
+  requests and headers. It still returns `X-Request-Id` and logs `request_id`; only what the
+  specification leaves open follows this standard. The OpenAPI names the RFC each such operation
+  follows, and the convention tests that check these rules (`errorCodes`, idempotency, pagination)
+  list the operations as exceptions by path, with the RFC as the reason.
 - **Errors** have one shape: `{ "error": "<code>", "error_description": "<text>", "request_id":
 "<id>" }`. `error` is a snake_case code clients branch on; `error_description` is for people and
   may change. A validation failure adds `issues: [{ path, message }]`, one per failed field.
