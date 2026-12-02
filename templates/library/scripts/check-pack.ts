@@ -13,7 +13,6 @@
 import { execFileSync } from "node:child_process";
 import { builtinModules } from "node:module";
 import path from "node:path";
-import ts from "typescript";
 import fs from "node:fs";
 
 interface ExportTarget {
@@ -24,8 +23,8 @@ interface ExportTarget {
 interface Manifest {
   main?: string;
   types?: string;
-  exports?: string | Record<string, ExportTarget | string>;
   typings?: string;
+  exports?: string | Record<string, ExportTarget | string>;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
 }
@@ -54,9 +53,16 @@ function packageName(specifier: string) {
   return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 }
 
+// Comments dropped and string literals kept, so an `@example` import in a doc
+// comment isn't read as an import.
+const CODE =
+  /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const IMPORT =
+  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"'./][^"']*)["']/g;
+const TYPE_REFERENCE = /^\/\/\/\s*<reference\s+types\s*=\s*["']([^"']+)["']/gm;
+
 // `.js` for what the built code loads; `.d.ts` for what consumers' type checks
-// resolve, which a package's runtime code may never import. TypeScript's own
-// pre-parser reads the imports, so an `@example` in a doc comment isn't one.
+// resolve, which a package's runtime code may never import.
 function importsOf(dir: string, extension: ".js" | ".d.ts"): Set<string> {
   const found = new Set<string>();
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -67,14 +73,15 @@ function importsOf(dir: string, extension: ".js" | ".d.ts"): Set<string> {
       entry.name.endsWith(extension) &&
       (extension === ".d.ts" || !entry.name.endsWith(".d.ts"))
     ) {
-      const info = ts.preProcessFile(fs.readFileSync(full, "utf8"), true, true);
+      const file = fs.readFileSync(full, "utf8");
+      const code = file.replace(CODE, (_, string?: string) => string ?? "");
       const specifiers = [
-        ...info.importedFiles,
-        ...info.typeReferenceDirectives,
-      ].map((ref) => ref.fileName);
+        ...code.matchAll(IMPORT),
+        ...file.matchAll(TYPE_REFERENCE),
+      ].map(([, specifier]) => specifier);
       for (const specifier of specifiers) {
-        if (/^[./]/.test(specifier) || specifier === "node") continue;
-        if (specifier.startsWith("node:") || BUILTINS.has(specifier)) continue;
+        if (specifier === "node" || specifier.startsWith("node:")) continue;
+        if (BUILTINS.has(specifier)) continue;
         found.add(packageName(specifier));
       }
     }
