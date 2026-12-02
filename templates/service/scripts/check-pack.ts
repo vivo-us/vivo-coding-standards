@@ -7,11 +7,13 @@
 // - Exports: every `exports` entry has `types` and `default`, each built from a
 //   file in `src/`, and `main` / `types` match the "." entry.
 // - Dependencies: every runtime `dependency` and `peerDependency` is imported
-//   by the built output, and everything the output imports is declared.
-//   (VIVO coding standards, section 4.6.)
+//   by the built code or its `.d.ts` types, and everything either imports is
+//   declared, along with the `@types/*` package of any package the types
+//   import that ships no types of its own. (VIVO coding standards, section 4.6.)
 import { execFileSync } from "node:child_process";
 import { builtinModules } from "node:module";
 import path from "node:path";
+import ts from "typescript";
 import fs from "node:fs";
 
 interface ExportTarget {
@@ -23,6 +25,7 @@ interface Manifest {
   main?: string;
   types?: string;
   exports?: string | Record<string, ExportTarget | string>;
+  typings?: string;
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
 }
@@ -52,7 +55,8 @@ function packageName(specifier: string) {
 }
 
 // `.js` for what the built code loads; `.d.ts` for what consumers' type checks
-// resolve, which a package's runtime code may never import.
+// resolve, which a package's runtime code may never import. TypeScript's own
+// pre-parser reads the imports, so an `@example` in a doc comment isn't one.
 function importsOf(dir: string, extension: ".js" | ".d.ts"): Set<string> {
   const found = new Set<string>();
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -63,16 +67,47 @@ function importsOf(dir: string, extension: ".js" | ".d.ts"): Set<string> {
       entry.name.endsWith(extension) &&
       (extension === ".d.ts" || !entry.name.endsWith(".d.ts"))
     ) {
-      const code = fs.readFileSync(full, "utf8");
-      const pattern =
-        /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"'./][^"']*)["']/g;
-      for (const [, specifier] of code.matchAll(pattern)) {
+      const info = ts.preProcessFile(fs.readFileSync(full, "utf8"), true, true);
+      const specifiers = [
+        ...info.importedFiles,
+        ...info.typeReferenceDirectives,
+      ].map((ref) => ref.fileName);
+      for (const specifier of specifiers) {
+        if (/^[./]/.test(specifier) || specifier === "node") continue;
         if (specifier.startsWith("node:") || BUILTINS.has(specifier)) continue;
         found.add(packageName(specifier));
       }
     }
   }
   return found;
+}
+
+// `dep`'s manifest as Node would resolve it from `dir`, if it is installed.
+function installed(dir: string, dep: string) {
+  for (let at = dir; ; at = path.dirname(at)) {
+    const root = path.join(at, "node_modules", dep);
+    if (fs.existsSync(path.join(root, "package.json"))) {
+      return {
+        root,
+        manifest: readJson<Manifest>(path.join(root, "package.json")),
+      };
+    }
+    if (at === path.dirname(at)) return undefined;
+  }
+}
+
+// The `@types/*` package that `dep`'s types come from, when `dep` ships none.
+function typesPackageOf(dir: string, dep: string): string | undefined {
+  const types = `@types/${dep.replace(/^@/, "").replace("/", "__")}`;
+  if (!installed(dir, types)) return undefined;
+  const own = installed(dir, dep);
+  const shipsTypes =
+    own &&
+    (own.manifest.types ||
+      own.manifest.typings ||
+      JSON.stringify(own.manifest.exports ?? {}).includes('"types"') ||
+      fs.existsSync(path.join(own.root, "index.d.ts")));
+  return shipsTypes ? undefined : types;
 }
 
 function entriesOf(manifest: Manifest): Record<string, ExportTarget | string> {
@@ -131,8 +166,14 @@ function checkDependencies(name: string, dir: string, manifest: Manifest) {
   ]);
   const imported = importsOf(path.join(dir, "dist"), ".js");
   const typed = importsOf(path.join(dir, "dist"), ".d.ts");
+  typed.delete(name);
+  const typesPackages = new Map<string, string>();
+  for (const dep of typed) {
+    const types = typesPackageOf(dir, dep);
+    if (types) typesPackages.set(types, dep);
+  }
   for (const dep of declared) {
-    if (!imported.has(dep) && !typed.has(dep)) {
+    if (!imported.has(dep) && !typed.has(dep) && !typesPackages.has(dep)) {
       fail(
         `${name}: declares ${dep} but neither its built code nor its types import it`
       );
@@ -144,9 +185,16 @@ function checkDependencies(name: string, dir: string, manifest: Manifest) {
     }
   }
   for (const dep of typed) {
-    if (dep !== name && !declared.has(dep) && !dep.startsWith("@types/")) {
+    if (!declared.has(dep) && !dep.startsWith("@types/")) {
       fail(
         `${name}: its types import ${dep} without declaring it (a peer, optional if only types need it)`
+      );
+    }
+  }
+  for (const [types, dep] of typesPackages) {
+    if (!declared.has(types)) {
+      fail(
+        `${name}: its types import ${dep}, whose types are in ${types}; declare ${types} the way ${dep} is declared`
       );
     }
   }

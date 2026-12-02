@@ -71,12 +71,14 @@ Applies to every package published to npm.
   - A package the published `.d.ts` files import (a client type in an options object, a schema
     library in a generic) is a `peerDependency` even when no runtime code imports it, marked
     optional in `peerDependenciesMeta` if only some consumers need it; otherwise a consumer with
-    a strict install (pnpm, Yarn PnP) can't resolve the types.
+    a strict install (pnpm, Yarn PnP) can't resolve the types. If that package ships no types of
+    its own, its `@types/*` package is declared the same way.
   - `devDependencies`: everything else, including packages needed only to build or test, and
     types used only inside the package (they disappear from the build).
   - Ranges are caret ranges (`^1.2.0`).
   - CI fails when a declared runtime or peer dependency is imported by neither the built code nor
-    its types, or when either imports a package it doesn't declare.
+    its types, or when either imports a package it doesn't declare (or, for the types, that
+    package's `@types/*` package when it needs one).
 - **README examples** are code: CI extracts every ` ```ts ` block from the READMEs, type-checks it
   against the built package and runs it.
 - **Type-level tests** (`*.test-d.ts`, run with Vitest's typecheck) pin the public types, so a
