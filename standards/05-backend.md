@@ -226,7 +226,9 @@ For services that push live updates to browsers.
 - **Rooms** are named `<kind>:<id>`. The server joins each socket to `user:<id>` and `org:<id>`
   (or the organization the token is scoped to, when principals are per organization).
   Clients `subscribe` and `unsubscribe` to resource rooms (`project:<id>`), and each subscription
-  is checked against the user's permissions.
+  is checked against the user's permissions. A service whose messages all go to rooms the server
+  assigns (Tereo, which pushes permission and session changes to `user:` and `org:` rooms) may
+  have no `subscribe`; its websocket docs say so, and the subscription test below doesn't apply.
 - **Permission re-checks.** A socket is disconnected when its token expires, and removed from rooms
   (or disconnected) when the user loses access.
 - **Limits.** Per-user and per-pod connection caps are enforced during the handshake. Sockets are

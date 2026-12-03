@@ -153,7 +153,8 @@ Errors come back as `{ error, error_description, issues?, request_id }`. The tem
 - **Atomicity**: a rolled-back mutation leaves no outbox row and sends no socket message.
 - **Sockets**: connect with `socket.io-client` and a real test-client token
   (`support/socket.ts`): refused without a valid token, a message after a change, nothing after a
-  rolled-back change, a subscription refused without permission, access lost when it is revoked
+  rolled-back change, a subscription refused without permission (when the service has
+  `subscribe`), access lost when it is revoked
   (`tests/websocket/index.test.ts`).
 - **Jobs**: call the job's exported function directly, then check the rows.
 

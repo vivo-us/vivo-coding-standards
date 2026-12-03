@@ -232,7 +232,8 @@ For services that push live updates (`templates/service/packages/exampleo/src/we
   say which messages do.
 - **Rooms** are `<kind>:<id>`: each socket joins `user:<id>` and `org:<id>` (the organization the
   token is scoped to, when principals are per organization); `subscribe` to a resource room
-  (`project:<id>`) is checked against the caller's permissions.
+  (`project:<id>`) is checked against the caller's permissions. A service whose messages all go
+  to server-assigned rooms may have no `subscribe`, and says so in its websocket docs.
 - **Re-checks**: a socket closes when its token expires and leaves rooms (or disconnects) when
   access is lost. Per-user and per-pod caps are enforced at handshake (`websocket/limits.ts`).
 - The `-sdk` package exports the message names, payload types and room-name helpers, nothing else
