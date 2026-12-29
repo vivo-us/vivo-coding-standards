@@ -1,6 +1,6 @@
 ---
 name: repository
-description: "Repository: Section 2. The files every repository carries, the README outline and its Current state, branch names, squash merging, CODEOWNERS and the About box. Use when creating a branch, adding or renaming a top-level file or folder, editing the README, or checking a repository's GitHub settings."
+description: "Repository: Section 2. The files every repository carries, the README outline and its Current state, branch names, PR size limits, squash merging, CODEOWNERS and the About box. Use when creating a branch, planning work that will become a PR, adding or renaming a top-level file or folder, editing the README, or checking a repository's GitHub settings."
 ---
 
 # Repository Files and Settings
@@ -21,6 +21,23 @@ descriptions (2.4) have their own skill, `pr-description`.
   squash-merged, and the branch is deleted after merge.
 - In the repository settings, merge commits and rebase merging are off, and the squash commit
   message is the PR's title and description, so each commit on `master` is titled as in 2.4.
+
+## PR Size (2.4)
+
+Once any package in the repository is at 1.0.0 or later:
+
+- Keep a PR under **2,000 lines** where possible; **5,000** is the limit. Lines are additions plus
+  deletions, without `package-lock.json`, Prisma migrations, the bundled OpenAPI, `CHANGELOG.md`
+  and test snapshots.
+- Plan work to fit: one PR per area or step (schema and data layer, then routes, then UI), each
+  passing CI on its own.
+- As an agent, never open or grow a PR past 5,000 lines without the developer's explicit approval.
+  When the work won't fit, stop, propose how to split it, and ask.
+- A maintainer can exceed the limit by labelling the PR `large-pr` and saying in its description
+  why it can't be split. `labels.yml` fails a PR over 5,000 lines without the label and warns on
+  one over 2,000.
+
+While every package is below 1.0.0, a PR may be any size.
 
 ## README (2.2)
 

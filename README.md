@@ -14,7 +14,7 @@ Every rule applies to every repository unless it is marked _open source only_; [
 | #   | Section                                                                                                                                              | Applies to                           |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | 1   | [Licensing](standards/01-licensing.md): Apache-2.0, NOTICE, third-party licenses, contributions                                                      | All (1.1, 1.2, 1.4 open source only) |
-| 2   | [Repository files and GitHub settings](standards/02-repository.md): required files, README outline, merging, CODEOWNERS                              | All                                  |
+| 2   | [Repository files and GitHub settings](standards/02-repository.md): required files, README outline, PR size, CODEOWNERS                              | All                                  |
 | 3   | [Naming and packages](standards/03-naming-and-packages.md): product names, npm scopes, a service's packages                                          | All                                  |
 | 4   | [Tooling and code style](standards/04-tooling.md): Nx, TypeScript, Prettier, lint, Node versions, tests ([full code style](standards/code-style.md)) | All                                  |
 | 5   | [Back-end services](standards/05-backend.md): entry files, routes, database, Tereo auth, outbox, deployment, high availability, websockets           | Services                             |

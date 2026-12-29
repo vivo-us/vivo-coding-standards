@@ -23,6 +23,9 @@ The repository's own steps, in order, are in `.github/workflows/ci.yml`. A servi
 `prisma:generate` first, then `test:int`, `openapi:check`, `helm:lint`, `docker:smoke`, and `test:e2e`
 with a UI.
 
+Check the PR's size too (`git diff --shortstat master...HEAD`, without generated files): over 5,000
+lines fails `labels.yml` once any package is at 1.0.0 (`repository` skill).
+
 `npm run format` and `npm run sort-imports` fix what their checks report. While working, run the
 focused tests for what you changed; CI runs the full suite.
 
@@ -52,13 +55,13 @@ focused tests for what you changed; CI runs the full suite.
 
 ## Other Workflows (8.3)
 
-| Workflow                 | Does                                                                   |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `version-plan-check.yml` | Fails a PR that changes a released package without a plan (`releases`) |
-| `create-version-pr.yml`  | Opens the `chore(release): bump versions` PR                           |
-| `publish.yml`            | Publishes on merge of that PR (`releases`)                             |
-| `labels.yml`             | Checks the branch name and PR title, and labels the PR (`repository`)  |
-| CodeQL                   | Code scanning (`security`)                                             |
+| Workflow                 | Does                                                                        |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `version-plan-check.yml` | Fails a PR that changes a released package without a plan (`releases`)      |
+| `create-version-pr.yml`  | Opens the `chore(release): bump versions` PR                                |
+| `publish.yml`            | Publishes on merge of that PR (`releases`)                                  |
+| `labels.yml`             | Checks the branch name, PR title and size, and labels the PR (`repository`) |
+| CodeQL                   | Code scanning (`security`)                                                  |
 
 ## When a Step Fails
 

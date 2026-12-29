@@ -12,6 +12,10 @@ number and an entry in this changelog.
 - **Tests for every package (4.8, new).** Vitest, `src/tests/` mirroring `src/`, file names and
   how tests are written now apply to every repository, not only services. 5.11 now says services
   follow 4.8 and add the `int` project and `tests/conventions/`.
+- **PR size (2.4).** Once any package in a repository is at 1.0.0 or later, a PR changes at most
+  5,000 lines, and under 2,000 where possible, not counting generated files. A maintainer may go
+  over with the `large-pr` label and a reason in the description; an AI agent needs the developer's
+  explicit approval. `labels.yml` enforces it. Below 1.0.0, PRs may be any size.
 - **New back-end rules.** Nothing but `env.ts` reads `process.env` (5.1). Request body schemas are
   strict, `z.strictObject`, so an unknown field is a `400` (5.3). A row other rows or audit entries
   refer to is archived (`archivedAt`), not deleted, and changing it is refused with
@@ -73,3 +77,4 @@ number and an entry in this changelog.
 6. Run the type check as `npm run check` in CI (8.1).
 7. Rename the job in `.github/workflows/version-plan-check.yml` to `version-plan-check`, the name
    the `master` ruleset requires.
+8. Copy the new `labels.yml` from the standards repository: it adds the PR size check (2.4).

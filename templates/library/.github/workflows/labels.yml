@@ -2,7 +2,7 @@ name: PR Labels
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
 
 jobs:
   check-names:
@@ -36,6 +36,78 @@ jobs:
           fi
 
           exit "$failed"
+
+  check-size:
+    name: Check PR size
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Check the PR's size (standards 2.4)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          node --input-type=module <<'JS'
+          import { existsSync, readdirSync, readFileSync } from "node:fs";
+
+          // The limit applies once any package is at 1.0.0 or later.
+          const manifests = ["package.json"];
+          if (existsSync("packages")) {
+            for (const dir of readdirSync("packages")) manifests.push(`packages/${dir}/package.json`);
+          }
+          const majors = manifests
+            .filter((file) => existsSync(file))
+            .map((file) => Number(String(JSON.parse(readFileSync(file, "utf8")).version ?? "0").split(".")[0]) || 0);
+          if (Math.max(0, ...majors) < 1) {
+            console.log("Every package is below 1.0.0, so the PR size isn't limited.");
+            process.exit(0);
+          }
+
+          // Generated files don't count.
+          const generated = [
+            /(^|\/)package-lock\.json$/,
+            /(^|\/)prisma\/migrations\//,
+            /(^|\/)openapi\/bundled-openapi\.yaml$/,
+            /(^|\/)CHANGELOG\.md$/,
+            /(^|\/)__snapshots__\//,
+            /\.snap$/,
+            /^plugins\/[^/]+\/standards\//,
+          ];
+          let lines = 0;
+          for (let page = 1; ; page++) {
+            const res = await fetch(
+              `https://api.github.com/repos/${process.env.REPO}/pulls/${process.env.PR_NUMBER}/files?per_page=100&page=${page}`,
+              { headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: "application/vnd.github+json" } },
+            );
+            if (!res.ok) throw new Error(`Listing the PR's files answered ${res.status}`);
+            const files = await res.json();
+            for (const file of files) {
+              if (!generated.some((pattern) => pattern.test(file.filename))) lines += file.additions + file.deletions;
+            }
+            if (files.length < 100) break;
+          }
+
+          const labelled = process.env.LABELS.split(",").includes("large-pr");
+          if (lines > 5000 && !labelled) {
+            console.log(`::error::This PR changes ${lines} lines, over the 5,000 limit. Split it, or have a maintainer label it large-pr and say in the description why it can't be split.`);
+            process.exit(1);
+          }
+          if (lines > 5000) {
+            console.log(`::warning::This PR changes ${lines} lines; it is labelled large-pr, so the description must say why it can't be split.`);
+          } else if (lines > 2000) {
+            console.log(`::warning::This PR changes ${lines} lines. Keep PRs under 2,000 lines where possible.`);
+          } else {
+            console.log(`This PR changes ${lines} lines.`);
+          }
+          JS
 
   label:
     runs-on: ubuntu-latest

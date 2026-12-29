@@ -34,6 +34,9 @@ This skill checks and updates the GitHub PR **only** — it must NOT write any f
 
 1. Analyze the commits and diff stats above to understand what changed. If the PR's base is not
    `master` (a stacked PR), diff against its base instead.
+   If the PR is over 2,000 lines without generated files, and any package is at 1.0.0 or later,
+   tell the user; over 5,000 it fails CI unless a maintainer labels it `large-pr`, and the
+   description's **Additional Notes** must say why it can't be split (standards 2.4).
 2. Read the key changed files to understand the changes in detail (focus on non-generated files;
    skip lockfiles, bundled OpenAPI output and generated clients).
 3. Fill in the sections of the PR template above:

@@ -73,9 +73,19 @@ section it belongs to, or move it to `docs/`.
 - PR descriptions are written with the [`pr-description`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/pr-description/SKILL.md)
   skill and kept under 5,000 characters. Sections the template marks **REQUIRED** are always
   filled in; an **OPTIONAL** section with nothing to say is removed.
+- **PR size.** Once any package in the repository is at 1.0.0 or later, a PR changes at most
+  **5,000 lines**, and is kept under **2,000** where possible. While every package is below 1.0.0,
+  the product isn't in production and a PR may be any size.
+  - Lines are additions plus deletions, without generated files: `package-lock.json`, Prisma
+    migrations, `openapi/bundled-openapi.yaml`, `CHANGELOG.md`, test snapshots and, in this
+    repository, `plugins/*/standards/`.
+  - A maintainer may open a PR over 5,000 lines by labelling it `large-pr` and saying in its
+    description why it can't be split.
+  - An AI agent doesn't open or grow a PR past 5,000 lines without the explicit approval of the
+    developer it works for; it proposes how to split the work instead.
 - `.github/workflows/labels.yml` (copy it from this repository) fails a PR whose branch name or
-  title breaks these rules, and labels it `feature`, `bugfix`, `hotfix` or `chore` from the branch
-  prefix.
+  title breaks these rules, or that is over 5,000 lines without the `large-pr` label, and warns on
+  one over 2,000. It labels the PR `feature`, `bugfix`, `hotfix` or `chore` from the branch prefix.
 
 ## 2.5 CODEOWNERS
 
