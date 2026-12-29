@@ -71,3 +71,5 @@ number and an entry in this changelog.
    code, and take `no-restricted-paths` from `eslint-plugin-import-x`, replacing
    `eslint-plugin-import` and its `import/` rule prefix (6.2). Component files were already PascalCase under the code style; rename any that aren't.
 6. Run the type check as `npm run check` in CI (8.1).
+7. Rename the job in `.github/workflows/version-plan-check.yml` to `version-plan-check`, the name
+   the `master` ruleset requires.
