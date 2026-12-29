@@ -9,13 +9,13 @@ Applies to: **service repositories**. The
 
 The server package's `src/` has these files at the top:
 
-| File         | Holds                                                                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preload.ts` | Loads `.env`. **The first import of every entry point** (server, CLI, seed, tests), because the logger reads its configuration when it loads             |
-| `env.ts`     | The one Zod schema for every environment variable. Invalid configuration stops the process at start with a clear error. Nothing else reads `process.env` |
-| `app.ts`     | Builds the Express app (middleware and routes) without listening, so tests can build it too                                                              |
-| `worker.ts`  | Background work: queues, outbox processing, scheduled jobs                                                                                               |
-| `index.ts`   | The entry point. Reads `ROLE` and starts the API, the worker, or both                                                                                    |
+| File         | Holds                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preload.ts` | Loads `.env`. **The first import of every entry point** (server, CLI, seed, tests), because the logger reads its configuration when it loads                                                                                                                      |
+| `env.ts`     | The one Zod schema for every environment variable. Invalid configuration stops the process at start with a clear error. Nothing else in `src/` reads `process.env`, except `telemetry/`, which loads with `node --import` before `preload.ts` and `env.ts` (5.12) |
+| `app.ts`     | Builds the Express app (middleware and routes) without listening, so tests can build it too                                                                                                                                                                       |
+| `worker.ts`  | Background work: queues, outbox processing, scheduled jobs                                                                                                                                                                                                        |
+| `index.ts`   | The entry point. Reads `ROLE` and starts the API, the worker, or both                                                                                                                                                                                             |
 
 `ROLE` is `all` (default), `api` or `worker`:
 

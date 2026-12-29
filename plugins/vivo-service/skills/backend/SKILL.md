@@ -254,7 +254,8 @@ For services that push live updates (`templates/service/packages/exampleo/src/we
 ## Environment, Logging, Telemetry
 
 - One schema, `src/env.ts`, default export `env`. Add a variable with a Zod type and a default;
-  empty values count as unset. Never read `process.env` elsewhere. Document it in
+  empty values count as unset. Never read `process.env` elsewhere in `src/`;
+  only `telemetry/`, which loads with `node --import` before `env.ts`, does. Document it in
   `docs/configuration.md` and `.env.example`.
 - Pino, object first: `logger.info({ projectId }, "msg")`; errors under `err`
   (`logger.error({ err }, "msg")`). `request_id` is added during a request, `trace_id` and
@@ -307,7 +308,7 @@ data comes from Zeteo, read-only, and an integration that needs credentials is t
 - Never call Tereo or any HTTP API inside a transaction, or send audit/events after commit by HTTP
 - Never put `requireAuth` on individual routes, or a public API route outside `/v1` (`health/` and
   `well-known/` stay at the root)
-- Never read `process.env` outside `env.ts`; never write raw SQL without the schema prefix
+- Never read `process.env` in `src/` outside `env.ts` (and `telemetry/`, which loads first); never write raw SQL without the schema prefix
 - Never use `any`: `unknown` and narrow
 - Never fetch a user-supplied URL except through the SSRF guard; never return or log a secret
 - Never keep state another pod needs in memory; never leave a cache unbounded

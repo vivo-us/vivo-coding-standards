@@ -18,7 +18,7 @@ number and an entry in this changelog.
   5,000 lines, and under 2,000 where possible, not counting generated files. A maintainer may go
   over with the `large-pr` label and a reason in the description; an AI agent needs the developer's
   explicit approval. `labels.yml` enforces it. Below 1.0.0, PRs may be any size.
-- **New back-end rules.** Nothing but `env.ts` reads `process.env` (5.1). Request body schemas are
+- **New back-end rules.** Nothing in `src/` but `env.ts` reads `process.env`, apart from `telemetry/`, which loads before it (5.1). Request body schemas are
   strict, `z.strictObject`, so an unknown field is a `400` (5.3). A row other rows or audit entries
   refer to is archived (`archivedAt`), not deleted, and changing it is refused with
   `409 resource_archived` (5.6). The caller's organization comes from the verified token, never a
@@ -68,7 +68,7 @@ number and an entry in this changelog.
    copies' project blocks said that `CLAUDE.md` doesn't into `CLAUDE.md`, with the ports (9.1).
 3. Add `vivo-standards.json` with `"type": "II"` (or `"library"`), `"standardsVersion": "1.0.0"` and
    the outside systems the code calls (12.3).
-4. Services: read configuration only through `env.ts` (5.1), make request body schemas
+4. Services: read configuration in `src/` only through `env.ts`, apart from `telemetry/` (5.1), make request body schemas
    `z.strictObject` (5.3), archive rather than delete rows others refer to (5.6), and take the
    organization only from the token (5.7).
 5. UIs: move to `react-router` v8 (6.3); add component tests where there are none, with the Tereo and socket stand-ins in

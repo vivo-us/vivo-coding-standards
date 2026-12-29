@@ -66,7 +66,8 @@ commas. Run `npm run format`; don't hand-format.
 ## DON'T
 
 - Don't use `any`; and, as a recommendation, don't cast with `as` to get past a type error
-- In a service, don't read `process.env` outside the env schema (standards 5.1)
+- In a service, don't read `process.env` in `src/` outside the env schema; `telemetry/`, which
+  loads before it, is the one exception (standards 5.1)
 - Don't log an error's message instead of the error
 
 Related skills: `comments`, `dev`, `backend`, `ui`.
