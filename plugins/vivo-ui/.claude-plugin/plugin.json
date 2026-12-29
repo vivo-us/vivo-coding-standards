@@ -1,6 +1,6 @@
 {
   "name": "vivo-ui",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "VIVO coding standards for React UIs: layout, feature boundaries, kosmeo-ui, sign-in, live updates and UI tests.",
   "author": {
     "name": "VIVO"

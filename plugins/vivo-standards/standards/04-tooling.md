@@ -2,8 +2,8 @@
 
 Applies to: **every repository**. The full reference for formatting, naming, error handling,
 imports and CSS is [code-style.md](code-style.md); this section lists the requirements. The
-[`code-style`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/code-style/SKILL.md), [`comments`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/comments/SKILL.md) and
-[`dev`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/dev/SKILL.md) skills carry the detail.
+[`code-style`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/code-style/SKILL.md), [`comments`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/comments/SKILL.md) and
+[`dev`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/dev/SKILL.md) skills carry the detail.
 
 ## 4.1 Monorepo, TypeScript, ESM
 
@@ -58,7 +58,7 @@ possible. A repository doesn't wait for a standards upgrade to take a security r
 
 ## 4.5 Comments
 
-Every repository has the [`comments`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/comments/SKILL.md) skill. In short: a comment
+Every repository has the [`comments`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/comments/SKILL.md) skill. In short: a comment
 explains why the code at that spot is the way it is. No narration of the process, no doc blocks
 that just restate the code, no change history.
 
@@ -94,7 +94,7 @@ Applies to every package published to npm.
 ## 4.7 Shared scripts
 
 The scripts behind the required checks have **one canonical copy**, in this repository's
-[`shared/scripts/`](https://github.com/vivo-us/vivo-coding-standards/tree/master/shared/scripts/). Every repository carries identical copies at
+[`shared/scripts/`](https://github.com/vivo-us/vivo-coding-standards/tree/v1.0.0/shared/scripts/). Every repository carries identical copies at
 `scripts/<name>`. A diff against this repository shows drift; a change goes here first and is then
 copied out.
 
@@ -149,5 +149,5 @@ Applies to every package with code. Services add 5.11; UIs add 6.6 and 6.7.
     `it("returns 404 for a project in another organization")`.
 - Published packages add type tests and README examples (4.6).
 
-The [`test`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/test/SKILL.md) and [`published-packages`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/published-packages/SKILL.md)
+The [`test`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/test/SKILL.md) and [`published-packages`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/published-packages/SKILL.md)
 skills carry the detail.

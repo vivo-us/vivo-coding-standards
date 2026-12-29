@@ -15,12 +15,12 @@ Every repository has a `CLAUDE.md` at the root with these sections, in this orde
    test, with the ports they use. The shared skills (9.2) point here for them.
 5. **What not to do**: the mistakes this repository has seen.
 
-The templates' `CLAUDE.md` files ([service](https://github.com/vivo-us/vivo-coding-standards/blob/master/templates/service/CLAUDE.md), [library](https://github.com/vivo-us/vivo-coding-standards/blob/master/templates/library/CLAUDE.md)) are the model.
+The templates' `CLAUDE.md` files ([service](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/templates/service/CLAUDE.md), [library](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/templates/library/CLAUDE.md)) are the model.
 
 ## 9.2 Skills
 
 The shared skills are published as **Claude Code plugins** from this repository's marketplace,
-`vivo` ([`.claude-plugin/marketplace.json`](https://github.com/vivo-us/vivo-coding-standards/blob/master/.claude-plugin/marketplace.json)). A repository doesn't copy
+`vivo` ([`.claude-plugin/marketplace.json`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/.claude-plugin/marketplace.json)). A repository doesn't copy
 them; it enables the plugins that apply to it, and every developer and CodeHQ machine gets the
 latest released version automatically.
 
