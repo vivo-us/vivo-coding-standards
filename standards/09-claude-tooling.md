@@ -12,30 +12,56 @@ Every repository has a `CLAUDE.md` at the root with these sections, in this orde
 3. **Key conventions**: the rules an agent must follow in this repository: links to
    these standards plus anything specific to the repo.
 4. **Local development**: the exact commands to install, start dependencies, migrate, run and
-   test.
+   test, with the ports they use. The shared skills (9.2) point here for them.
 5. **What not to do**: the mistakes this repository has seen.
 
 The templates' `CLAUDE.md` files ([service](../templates/service/CLAUDE.md), [library](../templates/library/CLAUDE.md)) are the model.
 
 ## 9.2 Skills
 
-Skills live in `.claude/skills/<name>/SKILL.md`. The **canonical copies are in this repository**,
-under [`skills/`](../skills/) (see the [README's Skills section](../README.md#skills)). A repository copies the skills that apply to it, fills in
-the marked project-specific parts, and keeps the rest identical, so a diff against this repository
-shows any drift.
+The shared skills are **Claude Code plugins** published from this repository's marketplace, `vivo`
+([`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json)). A repository doesn't copy
+them; it enables the plugins that apply to it, and every developer and CodeHQ machine gets the
+latest released version automatically.
 
-| Skill                                                                                                  | Required in                                                       |
-| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `comments`, `code-style`, `pr-description`, `repository`, `licensing`, `security`, `standards-upgrade` | Every repository                                                  |
-| `dev`, `test`, `ci`                                                                                    | Every repository (templates; each repo fills in its own commands) |
-| `published-packages`                                                                                   | Repositories that publish to npm (4.6)                            |
-| `releases`                                                                                             | Repositories that publish (section 7)                             |
-| `routes`, `backend`, `openapi`, `outbox`, `new-feature`, `docs`, `service-test`, `application-types`   | Services                                                          |
-| `ui`, `ui-test`                                                                                        | Repositories with a UI                                            |
+| Plugin           | Skills                                                                                                                                                        | Enabled in             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `vivo-standards` | `licensing`, `repository`, `pr-description`, `comments`, `code-style`, `dev`, `test`, `published-packages`, `releases`, `ci`, `security`, `standards-upgrade` | Every repository       |
+| `vivo-service`   | `backend`, `routes`, `openapi`, `outbox`, `docs`, `service-test`, `new-feature`, `application-types`                                                          | Services               |
+| `vivo-ui`        | `ui`, `ui-test`                                                                                                                                               | Repositories with a UI |
 
-Each skill covers one section of these standards, and its description starts with that section
-(`Front end: Section 6.`), so an agent can tell which rules it carries. `new-feature` is the one
-exception: a checklist across sections 5, 6 and 7 that points to the skill for each step.
+- **In the repository.** `.claude/settings.json` names the marketplace, with auto-update on, and
+  enables the plugins:
 
-A repository may add skills of its own. If a repo's change to a shared skill would help everyone,
-change it here first, then copy it back.
+  ```json
+  {
+    "extraKnownMarketplaces": {
+      "vivo": {
+        "source": {
+          "source": "github",
+          "repo": "vivo-us/vivo-coding-standards"
+        },
+        "autoUpdate": true
+      }
+    },
+    "enabledPlugins": { "vivo-standards@vivo": true, "vivo-service@vivo": true }
+  }
+  ```
+
+- **On each machine.** Enabling a plugin in a repository doesn't install it. Each developer installs
+  the plugins once, for every repository (`/plugin install vivo-standards@vivo`, and the others they
+  work with); setting up a CodeHQ machine installs all three.
+- **Versions.** The plugins carry the standards version and update when it changes. A repository
+  can follow an older version: the `vivo-standards` plugin's session hook compares the plugins'
+  version with `standardsVersion` in `vivo-standards.json` (12.3) and gives Claude the changelog
+  entries released since, which don't apply to the repository until it upgrades.
+- **Repository facts.** The skills are the same in every repository. What is specific to one (its
+  packages, ports, commands, areas) is in its `CLAUDE.md` (9.1) and in the files the skills name
+  (`package.json`, `nx.json`, `.github/workflows/ci.yml`).
+- Each skill covers one section of these standards, and its description starts with that section
+  (`Front end: Section 6.`), so an agent can tell which rules it carries. `new-feature` is the one
+  exception: a checklist across sections 5, 6 and 7 that points to the skill for each step.
+
+A repository may add skills of its own in `.claude/skills/`, with names that don't collide with the
+shared ones. A change to a shared skill is made here, and reaches every repository with the next
+release.

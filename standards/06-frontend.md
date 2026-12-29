@@ -1,6 +1,6 @@
 # 6. Front-end
 
-Applies to: **every React UI**, both a service's UI and a library's demo app. The [`ui`](../skills/ui/SKILL.md) skill carries the detail, and [`ui-test`](../skills/ui-test/SKILL.md) the
+Applies to: **every React UI**, both a service's UI and a library's demo app. The [`ui`](../plugins/vivo-ui/skills/ui/SKILL.md) skill carries the detail, and [`ui-test`](../plugins/vivo-ui/skills/ui-test/SKILL.md) the
 tests.
 
 ## 6.1 Bulletproof React layout
@@ -91,4 +91,4 @@ required for a Type I application, [12.4](12-application-types.md#124-what-type-
 - Tests find elements by role and accessible name, act through `userEvent`, and mock the network at
   the axios boundary, never the `@kosmeo-ui/react` or `@tereo-io/react` components.
 
-The [`ui-test`](../skills/ui-test/SKILL.md) skill carries the detail of 6.6 and 6.7.
+The [`ui-test`](../plugins/vivo-ui/skills/ui-test/SKILL.md) skill carries the detail of 6.6 and 6.7.

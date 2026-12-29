@@ -1,0 +1,24 @@
+{
+  "name": "vivo",
+  "owner": {
+    "name": "VIVO"
+  },
+  "description": "The VIVO coding standards as Claude Code plugins. Every repository enables vivo-standards; services add vivo-service, and repositories with a UI add vivo-ui.",
+  "plugins": [
+    {
+      "name": "vivo-standards",
+      "source": "./plugins/vivo-standards",
+      "description": "VIVO coding standards for every repository: licensing, repository, tooling, tests, published packages, releases, CI, security and upgrades."
+    },
+    {
+      "name": "vivo-service",
+      "source": "./plugins/vivo-service",
+      "description": "VIVO coding standards for services: back end, routes, OpenAPI, outbox, docs, service tests, new features and application types."
+    },
+    {
+      "name": "vivo-ui",
+      "source": "./plugins/vivo-ui",
+      "description": "VIVO coding standards for React UIs: layout, feature boundaries, kosmeo-ui, sign-in, live updates and UI tests."
+    }
+  ]
+}

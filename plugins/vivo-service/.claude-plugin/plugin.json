@@ -1,0 +1,11 @@
+{
+  "name": "vivo-service",
+  "version": "0.0.0",
+  "description": "VIVO coding standards for services: back end, routes, OpenAPI, outbox, docs, service tests, new features and application types.",
+  "author": {
+    "name": "VIVO"
+  },
+  "homepage": "https://github.com/vivo-us/vivo-coding-standards",
+  "repository": "https://github.com/vivo-us/vivo-coding-standards",
+  "license": "Apache-2.0"
+}

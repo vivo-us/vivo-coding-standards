@@ -1,7 +1,7 @@
 # 7. Releases
 
 Applies to: **every repository that publishes** an npm package or a container image. The
-[`releases`](../skills/releases/SKILL.md) skill carries the detail.
+[`releases`](../plugins/vivo-standards/skills/releases/SKILL.md) skill carries the detail.
 
 ## 7.1 Version plans
 

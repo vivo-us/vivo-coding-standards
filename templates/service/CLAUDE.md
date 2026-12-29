@@ -45,7 +45,8 @@ tests' Postgres, Redis and Tereo), `charts/exampleo`, `scripts/`.
 ## Key conventions
 
 - The [VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards) apply in full;
-  the skills in `.claude/skills/` carry them (each skill's description names its section).
+  the `vivo-standards`, `vivo-service` and `vivo-ui` Claude Code plugins carry them as skills
+  (`.claude/settings.json`; each skill's description names its section).
 
 <!-- @type1-start -->
 

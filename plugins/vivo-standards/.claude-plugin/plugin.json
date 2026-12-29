@@ -1,0 +1,11 @@
+{
+  "name": "vivo-standards",
+  "version": "0.0.0",
+  "description": "VIVO coding standards for every repository: licensing, repository, tooling, tests, published packages, releases, CI, security and upgrades.",
+  "author": {
+    "name": "VIVO"
+  },
+  "homepage": "https://github.com/vivo-us/vivo-coding-standards",
+  "repository": "https://github.com/vivo-us/vivo-coding-standards",
+  "license": "Apache-2.0"
+}

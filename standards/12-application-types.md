@@ -1,7 +1,7 @@
 # 12. Application types
 
 Applies to: **every service repository**. Libraries have no type and follow sections 1–11. The
-[`application-types`](../skills/application-types/SKILL.md) skill carries the detail.
+[`application-types`](../plugins/vivo-service/skills/application-types/SKILL.md) skill carries the detail.
 
 ## 12.1 Type I and Type II
 

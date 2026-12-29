@@ -16,6 +16,11 @@ number and an entry in this changelog.
   12.5 gives the dev team; Type II is everything else. Every repository records its type and
   standards version in `vivo-standards.json` (12.3). `node scripts/new-repo.ts --kind service --type 1` generates a
   Type I application, whose chart runs one pod (`singlePod: true`).
+- **Skills as plugins (9.2).** The shared skills are no longer copied into repositories: they are
+  three Claude Code plugins from this repository's `vivo` marketplace (`vivo-standards`,
+  `vivo-service`, `vivo-ui`), enabled in each repository's `.claude/settings.json` and updated with
+  every release. A session hook lists the changes released since the repository's
+  `standardsVersion`, which don't apply to it until it upgrades.
 - **One skill per section.** Each skill covers one section and its description starts with it
   (`Front end: Section 6.`). New skills: `licensing`, `repository`, `code-style`,
   `published-packages`, `releases`, `ci`, `security`, `service-test`, `ui-test`,
@@ -26,9 +31,10 @@ number and an entry in this changelog.
 
 1. Set `engines.node` to `^26.15.1` (services), `.nvmrc` to `26.15.1`, and Docker base images to
    `node:26.15.1-alpine` or later.
-2. Copy the new skills that apply (standards 9.2), replace `test` and `dev` with the new copies,
-   and move the `test` content into `service-test`, `published-packages` and `ui-test` as they
-   apply.
+2. Delete the copies of the shared skills in `.claude/skills/`, commit a `.claude/settings.json`
+   that enables the VIVO plugins (standards 9.2), and install them (`/plugin install
+   vivo-standards@vivo`, and `vivo-service` and `vivo-ui` as they apply). Move anything the old
+   copies' project blocks said that `CLAUDE.md` doesn't into `CLAUDE.md` (9.1).
 3. Add component tests to a UI that has none (6.7).
 4. Add `vivo-standards.json` with `"type": "II"` (or `"library"`), `"standardsVersion": "1.0.0"` and
    the outside systems the code calls (12.3).

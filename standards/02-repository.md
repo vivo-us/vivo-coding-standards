@@ -1,7 +1,7 @@
 # 2. Repository files and GitHub settings
 
 Applies to: **every repository**, except where a rule is marked open source only. The
-[`repository`](../skills/repository/SKILL.md) and [`pr-description`](../skills/pr-description/SKILL.md)
+[`repository`](../plugins/vivo-standards/skills/repository/SKILL.md) and [`pr-description`](../plugins/vivo-standards/skills/pr-description/SKILL.md)
 skills carry the detail.
 
 ## 2.1 Required files
@@ -14,6 +14,7 @@ skills carry the detail.
 | `SECURITY.md`                      | [Section 10](10-security.md)                                                                                   |
 | `CLAUDE.md`                        | [Section 9](09-claude-tooling.md)                                                                              |
 | `vivo-standards.json`              | The repository's type and standards version ([12.3](12-application-types.md#123-the-project-file))             |
+| `.claude/settings.json`            | The VIVO plugins this repository enables ([9.2](09-claude-tooling.md#92-skills))                               |
 | `.nvmrc`                           | The Node major version used for development ([Section 4](04-tooling.md))                                       |
 | `.editorconfig`                    | 2-space indent, LF, UTF-8, trim trailing whitespace, final newline                                             |
 | `.github/CODEOWNERS`               | 2.5                                                                                                            |
@@ -69,7 +70,7 @@ section it belongs to, or move it to `docs/`.
 - Every repository has `.github/pull_request_template.md` with these sections: **Description**,
   **Changes Made**, **Version Plan** (with the repo's own list of packages that need one),
   **Testing**, **Additional Notes**.
-- PR descriptions are written with the [`pr-description`](../skills/pr-description/SKILL.md)
+- PR descriptions are written with the [`pr-description`](../plugins/vivo-standards/skills/pr-description/SKILL.md)
   skill and kept under 5,000 characters. Sections the template marks **REQUIRED** are always
   filled in; an **OPTIONAL** section with nothing to say is removed.
 - `.github/workflows/labels.yml` (copy it from this repository) fails a PR whose branch name or

@@ -90,6 +90,11 @@ jobs:
             npx nx release --skip-publish --first-release
           fi
 
+      # The plugins carry the standards version and vivo-standards a copy of the changelog.
+      - name: Bring the plugins to the new version
+        if: steps.check-plans.outputs.has_plans == 'true'
+        run: node scripts/plugins.ts --write
+
       - name: Sync lockfile to bumped versions
         if: steps.check-plans.outputs.has_plans == 'true'
         run: npm install --package-lock-only
@@ -101,7 +106,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rm -f .nx/version-plans/*.md
-          git add package.json CHANGELOG.md package-lock.json .nx/version-plans/
+          git add package.json CHANGELOG.md package-lock.json .nx/version-plans/ \
+            plugins/*/.claude-plugin/plugin.json plugins/vivo-standards/CHANGELOG.md
 
           if git diff --staged --quiet; then
             echo "No version changes to commit."

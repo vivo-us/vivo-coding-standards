@@ -1,7 +1,7 @@
 # 10. Security
 
 Applies to: **every repository**, except where a rule is marked open source only. The
-[`security`](../skills/security/SKILL.md) skill carries the detail.
+[`security`](../plugins/vivo-standards/skills/security/SKILL.md) skill carries the detail.
 
 ## 10.1 Reporting vulnerabilities _(open source only; see [11](11-closed-source.md))_
 

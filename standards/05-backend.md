@@ -1,9 +1,9 @@
 # 5. Back-end services
 
 Applies to: **service repositories**. The
-[`routes`](../skills/routes/SKILL.md), [`backend`](../skills/backend/SKILL.md),
-[`openapi`](../skills/openapi/SKILL.md), [`outbox`](../skills/outbox/SKILL.md), [`docs`](../skills/docs/SKILL.md) and
-[`new-feature`](../skills/new-feature/SKILL.md) skills carry the detail.
+[`routes`](../plugins/vivo-service/skills/routes/SKILL.md), [`backend`](../plugins/vivo-service/skills/backend/SKILL.md),
+[`openapi`](../plugins/vivo-service/skills/openapi/SKILL.md), [`outbox`](../plugins/vivo-service/skills/outbox/SKILL.md), [`docs`](../plugins/vivo-service/skills/docs/SKILL.md) and
+[`new-feature`](../plugins/vivo-service/skills/new-feature/SKILL.md) skills carry the detail.
 
 ## 5.1 Entry files and `ROLE`
 
@@ -155,7 +155,7 @@ Services follow [4.8](04-tooling.md#48-tests), and add:
   archive, …), each with a role, and tests get real tokens for them with the client-credentials
   grant. Each client acts as its own service-account user.
 
-The [`service-test`](../skills/service-test/SKILL.md) skill carries the detail.
+The [`service-test`](../plugins/vivo-service/skills/service-test/SKILL.md) skill carries the detail.
 
 ## 5.12 Deployment
 
@@ -342,4 +342,4 @@ For services that push live updates to browsers.
   code is organized.
 - `docs/configuration.md` lists every environment variable with its default and meaning.
 - `docs/errors.md` lists the error codes (5.15).
-- The [`docs`](../skills/docs/SKILL.md) skill says how these pages are written.
+- The [`docs`](../plugins/vivo-service/skills/docs/SKILL.md) skill says how these pages are written.

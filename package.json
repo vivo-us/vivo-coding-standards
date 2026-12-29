@@ -16,7 +16,9 @@
     "shared:write": "node scripts/shared-files.ts --write",
     "new-repo": "node scripts/new-repo.ts",
     "version-plan": "nx release plan",
-    "version-plan:check": "nx release plan:check"
+    "version-plan:check": "nx release plan:check",
+    "plugins:check": "node scripts/plugins.ts --check",
+    "plugins:write": "node scripts/plugins.ts --write"
   },
   "devDependencies": {
     "@nx/js": "24.1.0",

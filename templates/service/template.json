@@ -27,8 +27,6 @@
       "packages/exampleo/src/tests/utils/ui.unit.test.ts",
       "packages/exampleo/src/tests/fixtures/ui-dist",
       "packages/exampleo/docs/ui.md",
-      ".claude/skills/ui",
-      ".claude/skills/ui-test",
       "packages/exampleo-ui",
       "packages/exampleo-e2e",
       "scripts/ci/test-e2e.ts"
@@ -40,16 +38,13 @@
         "scripts.e2e:browsers",
         "scripts.test:e2e"
       ],
-      "nx.json": ["release.groups.core.projects.1"]
+      "nx.json": ["release.groups.core.projects.1"],
+      ".claude/settings.json": ["enabledPlugins.vivo-ui@vivo"]
     }
   },
   "noUiSkipSteps": ["e2e:browsers", "test:e2e"],
   "type1": {
-    "deleteFiles": [
-      ".claude/skills/published-packages",
-      "packages/exampleo-e2e",
-      "scripts/ci/test-e2e.ts"
-    ],
+    "deleteFiles": ["packages/exampleo-e2e", "scripts/ci/test-e2e.ts"],
     "jsonDelete": {
       "package.json": ["scripts.e2e:browsers", "scripts.test:e2e"],
       "nx.json": ["release.groups.sdk"],

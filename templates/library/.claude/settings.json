@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "vivo": {
+      "source": {
+        "source": "github",
+        "repo": "vivo-us/vivo-coding-standards"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "vivo-standards@vivo": true
+  }
+}

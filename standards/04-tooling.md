@@ -2,8 +2,8 @@
 
 Applies to: **every repository**. The full reference for formatting, naming, error handling,
 imports and CSS is [code-style.md](code-style.md); this section lists the requirements. The
-[`code-style`](../skills/code-style/SKILL.md), [`comments`](../skills/comments/SKILL.md) and
-[`dev`](../skills/dev/SKILL.md) skills carry the detail.
+[`code-style`](../plugins/vivo-standards/skills/code-style/SKILL.md), [`comments`](../plugins/vivo-standards/skills/comments/SKILL.md) and
+[`dev`](../plugins/vivo-standards/skills/dev/SKILL.md) skills carry the detail.
 
 ## 4.1 Monorepo, TypeScript, ESM
 
@@ -53,7 +53,7 @@ libraries' minimum once the oldest LTS reaches end-of-life.
 
 ## 4.5 Comments
 
-Every repository carries the [`comments`](../skills/comments/SKILL.md) skill. In short: a comment
+Every repository has the [`comments`](../plugins/vivo-standards/skills/comments/SKILL.md) skill. In short: a comment
 explains why the code at that spot is the way it is. No narration of the process, no doc blocks
 that just restate the code, no change history.
 
@@ -144,5 +144,5 @@ Applies to every package with code. Services add 5.11; UIs add 6.6 and 6.7.
     `it("returns 404 for a project in another organization")`.
 - Published packages add type tests and README examples (4.6).
 
-The [`test`](../skills/test/SKILL.md) and [`published-packages`](../skills/published-packages/SKILL.md)
+The [`test`](../plugins/vivo-standards/skills/test/SKILL.md) and [`published-packages`](../plugins/vivo-standards/skills/published-packages/SKILL.md)
 skills carry the detail.
