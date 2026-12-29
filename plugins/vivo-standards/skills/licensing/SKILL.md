@@ -69,7 +69,7 @@ from the allowed column.
 | `package.json`    | `"license": "Apache-2.0"`, private packages too | `"license": "UNLICENSED"`              |
 | `CONTRIBUTING.md` | The contribution-license line (1.4)             | No contribution-license line           |
 
-If GitHub stops detecting Apache-2.0, the `LICENSE` text has been edited: restore the original.
+If GitHub doesn't detect Apache-2.0, the `LICENSE` text was edited: restore the original.
 
 ## DO
 

@@ -20,7 +20,7 @@ paths:
 # Documentation
 
 A service documents itself in `packages/<service>/docs/` (standards 5.17): one page per area, plus
-`configuration.md` and `errors.md`. The pages describe how the service **behaves now**; they change
+`configuration.md` and `errors.md`. The pages describe how the service **behaves**; they change
 in the same PR as the code that changes the behaviour.
 
 Worked example: the service template in the
@@ -114,7 +114,7 @@ There is no `packages/<service>/README.md` or `CLAUDE.md`: the root files cover 
 
 ## Writing Rules
 
-- Describe the code as it is. When a page no longer matches the code, fix the page to match the
+- Describe the code as it is. When a page doesn't match the code, fix the page to match the
   code; don't copy a stale pattern.
 - Only touch the pages a change affects.
 - A rule stated once: a page links to the page that owns a topic instead of repeating it (the

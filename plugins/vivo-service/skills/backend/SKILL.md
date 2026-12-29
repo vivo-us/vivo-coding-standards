@@ -59,7 +59,7 @@ packages/<service>/
   `NotFoundError` → `errorHandler` (`templates/service/packages/exampleo/src/app.ts`).
 - `index.ts` starts by `ROLE`: `api` serves HTTP and sockets, `worker` runs jobs and answers
   `/health/live` and `/health/ready` on `WORKER_HEALTH_PORT`, `all` does both. One image runs all
-  three. A service with no background work yet still has `worker.ts`.
+  three. A service with no background work has `worker.ts` too.
 
 ## Validation
 
@@ -76,7 +76,7 @@ packages/<service>/
 - **Standard protocols** (5.15): an endpoint that implements a published protocol (OAuth 2.0 and
   OpenID Connect, SCIM 2.0 and the like) follows that specification where it differs from this
   section or 5.13: its error body, status codes, pagination, conditional requests and idempotency.
-  It still returns `X-Request-Id`. Its OpenAPI operation names the RFC, and the convention tests
+  It returns `X-Request-Id` too. Its OpenAPI operation names the RFC, and the convention tests
   (`errorCodes`, idempotency, pagination) list it as an exception by path, with the RFC as the
   reason.
 - **Errors**: throw the classes in `utils/errors.ts`, never `res.status(…).json(…)`. The body is
@@ -194,7 +194,7 @@ Where `requireAuth` is mounted is in `src/routes/v1/index.ts`; where finer acces
 
 - Every call to a third-party API goes through `@dianemo/core` (rate limits, retries). Integrations
   with a specific vendor belong in dianemo-plugins, one package per vendor, never in the service.
-  Protocol clients (OIDC, SMTP) and webhook delivery don't use it, but still go through the SSRF
+  Protocol clients (OIDC, SMTP) and webhook delivery don't use it, but go through the SSRF
   guard.
 - A request to a **URL a user supplied** goes through the SSRF guard (`utils/ssrfGuard.ts`): it
   refuses private, loopback, link-local and metadata addresses after DNS and on every redirect,
@@ -287,8 +287,9 @@ Follow the `new-feature` skill: declaration → model and migration → `utils/d
 A Type I application (standards 12) follows all of this except what 12.4 lists (the
 `application-types` skill has the whole list): its chart runs one Deployment with `ROLE=all` and one
 replica, with no worker Deployment, PodDisruptionBudget or anti-affinity and no stated Postgres or
-Redis availability, and its SDK is private. It holds no credential for an outside system: shared data comes from Zeteo, read-only, and an
-integration that needs credentials is the dev team's (12.5).
+Redis availability, and its SDK is private. It holds no credential for an outside system: shared
+data comes from Zeteo, read-only, and an integration that needs credentials is the dev team's
+(12.5).
 
 ## DO
 

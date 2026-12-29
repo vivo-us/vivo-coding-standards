@@ -3,8 +3,8 @@
 ## 3.1 Product names (recommended)
 
 VIVO's open-source products are named with Greek-derived words ending in **-eo** (for example,
-tereo). New products are encouraged, not required, to follow this.
-When a product follows it, its README's first paragraph gives the word's meaning.
+tereo). New products are encouraged, not required, to follow this. When a product follows it, its
+README's first paragraph gives the word's meaning.
 
 Names are lowercase in package names and repository names, and capitalized in prose ("Tereo").
 A Type I application's repository is named `uba-<name>` ([12.5](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/12-application-types.md#125-type-i-rules)).

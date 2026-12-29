@@ -20,7 +20,7 @@ const compare = (a, b) => {
 };
 
 const projectFile = path.join(projectDir, "vivo-standards.json");
-// Not a VIVO repository, or one that predates the project file: say nothing.
+// Not a VIVO repository, or one without a project file: say nothing.
 if (!existsSync(projectFile)) process.exit(0);
 
 let followed;

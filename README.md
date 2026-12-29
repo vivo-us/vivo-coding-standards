@@ -29,7 +29,7 @@ Every rule applies to every repository unless it is marked _open source only_; [
 ## Templates
 
 Complete, runnable repositories that follow every standard here, for a made-up product called
-`exampleo`. Start a new repository from one instead of copying from existing products.
+`exampleo`. Start a new repository from one.
 
 | Template                                 | What it is                                                                          |
 | ---------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -129,7 +129,7 @@ release.
 
 ## Current state
 
-- Sections 1–12 written. Versioned from 1.0.0 (Nx version plans, [CHANGELOG.md](CHANGELOG.md)).
+- Sections 1–12 written, versioned with Nx version plans ([CHANGELOG.md](CHANGELOG.md)).
 - Templates: `library` complete (open and closed source); `service` server, SDK, chart and CI
   complete, UI and end-to-end tests in progress.
 - Shared skills: `licensing`, `repository`, `pr-description`, `comments`, `code-style`, `security`,

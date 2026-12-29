@@ -52,14 +52,14 @@ Every repository, services and libraries, has `vivo-standards.json` at the root:
 
 A Type I application follows sections 1–11 except:
 
-| Rule                                                       | For Type I                                                                                                                                                                                                                                                                                          |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 3.3: `@<name>-io/sdk`, `-react` and `-mcp` packages        | The SDK stays, as a **private** workspace package that the server and UI share types through; it isn't published and has no release group. No `-react` or `-mcp` package. An application others depend on is Type II (12.2). So 4.6 and 7.5 don't apply, and the only release group (7.3) is `core` |
-| 5.13: _Helm chart defaults for production_ and _Databases_ | The chart runs one Deployment with `ROLE=all` and one replica, with probes and resource requests and limits; no separate worker Deployment, PodDisruptionBudget or anti-affinity, and no stated Postgres or Redis availability                                                                      |
-| 6.6: End-to-end tests                                      | Not required                                                                                                                                                                                                                                                                                        |
-| 6.7: Component tests                                       | Recommended, not required                                                                                                                                                                                                                                                                           |
+| Rule                                                       | For Type I                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3.3: `@<name>-io/sdk`, `-react` and `-mcp` packages        | The SDK is kept as a **private** workspace package that the server and UI share types through; it isn't published and has no release group. No `-react` or `-mcp` package. An application others depend on is Type II (12.2). So 4.6 and 7.5 don't apply, and the only release group (7.3) is `core` |
+| 5.13: _Helm chart defaults for production_ and _Databases_ | The chart runs one Deployment with `ROLE=all` and one replica, with probes and resource requests and limits; no separate worker Deployment, PodDisruptionBudget or anti-affinity, and no stated Postgres or Redis availability                                                                       |
+| 6.6: End-to-end tests                                      | Not required                                                                                                                                                                                                                                                                                         |
+| 6.7: Component tests                                       | Recommended, not required                                                                                                                                                                                                                                                                            |
 
-Everything else applies unchanged, including releases and image publishing (section 7), the Helm
+Everything else applies, including releases and image publishing (section 7), the Helm
 chart (5.12), Redis, idempotency, ETags, jobs that are safe on several workers, retention and
 partitioning, OpenAPI, integration tests and per-area docs. Each of these is far more work to add
 to a finished application than to build in from the start.
@@ -91,5 +91,5 @@ to a finished application than to build in from the start.
    and Redis.
 4. Publish the SDK if other applications call the service: drop `"private": true`, give it its
    release group (3.3, 7.3), and check it as a published package (4.6).
-5. With a UI: add the end-to-end suite (6.6) and the component tests still missing (6.7).
+5. With a UI: add the end-to-end suite (6.6) and the component tests it lacks (6.7).
    The layout, auth, data model, API conventions, OpenAPI, tests and docs already meet Type II.

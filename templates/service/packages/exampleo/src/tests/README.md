@@ -50,8 +50,8 @@ A test that exercises one route belongs to that route even if it sets up state t
 ## Size cap
 
 No `.ts` file under `src/tests` (test or support, `fixtures/` excepted) exceeds 800 lines. Split by
-aspect; if one aspect still exceeds it, split by method (`project.validation.patch.unit.test.ts`).
-A file that still cannot fit is listed in `conventions/oversize.ts` with its path, a line ceiling and
+aspect; if one aspect exceeds it, split by method (`project.validation.patch.unit.test.ts`).
+A file that cannot fit is listed in `conventions/oversize.ts` with its path, a line ceiling and
 a reason.
 
 ## Projects
@@ -123,9 +123,9 @@ copy of every insert that `globalSetup` installs with a trigger, through `outbox
 
 ```sh
 npm run test:unit                                     # unit project; nothing needed
-npm run test:stack:up                                 # repo root: Postgres, Redis, Tereo
-npm run test:int                                      # int project, against that stack
+npm run test:int                                      # repo root: brings the stack up and down itself
+npm run test:stack:up                                 # repo root: keeps Postgres, Redis, Tereo up
+npx vitest run --project int                          # int project, against that stack
 npm run test:local -- --tags-filter "projects"        # any tag expression, both projects
 npx vitest --list-tags
-npm run test:int                                      # repo root: brings the stack up and down itself
 ```

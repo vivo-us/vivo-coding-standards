@@ -71,7 +71,7 @@ service template's config,
 | Sign-in                | **`@tereo-io/react`**. No hand-rolled OAuth or token handling                                                                  |
 | Server state           | `@tanstack/react-query`                                                                                                        |
 | HTTP                   | axios                                                                                                                          |
-| Routing                | **`react-router`** (v8). Not `react-router-dom`, which stopped at v7                                                           |
+| Routing                | **`react-router`** (v8). Not `react-router-dom`, whose last version is v7                                                      |
 | Icons                  | Font Awesome (`@fortawesome/react-fontawesome`)                                                                                |
 | Toasts                 | `react-toastify`                                                                                                               |
 

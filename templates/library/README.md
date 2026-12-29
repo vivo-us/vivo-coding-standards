@@ -40,7 +40,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks to run before a pull reque
 
 - `parseDuration` and `formatDuration` for whole and decimal amounts of `w`, `d`, `h`, `m`, `s`
   and `ms`.
-- Not yet: negative durations, months and years, localized output.
+- Not supported: negative durations, months and years, localized output.
 
 ## License
 

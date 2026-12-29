@@ -36,7 +36,7 @@ below are under `templates/service/packages/exampleo/src/`.
 
 Tereo's database is not the service's, so nothing here writes Tereo's tables. Tereo itself is the
 one exception to the SDK calls: it owns the outbox, so it writes audit entries and events with its
-own `logAuditTx(tx, …)` / `emitTx(tx, …)`, still inside `withTransaction`.
+own `logAuditTx(tx, …)` / `emitTx(tx, …)`, inside `withTransaction`.
 
 If the repository writes another record alongside the outbox in the same transaction (an activity
 table), its `CLAUDE.md` says so under _Key conventions_.
@@ -100,7 +100,7 @@ await invalidateProject(project.id);
   `organizationId`, `entityName`, `changes`, `metadata`, `ipAddress`, `correlationId`. Nothing is
   filled from the request; pass `ipAddress` and `correlationId` yourself if you want them.
 - `emit(tx, event)`: `organizationId`, `eventType`, `entityType`, `entityId`, `data`. A type missing
-  from the declaration throws now, not at dispatch.
+  from the declaration throws when called, not at dispatch.
 - `AuditLogServiceClient.computeChanges(old, next)` gives an UPDATE's field diff; pass it only the
   fields the API shows (never a sealed secret).
 - Leave `idempotencyKey` out: the reaper sets it to the row id.

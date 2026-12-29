@@ -22,7 +22,7 @@ own Exampleo beside its own Tereo.
 
 Areas: `projects` (`routes/v1/projects/`, `docs/projects.md`), `realtime` (`websocket/`, the realtime
 relay; `docs/realtime.md`), and the platform routes (`health/`, `v1/status/`, `v1/me/`). There are no
-design docs yet: each area's page in `docs/` is its spec.
+design docs: each area's page in `docs/` is its spec.
 
 Read [README.md](README.md) first; its _Current state_ section lists what is done and what is not.
 

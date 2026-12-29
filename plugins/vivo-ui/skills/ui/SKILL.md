@@ -74,9 +74,10 @@ are everything taken from it; don't bring in its other conventions:
 - Configuration is `lib/config.ts`, not a `config/` folder.
 - No `stores/` and no Zustand: react-query and React state.
 - Component files are PascalCase, hooks and helpers camelCase, not kebab-case.
-- Each feature keeps its `index.ts` barrel, which Bulletproof React no longer uses: it is the only
+- Each feature keeps its `index.ts` barrel, which Bulletproof React omits: it is the only
   way into a feature (Boundaries), and route-level lazy loading keeps it cheap.
-- Tests mock the network at the axios boundary, not with MSW (`ui-test` skill).
+- Tests replace `@tereo-io/react` (with the axios instance it provides) and `socket.io-client`
+  with stand-ins in `src/testing/`, not MSW (`ui-test` skill).
 - Libraries are the ones below, not Bulletproof React's suggestions.
 
 ## Boundaries (enforced)
@@ -166,8 +167,8 @@ and its error helpers), `lib/queryClient.ts`, and `features/projects/api/` (`key
 
 - **One socket per tab** to the service, opened by a single hook in `lib/realtime.ts` (the socket
   `@tereo-io/react` opens to Tereo with `live: true` is Tereo's and doesn't count). It connects to
-  `/ws` with `transports: ["websocket"]`, sends the access token from `@tereo-io/react` in the handshake's
-  `auth`, and sends a fresh one when it reconnects.
+  `/ws` with `transports: ["websocket"]`, sends the access token from `@tereo-io/react` in the
+  handshake's `auth`, and sends a fresh one when it reconnects.
 - Features subscribe to rooms (`project:<id>`) **through that hook**, never by opening a socket.
 - A message is a hint (`{ type: "project.changed", id }`): it invalidates the matching react-query
   queries. On reconnect the hook invalidates every active query, so the screen refetches what it

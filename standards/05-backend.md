@@ -24,8 +24,7 @@ The server package's `src/` has these files at the top:
 - `worker`: background work only. Answers `/health/live` and `/health/ready` on a separate port
   (`WORKER_HEALTH_PORT`).
 
-One image runs all three ways. A service with no background work yet still has `worker.ts` and
-`ROLE`.
+One image runs all three ways. Even a service with no background work has `worker.ts` and `ROLE`.
 
 ## 5.2 Route layout
 
@@ -122,14 +121,14 @@ inside a transaction. Event types are declared in the provisioning document.
 directly.
 
 Tereo itself is the one exception: it owns the outbox, so it writes audit entries and events with
-its own `logAuditTx(tx, …)` / `emitTx(tx, …)` rather than through the SDK. Its transactions still
+its own `logAuditTx(tx, …)` / `emitTx(tx, …)` rather than through the SDK. Its transactions also
 open through `withTransaction`.
 
 ## 5.9 Outbound HTTP
 
 - All outbound HTTP to **third-party APIs** goes through **`@dianemo/core`**, for rate limiting
-  and retries. Protocol clients (OIDC, SMTP) and webhook delivery don't, but still go through the
-  SSRF guard (5.16).
+  and retries. Protocol clients (OIDC, SMTP) and webhook delivery don't, but they go through the
+  SSRF guard (5.16) too.
 - Integrations with a vendor's API are written as plugins in **dianemo-plugins**, one package per
   vendor, never inside a service.
 
@@ -252,7 +251,7 @@ For services that push live updates to browsers.
   Connect (RFC 6749, 6750, 7009, 7662, 8414; OpenID Connect Core and Discovery), SCIM 2.0
   (RFC 7643, 7644) and the like — follows that specification wherever it differs from this section
   or from 5.13: request and response shapes, the error body, status codes, pagination, conditional
-  requests and headers. It still returns `X-Request-Id` and logs `request_id`; only what the
+  requests and headers. It returns `X-Request-Id` and logs `request_id` as well; only what the
   specification leaves open follows this standard. The OpenAPI names the RFC each such operation
   follows, and the convention tests that check these rules (`errorCodes`, idempotency, pagination)
   list the operations as exceptions by path, with the RFC as the reason.

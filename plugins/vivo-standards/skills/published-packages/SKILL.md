@@ -17,7 +17,7 @@ The published packages are the non-private projects in `nx.json`'s release group
   from a file in `src/`. `main` and `types` match the `"."` entry.
 - A stylesheet or other asset (`"./styles.css": "./dist/styles.css"`) is a plain path to a file
   copied from `src/`, with no `types`.
-- A new entry point is a new `exports` key; nothing outside `exports` is public.
+- An entry point is an `exports` key; nothing outside `exports` is public.
 
 ## Which Dependency Field
 
@@ -34,7 +34,7 @@ The published packages are the non-private projects in `nx.json`'s release group
   `@types/*` package is declared the same way.
 - Never declare a peer nothing imports; npm installs required peers automatically.
 - Ranges are caret ranges (`^1.2.0`).
-- A new runtime dependency ships to every consumer: check its license first (`licensing` skill).
+- A runtime dependency ships to every consumer: check its license first (`licensing` skill).
 
 ## Type Tests
 

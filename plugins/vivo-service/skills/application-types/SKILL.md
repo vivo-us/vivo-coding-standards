@@ -1,6 +1,6 @@
 ---
 name: application-types
-description: "Application types: Section 12. Whether this service is Type I (a user-built application: one pod, uba-<name>, lighter rules) or Type II, what a Type I application still builds and what it skips, credentials and shared data, merging, vivo-standards.json, and promoting Type I to Type II. Use at the start of any work in a service, when deciding whether a rule applies, when adding an outside system, or when promoting an application."
+description: "Application types: Section 12. Whether this service is Type I (a user-built application: one pod, uba-<name>, lighter rules) or Type II, what a Type I application builds and what it skips, credentials and shared data, merging, vivo-standards.json, and promoting Type I to Type II. Use at the start of any work in a service, when deciding whether a rule applies, when adding an outside system, or when promoting an application."
 ---
 
 # Application Types
@@ -16,7 +16,7 @@ The rules are standards section 12. Every service is **Type I** or **Type II**; 
 | Runs as | One pod, `ROLE=all`                                                          | Several pods  |
 | Rules   | Sections 1–11 except 12.4, plus 12.5                                         | Sections 1–11 |
 
-## Type I: What You Still Build
+## Type I: What You Build
 
 Almost everything. Type I keeps every rule that is hard to add to a finished application:
 
@@ -71,7 +71,7 @@ The service template generates all of this; follow it and the skill for each sec
 }
 ```
 
-Add every new outside system the code calls or reads to `externalApis`, with what for, in the same
+Add every outside system the code calls or reads to `externalApis`, with what for, in the same
 PR. `standardsVersion` changes only in an upgrade (`standards-upgrade` skill).
 
 ## When to Promote (12.2)
@@ -87,8 +87,8 @@ The dev team decides and does the promotion; standards 12.6 lists the steps.
 ## DON'T
 
 - Don't build the production Helm defaults (a separate worker Deployment, PodDisruptionBudgets,
-  anti-affinity) or state Postgres and Redis availability, publish the SDK, or add an end-to-end
-  suite in a Type I application. Shutdown, health, idempotency and job locking still apply
+  anti-affinity), state Postgres and Redis availability, publish the SDK or add an end-to-end
+  suite in a Type I application. Shutdown, health, idempotency and job locking apply to it
 - Don't skip anything 12.4 doesn't list because the application is Type I
 - Don't add a credential, or write to another system's data, from a Type I application
 - Don't change `type` yourself; promotion is the dev team's decision

@@ -12,7 +12,7 @@ reading the adjacent lines, the comment is noise — delete it.
 Apply this whenever you write or edit code, in any language and any file type
 (TypeScript, CSS, YAML, SQL, shell). When you edit a file, it's recommended to clean up
 existing over-commenting in it too (see [Cleanup](#cleanup-when-editing)); standards 4.5 sets the
-rule, this skill how to apply it.
+rule; this skill says how to apply it.
 
 ## The one rule
 
@@ -81,8 +81,8 @@ design facts. None of it is local to the code below it; all of it belongs in doc
 async function main(): Promise<void> {
 ```
 
-✅ **After** — the narrative moves to `docs/`, leaving only locally-additive
-notes on the two genuinely non-obvious lines.
+✅ **After** — the narrative belongs in `docs/`; only locally-additive notes on the two
+genuinely non-obvious lines remain.
 
 ```ts
 // Before anything signs, verifies or decrypts: the first start generates the keys.
@@ -96,7 +96,7 @@ if (env.ROLE === "worker") startWorkerHealth(env.WORKER_HEALTH_PORT);
 
 The function name and its short body already tell the reader what it does. What
 they _couldn't_ know is why `loadKeys()` must come first and why the worker
-needs its own port — so those are the only comments that survive.
+needs its own port — so those are the only comments.
 
 ### A history lesson above a line
 
@@ -122,9 +122,8 @@ cpSync(`${root}/src`, `${root}/dist`, {
 ## Cleanup when editing
 
 A recommendation, not part of the standard: when you touch a file, treat its existing comments by
-the same rule and strip the ones that violate it, even in sections you didn't otherwise change. Don't preserve
-a process narrative or a "// changed to..." note just because it was already there.
-(The goal is files that trend toward clean over time.)
+the same rule and strip the ones that violate it, even in sections you didn't otherwise change.
+Don't keep a process narrative or a "// changed to..." note just because it is already there.
 If removing comments would make a genuinely subtle section unclear, replace the
 block with one local line rather than deleting outright.
 

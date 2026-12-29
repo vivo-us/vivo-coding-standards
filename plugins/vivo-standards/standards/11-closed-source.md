@@ -27,8 +27,8 @@ closed-source repository with `node scripts/new-repo.ts --private …`.
   provenance, which npm offers only for public repositories
   (in place of [7.5](07-releases.md#75-npm-publishing-open-source-only-see-11)). The templates' `publish.yml` handles both
   cases from the repository's visibility.
-- Images go to `ghcr.io/vivo-us/<name>` as usual; a private repository's images are private, so
-  clusters pull them with credentials.
+- Images go to `ghcr.io/vivo-us/<name>` as in [7.4](07-releases.md#74-image-and-chart-version);
+  a private repository's images are private, so clusters pull them with credentials.
 
 ## 11.3 Security
 

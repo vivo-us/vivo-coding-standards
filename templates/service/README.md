@@ -125,7 +125,7 @@ CI runs `npm ci`, then these root scripts in order; `template.json` lists the sa
   in Chromium against the whole stack. <!-- @ui-ignore -->
 - Jobs: realtime relay, homepage checks, idempotency-key cleanup, activity partitions, outbox
   retention.
-- Not yet: a second organization in the test stack (cross-organization isolation is not tested
+- Not covered: a second organization in the test stack (cross-organization isolation is not tested
   against a real second tenant), and per-user socket caps across pods (they are per pod).
 
 ## License

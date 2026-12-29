@@ -41,7 +41,7 @@ here can't be judged without it.
    `library`) and `standardsVersion`, then `CLAUDE.md` and the README for its packages and
    commands. Tell open from closed source by `LICENSE`, `private` in the package.json files and
    `gh repo view --json visibility` when `gh` works: section 11 replaces the rules marked _open
-   source only_. A Type I application follows the Type I notes in each section.
+   source only_. For a Type I application, the rules standards 12.4 lists don't apply.
 3. **The version.** If `standardsVersion` is older than this plugin's version, read the changelog
    entries released after it. What they add or change doesn't apply to the repository yet: don't
    report it as a finding; list it under _Not yet adopted_. If `vivo-standards.json` is missing or

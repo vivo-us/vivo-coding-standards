@@ -128,7 +128,7 @@ Follow the `published-packages` skill.
       codes
 - [ ] Unit tests, and type tests (`*.test-d.ts`) pinning the new public types
 - [ ] README examples for the new method (`npm run readme:check` type-checks and runs them)
-- [ ] `npm run pack:check`: exports and declared dependencies still match the build
+- [ ] `npm run pack:check`: exports and declared dependencies match the build
 - [ ] Breaking change → `major` version plan
 
 ## Step 9: UI (`packages/<service>-ui/`), if the repo has one
@@ -138,7 +138,7 @@ Follow the `ui` skill.
 - [ ] A feature folder (`src/features/<feature>/`) with its `api/`, `components/`, `hooks/` and
       `index.ts`; its page in `src/app/routes/`. No import from another feature
 - [ ] Built from `@kosmeo-ui/react`; a missing primitive goes upstream, not a one-off here
-- [ ] Gated on the permission the API requires; the API's 403 still handled
+- [ ] Gated on the permission the API requires; the API's 403 handled
 - [ ] Live updates through the one socket hook in `lib/realtime.ts`, invalidating the feature's
       queries
 - [ ] Component tests next to the new components, and a Playwright spec in
@@ -168,6 +168,6 @@ Follow the `docs` skill.
 
 In a Type I application (standards 12.4) the SDK in Step 8 is private, with no release group:
 add the types and client methods the server and UI share, but no README examples, type tests,
-`pack:check` or version plan for it;
-skip the end-to-end test in Step 9; component tests are recommended. A new outside system the feature calls goes in
-`vivo-standards.json`'s `externalApis`, and the application holds no credential for it (12.5).
+`pack:check` or version plan for it; skip the end-to-end test in Step 9; component tests are
+recommended. An outside system the feature calls goes in `vivo-standards.json`'s `externalApis`,
+and the application holds no credential for it (12.5).

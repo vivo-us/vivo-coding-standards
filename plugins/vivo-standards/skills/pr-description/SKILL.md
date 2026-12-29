@@ -56,7 +56,7 @@ endpoint`), one line per change, saying what changed and, where the diff can't s
    `refactor`, `docs`, `test`, `build`, `ci`, `chore` or `revert`, `<scope>` is the package or
    area, and `!` marks a breaking change. The summary is imperative, starts lowercase unless it
    begins with a name, has no trailing period, and the whole title is at most 72 characters. If the
-   current title doesn't fit or no longer describes the change, set a new one with
+   current title doesn't fit or doesn't describe the change, set a new one with
    `gh pr edit <number> --title "…"` in step 5.
 5. Update the PR on GitHub with the completed description:
    - If **Existing PR for this branch** above is `NONE`, stop and tell the user there is no PR to
@@ -71,10 +71,10 @@ endpoint`), one line per change, saying what changed and, where the diff can't s
   rationale prose. Over the limit, cut in this order: detail the diff already shows, the journey
   (intermediate approaches, review rounds), evidence that belongs in a PR comment. Never cut breaking
   changes, upgrade steps or migration notes.
-- **Don't hard-wrap** (guidance). GitHub renders a PR body with every newline as a line break, so write each
+- **Don't hard-wrap** (recommended). GitHub renders a PR body with every newline as a line break, so write each
   paragraph and each bullet as one line; only blank lines between blocks and the newline before a
   bullet are real.
-- Guidance: be specific about what changed, not vague.
+- Be specific about what changed, not vague.
 - Mention new dependencies, environment variables and permissions, and whether migrations are needed.
 - If commits reference issue numbers, include them (`Closes #123`).
 - The PR reflects only **pushed** commits. If `git status` shows uncommitted changes or the branch is

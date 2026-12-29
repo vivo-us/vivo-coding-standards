@@ -110,7 +110,7 @@ source; a unit test fails when it is stale. Restart the test stack's Tereo so it
 ## Troubleshooting
 
 - `pack:check` or `readme:check` says `dist/…` is missing → `npm run build` first.
-- `license:check` fails on a new dependency → pick another, or get a maintainer's approval and add
+- `license:check` fails on a dependency → pick another, or get a maintainer's approval and add
   it to `license-exceptions.json` and `NOTICE`.
 - An engine warning on install → use the Node version in `.nvmrc`.
 - (services) `.env not found` from vitest → copy `.env.example` to `.env` in the service package.

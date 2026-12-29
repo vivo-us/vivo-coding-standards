@@ -37,9 +37,9 @@ These apply to every repository, library or service. Section 4.8 (tests) covers 
 including a service's; section 3 covers how a service's packages are named.
 
 Other sections belong to the other auditors (`vivo-service:service-auditor` for sections 5 and 12,
-`vivo-ui:ui-auditor` for section 6). Don't audit them; links to them, and to the
-templates, go to the standards repository on GitHub, and you only need to follow one when a rule
-here can't be judged without it.
+`vivo-ui:ui-auditor` for section 6). Don't audit them. Links in your files to them,
+and to the templates, point to the standards repository on GitHub; follow one only when a rule here
+can't be judged without it.
 
 ## Before You Start
 
@@ -52,7 +52,7 @@ here can't be judged without it.
    `library`) and `standardsVersion`, then `CLAUDE.md` and the README for its packages and
    commands. Tell open from closed source by `LICENSE`, `private` in the package.json files and
    `gh repo view --json visibility` when `gh` works: section 11 replaces the rules marked _open
-   source only_. A Type I application follows the Type I notes in each section.
+   source only_. For a Type I application, the rules standards 12.4 lists don't apply.
 3. **The version.** If `standardsVersion` is older than this plugin's version, read the changelog
    entries released after it. What they add or change doesn't apply to the repository yet: don't
    report it as a finding; list it under _Not yet adopted_. If `vivo-standards.json` is missing or
