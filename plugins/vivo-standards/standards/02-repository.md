@@ -1,7 +1,7 @@
 # 2. Repository files and GitHub settings
 
 Applies to: **every repository**, except where a rule is marked open source only. The
-[`repository`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/repository/SKILL.md) and [`pr-description`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/pr-description/SKILL.md)
+[`repository`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/repository/SKILL.md) and [`pr-description`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/pr-description/SKILL.md)
 skills carry the detail.
 
 ## 2.1 Required files
@@ -13,7 +13,7 @@ skills carry the detail.
 | `CONTRIBUTING.md`                  | Setup, the checks to run before a PR, branch naming, version plans, and the contribution-license line from 1.4 |
 | `SECURITY.md`                      | [Section 10](10-security.md)                                                                                   |
 | `CLAUDE.md`                        | [Section 9](09-claude-tooling.md)                                                                              |
-| `vivo-standards.json`              | The repository's type and standards version ([12.3](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/12-application-types.md#123-the-project-file))             |
+| `vivo-standards.json`              | The repository's type and standards version ([12.3](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/12-application-types.md#123-the-project-file))             |
 | `.claude/settings.json`            | The VIVO plugins this repository enables ([9.2](09-claude-tooling.md#92-skills))                               |
 | `.nvmrc`                           | The Node major version used for development ([Section 4](04-tooling.md))                                       |
 | `.editorconfig`                    | 2-space indent, LF, UTF-8, trim trailing whitespace, final newline                                             |
@@ -38,14 +38,14 @@ section it belongs to, or move it to `docs/`.
 5. **`## Documentation`**: links into `docs/`.
 6. **`## Current state`**: what is done, what isn't, and what is known to be missing. Kept true
    on every PR that changes it.
-7. **`## License`**: "Apache-2.0. See [LICENSE](https://github.com/vivo-us/vivo-coding-standards/tree/master/standards/LICENSE) and [NOTICE](https://github.com/vivo-us/vivo-coding-standards/tree/master/standards/NOTICE)."
+7. **`## License`**: "Apache-2.0. See [LICENSE](https://github.com/vivo-us/vivo-coding-standards/tree/v1.0.0/standards/LICENSE) and [NOTICE](https://github.com/vivo-us/vivo-coding-standards/tree/v1.0.0/standards/NOTICE)."
 
 ## 2.3 Branches and merging
 
 - The default branch is `master`.
 - One branch ruleset on `master`: no direct pushes, no force pushes, a pull request with passing
   CI and code-owner approval (2.5) required to merge. A Type I application needs a code owner's
-  approval only for the files [12.5](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/12-application-types.md#125-type-i-rules) lists.
+  approval only for the files [12.5](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/12-application-types.md#125-type-i-rules) lists.
 - **Squash merge only.** Turn merge commits and rebase merging off in the repository settings, and
   set the squash commit message to the PR's title and description, so each commit on `master` is
   titled as in 2.4.
@@ -70,7 +70,7 @@ section it belongs to, or move it to `docs/`.
 - Every repository has `.github/pull_request_template.md` with these sections: **Description**,
   **Changes Made**, **Version Plan** (with the repo's own list of packages that need one),
   **Testing**, **Additional Notes**.
-- PR descriptions are written with the [`pr-description`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/pr-description/SKILL.md)
+- PR descriptions are written with the [`pr-description`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/pr-description/SKILL.md)
   skill and kept under 5,000 characters. Sections the template marks **REQUIRED** are always
   filled in; an **OPTIONAL** section with nothing to say is removed.
 - **PR size.** Once any package in the repository is at 1.0.0 or later, a PR changes at most
@@ -91,7 +91,7 @@ section it belongs to, or move it to `docs/`.
 
 `.github/CODEOWNERS` names the repository's maintainers for `*`. The branch ruleset requires a code
 owner's approval to merge. A Type I application's CODEOWNERS is described in
-[12.5](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/12-application-types.md#125-type-i-rules).
+[12.5](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/12-application-types.md#125-type-i-rules).
 
 ## 2.6 About box _(open source only; see [11](11-closed-source.md))_
 

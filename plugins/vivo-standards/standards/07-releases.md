@@ -1,7 +1,7 @@
 # 7. Releases
 
 Applies to: **every repository that publishes** an npm package or a container image. The
-[`releases`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/releases/SKILL.md) skill carries the detail.
+[`releases`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/releases/SKILL.md) skill carries the detail.
 
 ## 7.1 Version plans
 
@@ -24,7 +24,7 @@ Features are `minor` and fixes are `patch`.
 | Service         | **Fixed groups**: `core` (the server and its UI, one version because they ship as one image), `sdk`, and one each for `react` and `mcp` when they exist. Every group is `fixed`, including those with one project |
 | Library         | **Independent**: each package has its own version                                                                                                                                                                 |
 
-A Type I application has one group, `core` ([12.4](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/12-application-types.md#124-what-type-i-doesnt-require)).
+A Type I application has one group, `core` ([12.4](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/12-application-types.md#124-what-type-i-doesnt-require)).
 
 ## 7.4 Image and chart version
 

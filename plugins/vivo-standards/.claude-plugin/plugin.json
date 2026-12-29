@@ -1,6 +1,6 @@
 {
   "name": "vivo-standards",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "VIVO coding standards for every repository: licensing, repository, tooling, tests, published packages, releases, CI, security and upgrades.",
   "author": {
     "name": "VIVO"

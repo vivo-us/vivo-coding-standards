@@ -1,9 +1,9 @@
 # 5. Back-end services
 
 Applies to: **service repositories**. The
-[`routes`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-service/skills/routes/SKILL.md), [`backend`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-service/skills/backend/SKILL.md),
-[`openapi`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-service/skills/openapi/SKILL.md), [`outbox`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-service/skills/outbox/SKILL.md), [`docs`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-service/skills/docs/SKILL.md) and
-[`new-feature`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-service/skills/new-feature/SKILL.md) skills carry the detail.
+[`routes`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-service/skills/routes/SKILL.md), [`backend`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-service/skills/backend/SKILL.md),
+[`openapi`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-service/skills/openapi/SKILL.md), [`outbox`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-service/skills/outbox/SKILL.md), [`docs`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-service/skills/docs/SKILL.md) and
+[`new-feature`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-service/skills/new-feature/SKILL.md) skills carry the detail.
 
 ## 5.1 Entry files and `ROLE`
 
@@ -39,7 +39,7 @@ One image runs all three ways. Even a service with no background work has `worke
 - Every `:param` is mounted from **its own singular folder**: `/webhooks/:id` lives in
   `webhooks/webhook/`.
 - Register in this order: static paths, then `:param` mounts, then `/`.
-- `tests/conventions/routeLayout.unit.test.ts` enforces all of this (the [service template's](https://github.com/vivo-us/vivo-coding-standards/blob/master/templates/service/packages/exampleo/src/tests/conventions/routeLayout.unit.test.ts)).
+- `tests/conventions/routeLayout.unit.test.ts` enforces all of this (the [service template's](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/templates/service/packages/exampleo/src/tests/conventions/routeLayout.unit.test.ts)).
 
 ## 5.3 Shared utilities
 
@@ -143,7 +143,7 @@ open through `withTransaction`.
 
 ## 5.11 Tests
 
-Services follow [4.8](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/04-tooling.md#48-tests), and add:
+Services follow [4.8](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/04-tooling.md#48-tests), and add:
 
 - A second Vitest project, **`int`**: one real server against real Postgres and Redis.
 - Rules that apply across the codebase live in `tests/conventions/` as unit tests.
@@ -158,7 +158,7 @@ Services follow [4.8](https://github.com/vivo-us/vivo-coding-standards/blob/mast
   archive, …), each with a role, and tests get real tokens for them with the client-credentials
   grant. Each client acts as its own service-account user.
 
-The [`service-test`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-service/skills/service-test/SKILL.md) skill carries the detail.
+The [`service-test`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-service/skills/service-test/SKILL.md) skill carries the detail.
 
 ## 5.12 Deployment
 
@@ -172,7 +172,7 @@ The [`service-test`](https://github.com/vivo-us/vivo-coding-standards/blob/maste
   `NOTICE`; the license check covers the app image's production dependencies.
 - **`docker-compose.yml`** at the root runs the whole stack locally from source.
 - **Helm chart** in `charts/<name>`, released at the image's version
-  ([Section 7](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/07-releases.md)), with external Postgres and Redis and migrations as a Helm hook.
+  ([Section 7](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/07-releases.md)), with external Postgres and Redis and migrations as a Helm hook.
   CI lints it.
 - **OpenTelemetry** in `src/telemetry/`, loaded with `node --import` before the app. Traces export
   over OTLP when configured, and logs carry `trace_id` and `span_id`.
@@ -345,4 +345,4 @@ For services that push live updates to browsers.
   code is organized.
 - `docs/configuration.md` lists every environment variable with its default and meaning.
 - `docs/errors.md` lists the error codes (5.15).
-- The [`docs`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-service/skills/docs/SKILL.md) skill says how these pages are written.
+- The [`docs`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-service/skills/docs/SKILL.md) skill says how these pages are written.

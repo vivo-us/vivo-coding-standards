@@ -1,7 +1,7 @@
 # 10. Security
 
 Applies to: **every repository**, except where a rule is marked open source only. The
-[`security`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/security/SKILL.md) skill carries the detail.
+[`security`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/security/SKILL.md) skill carries the detail.
 
 ## 10.1 Reporting vulnerabilities _(open source only; see [11](11-closed-source.md))_
 
@@ -29,5 +29,5 @@ Applies to: **every repository**, except where a rule is marked open source only
 
 ## 10.4 Data
 
-See [Section 5.6](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/05-backend.md#56-actors-and-deletion): every mutation records its actor, and
+See [Section 5.6](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/05-backend.md#56-actors-and-deletion): every mutation records its actor, and
 users and organizations are archived, never deleted.

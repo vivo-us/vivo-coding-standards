@@ -1,6 +1,6 @@
 # 6. Front-end
 
-Applies to: **every React UI**, both a service's UI and a library's demo app. The [`ui`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-ui/skills/ui/SKILL.md) skill carries the detail, and [`ui-test`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-ui/skills/ui-test/SKILL.md) the
+Applies to: **every React UI**, both a service's UI and a library's demo app. The [`ui`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-ui/skills/ui/SKILL.md) skill carries the detail, and [`ui-test`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-ui/skills/ui-test/SKILL.md) the
 tests.
 
 ## 6.1 Bulletproof React layout
@@ -39,7 +39,7 @@ Where VIVO differs from Bulletproof React:
 | ---------------------------- | -------------------------------------------------------------------------------------------- |
 | `config/` for configuration  | `lib/config.ts`                                                                              |
 | `stores/`, with Zustand      | No store library: react-query and React state                                                |
-| Kebab-case file names        | PascalCase component files, camelCase hooks and helpers ([code style](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/code-style.md#naming)) |
+| Kebab-case file names        | PascalCase component files, camelCase hooks and helpers ([code style](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/code-style.md#naming)) |
 | No barrel files              | Each feature's `index.ts` is the only way in (6.2); route-level lazy loading keeps it cheap  |
 | MSW to mock the API in tests | Stand-ins for `@tereo-io/react` and `socket.io-client` in `src/testing/` (6.7)               |
 | Its suggested libraries      | The stack in 6.3                                                                             |
@@ -59,7 +59,7 @@ Imports flow one way, **shared → features → app**:
 Every UI enforces these rules with `no-restricted-paths` in its ESLint config, from
 `eslint-plugin-import-x` (not `eslint-plugin-import`). Copy the
 service template's config,
-[`templates/service/packages/exampleo-ui/eslint.config.js`](https://github.com/vivo-us/vivo-coding-standards/blob/master/templates/service/packages/exampleo-ui/eslint.config.js).
+[`templates/service/packages/exampleo-ui/eslint.config.js`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/templates/service/packages/exampleo-ui/eslint.config.js).
 
 ## 6.3 Stack
 
@@ -67,7 +67,7 @@ service template's config,
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Build                  | Vite + React                                                                                                                   |
 | Components and styling | **`@kosmeo-ui/react`** from npm. Never copy its components into a repository; extend kosmeo-ui instead                         |
-| Theming                | CSS variables from `@kosmeo-ui/react`; no hard-coded colors, no inline `style={{}}` ([code style](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/code-style.md#frontend-css)) |
+| Theming                | CSS variables from `@kosmeo-ui/react`; no hard-coded colors, no inline `style={{}}` ([code style](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/code-style.md#frontend-css)) |
 | Sign-in                | **`@tereo-io/react`**. No hand-rolled OAuth or token handling                                                                  |
 | Server state           | `@tanstack/react-query`                                                                                                        |
 | HTTP                   | axios                                                                                                                          |
@@ -94,7 +94,7 @@ A service's UI is not deployed on its own:
 - Features subscribe to rooms through that hook, never by opening their own socket.
 - A message invalidates the matching react-query queries. On reconnect, the hook invalidates every
   active query, so the screen refetches what it shows.
-- Message and room types come from the service's `-sdk` package ([5.14](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/05-backend.md#514-websockets)).
+- Message and room types come from the service's `-sdk` package ([5.14](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/05-backend.md#514-websockets)).
 
 ## 6.6 End-to-end tests
 
@@ -102,12 +102,12 @@ A service with a UI has an end-to-end suite in its own package (`packages/<name>
 Playwright to drive the real UI in a browser against the real stack: the service, its database and
 Redis, and the released Tereo image. It covers sign-in and the main flow of each feature. CI runs it
 on every PR that touches the service or its UI. A Type I application doesn't require one
-([12.4](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/12-application-types.md#124-what-type-i-doesnt-require)).
+([12.4](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/12-application-types.md#124-what-type-i-doesnt-require)).
 
 ## 6.7 Component tests
 
-Every UI tests its components, following [4.8](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/04-tooling.md#48-tests) (recommended rather than
-required for a Type I application, [12.4](https://github.com/vivo-us/vivo-coding-standards/blob/master/standards/12-application-types.md#124-what-type-i-doesnt-require)):
+Every UI tests its components, following [4.8](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/04-tooling.md#48-tests) (recommended rather than
+required for a Type I application, [12.4](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/standards/12-application-types.md#124-what-type-i-doesnt-require)):
 
 - **Vitest with Testing Library** (`@testing-library/react`, `@testing-library/user-event`) in
   jsdom.
@@ -118,4 +118,4 @@ required for a Type I application, [12.4](https://github.com/vivo-us/vivo-coding
   `socket.io-client`, with stand-ins in `src/testing/` whose answers each test sets. They never
   mock `@kosmeo-ui/react` components.
 
-The [`ui-test`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-ui/skills/ui-test/SKILL.md) skill carries the detail of 6.6 and 6.7.
+The [`ui-test`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-ui/skills/ui-test/SKILL.md) skill carries the detail of 6.6 and 6.7.

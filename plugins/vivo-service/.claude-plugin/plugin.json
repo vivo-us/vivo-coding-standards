@@ -1,6 +1,6 @@
 {
   "name": "vivo-service",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "VIVO coding standards for services: back end, routes, OpenAPI, outbox, docs, service tests, new features and application types.",
   "author": {
     "name": "VIVO"

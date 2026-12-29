@@ -2,7 +2,7 @@
 
 Applies to: **every repository**. 1.1, 1.2 and 1.4 are for open-source repositories; a
 closed-source repository follows [section 11](11-closed-source.md) instead. The
-[`licensing`](https://github.com/vivo-us/vivo-coding-standards/blob/master/plugins/vivo-standards/skills/licensing/SKILL.md) skill carries the detail.
+[`licensing`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/plugins/vivo-standards/skills/licensing/SKILL.md) skill carries the detail.
 
 ## 1.1 Apache-2.0 everywhere _(open source only; see [11](11-closed-source.md))_
 
@@ -46,7 +46,7 @@ CI checks every production dependency against this allowlist and fails on anythi
 (`npm run license:check`). The check covers production dependencies only: packages the lockfile
 marks `dev` or `devOptional` don't ship, matching the image's `npm ci --omit=dev --omit=optional`.
 A CC-BY-4.0 dependency (Font Awesome's icons, for example) is credited in `NOTICE`, which is the
-attribution that license requires. Use the shared [`scripts/check-licenses.ts`](https://github.com/vivo-us/vivo-coding-standards/blob/master/shared/scripts/check-licenses.ts) ([4.7](04-tooling.md#47-shared-scripts)),
+attribution that license requires. Use the shared [`scripts/check-licenses.ts`](https://github.com/vivo-us/vivo-coding-standards/blob/v1.0.0/shared/scripts/check-licenses.ts) ([4.7](04-tooling.md#47-shared-scripts)),
 which reads each shipped package's license and evaluates `OR` / `AND` expressions.
 
 **Exceptions** (for example, LGPL-3.0 libvips, which `sharp` bundles as a separate native library)
