@@ -5,20 +5,44 @@ tests.
 
 ## 6.1 Bulletproof React layout
 
-UIs follow [Bulletproof React](https://github.com/alan2207/bulletproof-react):
+UIs are laid out the way [Bulletproof React](https://github.com/alan2207/bulletproof-react), by Alan
+Alickovic, lays out a React application. This section is the part of it VIVO follows, and where VIVO
+differs, so nothing else needs reading.
 
 ```text
 src/
   app/          provider.tsx, router.tsx, routes/, layouts/ — wires the app together
   features/
-    <feature>/  components/, hooks/, api/, index.ts — one folder per product area
+    <feature>/  api/, components/, hooks/, index.ts — one folder per product area
   components/   shared components used by more than one feature
   hooks/        shared hooks
-  lib/          configured libraries (API client, query client, auth, theme)
+  lib/          configured libraries and configuration (API client, query client, auth, theme, config)
+  types/        types more than one feature uses
+  assets/       images and fonts that components import
   utils/        pure helpers
   testing/      test setup and helpers
   main.tsx
+public/         files served as they are (the favicon)
 ```
+
+- **Features** are named for what the user does (`projects`, `audit-log`), in kebab-case, and have
+  only the subfolders they need. A feature's `index.ts` is its public API (6.2).
+- **Types** the API returns come from the service's `-sdk` package (3.3); `types/` holds only the
+  UI's own types that several features share.
+- **State.** Server state lives in react-query (6.3). Everything else is React state, lifted or
+  shared through a context in `lib/` or in the feature that owns it. There is no store library
+  (Redux, Zustand, Jotai and the like).
+
+Where VIVO differs from Bulletproof React:
+
+| Bulletproof React            | VIVO                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `config/` for configuration  | `lib/config.ts`                                                                              |
+| `stores/`, with Zustand      | No store library: react-query and React state                                                |
+| Kebab-case file names        | PascalCase component files, camelCase hooks and helpers ([code style](code-style.md#naming)) |
+| No barrel files              | Each feature's `index.ts` is the only way in (6.2); route-level lazy loading keeps it cheap  |
+| MSW to mock the API in tests | Mock at the axios boundary (6.7)                                                             |
+| Its suggested libraries      | The stack in 6.3                                                                             |
 
 ## 6.2 Feature boundaries, enforced by ESLint
 

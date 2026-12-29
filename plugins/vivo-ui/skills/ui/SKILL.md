@@ -7,7 +7,7 @@ paths:
 
 # UI Patterns
 
-A VIVO UI is a **Vite + React** app laid out the Bulletproof React way and built from
+A VIVO UI is a **Vite + React** app laid out the Bulletproof React way (standards 6.1) and built from
 [`@kosmeo-ui/react`](https://github.com/vivo-us/kosmeo-ui), installed from npm (standards
 section 6). It signs in through Tereo with `@tereo-io/react`, routes with `react-router`, fetches
 with `@tanstack/react-query` over `axios`, shows toasts with `react-toastify`, and uses Font Awesome
@@ -38,10 +38,14 @@ features/
     index.ts                # The feature's public API: what app/ may import
 components/                 # Shared components used by several features (built on @kosmeo-ui/react)
 hooks/                      # Shared hooks
-lib/                        # Configured libraries: auth, axios, query client, realtime, env, theme
+lib/                        # Configured libraries and configuration: auth, axios, query client, realtime, config, theme
+types/                      # The UI's own types that several features share; API types come from the -sdk package
+assets/                     # Images and fonts components import
 utils/                      # Shared pure helpers
 testing/                    # Test setup, render helpers, mocks; never imported by app code
 ```
+
+Files served as they are (the favicon) go in `public/`, beside `src/`.
 
 The template's `src/` is laid out this way: `features/projects/` and `features/activity/` are
 features, and `app/routes/ProjectsRoute.tsx` composes them.
@@ -51,6 +55,26 @@ kebab-case. Not every feature needs every subfolder.
 
 **Imports** use the `@/` alias for `src/` and **no extensions** (`@/features/projects`,
 `@/lib/api`); Vite resolves them. Relative imports stay inside a folder.
+
+## State
+
+Server state lives in react-query: every API read is a query in the feature's `api/`, and a socket
+message invalidates it (Live Updates). Everything else is React state, lifted to the nearest common
+parent or shared through a context in `lib/` or the feature that owns it. Don't add a store library
+(Redux, Zustand, Jotai).
+
+## Bulletproof React, and Where We Differ
+
+The layout and boundaries come from Bulletproof React (standards 6.1). This skill and the standard
+are everything taken from it; don't bring in its other conventions:
+
+- Configuration is `lib/config.ts`, not a `config/` folder.
+- No `stores/` and no Zustand: react-query and React state.
+- Component files are PascalCase, hooks and helpers camelCase, not kebab-case.
+- Each feature keeps its `index.ts` barrel, which Bulletproof React no longer uses: it is the only
+  way into a feature (Boundaries), and route-level lazy loading keeps it cheap.
+- Tests mock the network at the axios boundary, not with MSW (`ui-test` skill).
+- Libraries are the ones below, not Bulletproof React's suggestions.
 
 ## Boundaries (enforced)
 
