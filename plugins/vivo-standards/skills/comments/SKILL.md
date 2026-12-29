@@ -10,8 +10,9 @@ say for itself. If a reader who knows the language could learn the same fact by
 reading the adjacent lines, the comment is noise — delete it.
 
 Apply this whenever you write or edit code, in any language and any file type
-(TypeScript, CSS, YAML, SQL, shell). When you edit a file, also clean up existing
-over-commenting throughout that file (see [Cleanup](#cleanup-when-editing)).
+(TypeScript, CSS, YAML, SQL, shell). When you edit a file, it's recommended to clean up
+existing over-commenting in it too (see [Cleanup](#cleanup-when-editing)); standards 4.5 sets the
+rule, this skill how to apply it.
 
 ## The one rule
 
@@ -29,7 +30,7 @@ does not summarize, it does not document the system.
    restates what a function does or walks through its steps. Only write a doc
    block when the _contract_ is genuinely non-obvious (a surprising precondition,
    an invariant the caller must uphold, units/ownership that aren't in the types).
-   A short, readable function needs no block at all. Exception: a **published
+   A short, readable function needs no block at all. Recommended exception: a **published
    library's** public props and options, where JSDoc is what consumers see in
    their editor — document each prop whose name doesn't explain it
    (`/** Fill parent height */`), and nothing more.
@@ -52,7 +53,7 @@ does not summarize, it does not document the system.
 
 - A non-obvious _why_: `// --no-deps so compose doesn't start peer services mid-bootstrap`
 - A constraint that isn't visible locally: `// A block body: a function returned from beforeEach runs as cleanup.`
-- A gotcha or footgun: `// isAxiosError, not instanceof: @dianemo/core may bring its own copy of axios`
+- A gotcha or footgun: `// isAxiosError, not instanceof: a dependency may bring its own copy of axios`
 - An ordering requirement: `// Before anything signs, verifies or decrypts: the first start generates the keys.`
 - A backwards-compat reason to keep something: `// kept for v1 clients that still send the legacy field`
 
@@ -120,10 +121,10 @@ cpSync(`${root}/src`, `${root}/dist`, {
 
 ## Cleanup when editing
 
-When you touch a file, treat its existing comments by the same rule and strip the
-ones that violate it, even in sections you didn't otherwise change. Don't preserve
+A recommendation, not part of the standard: when you touch a file, treat its existing comments by
+the same rule and strip the ones that violate it, even in sections you didn't otherwise change. Don't preserve
 a process narrative or a "// changed to..." note just because it was already there.
-(This is intentionally aggressive — the goal is files trend toward clean over time.)
+(The goal is files that trend toward clean over time.)
 If removing comments would make a genuinely subtle section unclear, replace the
 block with one local line rather than deleting outright.
 

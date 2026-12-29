@@ -34,7 +34,7 @@ focused tests for what you changed; CI runs the full suite.
 | 2   | Format            | `npm run format:check`            | A file isn't Prettier-formatted                                                                           |
 | 3   | Import order      | `npm run sort-imports:check`      | Imports aren't sorted (`code-style` skill)                                                                |
 | 4   | Lint              | `npm run lint`                    | ESLint reports an error                                                                                   |
-| 5   | Type check        | `npx nx run-many -t check`        | `tsc --noEmit` fails in any package or in `scripts/`                                                      |
+| 5   | Type check        | `npm run check`                   | `tsc --noEmit` fails in any package or in `scripts/`                                                      |
 | 6   | License check     | `npm run license:check`           | A production dependency is off the allowlist (`licensing`)                                                |
 | 7   | Build             | `npm run build`                   | Any package fails to build                                                                                |
 | 8   | Unit, type tests  | `npm run test:unit`, `test:types` | A test fails; type tests only for published packages                                                      |

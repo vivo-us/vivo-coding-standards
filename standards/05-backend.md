@@ -9,13 +9,13 @@ Applies to: **service repositories**. The
 
 The server package's `src/` has these files at the top:
 
-| File         | Holds                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preload.ts` | Loads `.env`. **The first import of every entry point** (server, CLI, seed, tests), because the logger reads its configuration when it loads |
-| `env.ts`     | The one Zod schema for every environment variable. Invalid configuration stops the process at start with a clear error                       |
-| `app.ts`     | Builds the Express app (middleware and routes) without listening, so tests can build it too                                                  |
-| `worker.ts`  | Background work: queues, outbox processing, scheduled jobs                                                                                   |
-| `index.ts`   | The entry point. Reads `ROLE` and starts the API, the worker, or both                                                                        |
+| File         | Holds                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preload.ts` | Loads `.env`. **The first import of every entry point** (server, CLI, seed, tests), because the logger reads its configuration when it loads             |
+| `env.ts`     | The one Zod schema for every environment variable. Invalid configuration stops the process at start with a clear error. Nothing else reads `process.env` |
+| `app.ts`     | Builds the Express app (middleware and routes) without listening, so tests can build it too                                                              |
+| `worker.ts`  | Background work: queues, outbox processing, scheduled jobs                                                                                               |
+| `index.ts`   | The entry point. Reads `ROLE` and starts the API, the worker, or both                                                                                    |
 
 `ROLE` is `all` (default), `api` or `worker`:
 
@@ -44,11 +44,11 @@ One image runs all three ways. A service with no background work yet still has `
 
 ## 5.3 Shared utilities
 
-| File                   | Rule                                                                                                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `utils/errors.ts`      | Error classes (`NotFoundError`, `ForbiddenError`, …). Handlers throw them. **Never** `res.status(…).json(…)` directly                                                                |
-| `utils/validateReq.ts` | `validateBody`, `validateParams`, `validateQuery`, each taking a Zod schema from `schemas.ts`                                                                                        |
-| `utils/logger.ts`      | Pino, JSON. Object first: `logger.info({ meta }, "msg")`. Errors go under `err`: `logger.error({ err }, "msg")`. `request_id` during a request; `trace_id` and `span_id` when traced |
+| File                   | Rule                                                                                                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `utils/errors.ts`      | Error classes (`NotFoundError`, `ForbiddenError`, …). Handlers throw them. **Never** `res.status(…).json(…)` directly                                                                           |
+| `utils/validateReq.ts` | `validateBody`, `validateParams`, `validateQuery`, each taking a Zod schema from `schemas.ts`. Body schemas are strict (`z.strictObject`), so an unknown field is a `400`, not silently dropped |
+| `utils/logger.ts`      | Pino, JSON. Object first: `logger.info({ meta }, "msg")`. Errors go under `err`: `logger.error({ err }, "msg")`. `request_id` during a request; `trace_id` and `span_id` when traced            |
 
 ## 5.4 Database
 
@@ -83,11 +83,15 @@ One image runs all three ways. A service with no background work yet still has `
   itself). In app services, whose users live in Tereo, it holds the Tereo user ID without a foreign
   key.
 - **Users and organizations are deactivated or archived, never deleted.**
+- **A row that other rows or audit entries refer to is archived, not deleted**: an `archivedAt`
+  column records it, and a change to an archived row is refused (`409 resource_archived`).
 
 ## 5.7 Auth through Tereo
 
 - Services never build their own sign-in, tokens or permission model.
 - They use **`@tereo-io/sdk`** (`createCoreClient`) and verify Tereo tokens.
+- **The caller's organization comes from the verified token**, never from a header, a query
+  parameter or the body. A row in another organization is answered as `404`.
 - Permissions, system roles, buckets, event types and clients are declared in **provisioning
   documents**, not created over HTTP.
 - **Where `requireAuth` goes.** Public routes are versioned like the rest (`/v1/status`, not

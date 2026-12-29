@@ -22,8 +22,14 @@ the suite.
   and render helpers live in `src/testing/`.
 - Find elements by **role and accessible name** (`getByRole("button", { name: "Save" })`), not by
   class or test id; act with `userEvent`; wait with `findBy…` or `waitFor`.
-- Mock the network at the **axios boundary**. Never mock the `@kosmeo-ui/react` or
-  `@tereo-io/react` components.
+- Replace only the **edge of the network** (standards 6.7): `src/testing/setup.ts` swaps
+  `@tereo-io/react` and `socket.io-client` for the stand-ins in `src/testing/tereo.ts` and
+  `src/testing/socket.ts`. Never mock `@kosmeo-ui/react` components.
+- In a test, `signInAs(permissions)` signs in a user with those permissions, `answer(handler)`
+  sets what the API answers, `requests` records what was called, and `sockets` holds the open
+  sockets, to push a message into. `renderPage(element)` renders a screen the way the app does.
+- Every test file starts with its `// @module-tag` lines (`unit`, then its area), from the tags in
+  the UI's `vitest.config.ts`; `strictTags` fails a file without them.
 
 ```tsx
 import { screen } from "@testing-library/react";
@@ -62,7 +68,8 @@ recommended rather than required. Both are added when it is promoted (12.6).
 
 ## DON'T
 
-- Don't mock the library components or `@tereo-io/react`
+- Don't mock `@kosmeo-ui/react` components, or stub `@tereo-io/react` any other way than through
+  `src/testing/`
 - Don't test implementation details: state, hooks' internals, class names
 - Don't mock anything in the end-to-end suite
 

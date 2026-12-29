@@ -88,7 +88,8 @@ Within an `index.ts`, most specific first:
 3. `:param` mounts: `router.use("/:id", itemRouter)`, after the statics so `/default` is never an id
 4. Generic `/` routes: `GET /`, `POST /`, `PATCH /`, `DELETE /`
 
-HEAD before GET on the same path (Express otherwise answers HEAD with the GET handler).
+Recommended: HEAD before GET on the same path (Express otherwise answers HEAD with the GET
+handler).
 
 ## Example: `/v1/projects`
 
@@ -110,21 +111,21 @@ mounts `/activity`, then the `/archive` and `/restore` actions, then `GET /` and
 with its `requirePermission(PERMISSIONS.…)` and, on a `POST`, the `idempotent` middleware.
 
 There is no `DELETE /:projectId`: a row other rows or audit entries point at is archived, not
-deleted. Add a delete route only for rows nothing references.
+deleted (standards 5.6). Add a delete route only for rows nothing references.
 
 ## Common Mistakes
 
-| Mistake                                    | Symptom                                                             | Fix                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Item router without `mergeParams`          | `req.params.projectId` is `undefined`; validation 400s              | `Router({ mergeParams: true })`                                                                          |
-| `/:id` mounted before a static path        | `/default` reaches the item router as an id                         | Statics first                                                                                            |
-| Guard written inline in `index.ts`         | `routeLayout.unit.test.ts`: "defines no functions in index.ts"      | Move it to `middleware.ts`                                                                               |
-| `z.guid().safeParse(id)` in a controller   | "builds Zod schemas only in schemas.ts"                             | Export the schema from `schemas.ts`                                                                      |
-| `requireAuth` on a single route            | Inconsistent 401s; the generated permissions test flags it          | Mount it once, on the router above                                                                       |
-| `requireAuth` on `/v1` with a public route | The public route answers 401                                        | Mount the public route first, and `requireAuth` on the routers that cover no public route                |
-| A public route outside `/v1` (`/status`)   | An unversioned API; the UI's reserved prefixes miss it              | Move it under `routes/v1/`                                                                               |
-| A route without `requirePermission`        | Any signed-in caller gets through; the route permissions test fails | Add the permission the spec names                                                                        |
-| Moving a folder and hand-fixing imports    | A parent still imports the old (now leaf) router; routes 404        | Re-check every parent `index.ts` import after a move, then run `npm run test:unit` and the route's tests |
+| Mistake                                      | Symptom                                                             | Fix                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Item router without `mergeParams`            | `req.params.projectId` is `undefined`; validation 400s              | `Router({ mergeParams: true })`                                                                          |
+| `/:id` mounted before a static path          | `/default` reaches the item router as an id                         | Statics first                                                                                            |
+| Guard written inline in `index.ts`           | `routeLayout.unit.test.ts`: "defines no functions in index.ts"      | Move it to `middleware.ts`                                                                               |
+| `z.guid().safeParse(id)` in a controller     | "builds Zod schemas only in schemas.ts"                             | Export the schema from `schemas.ts`                                                                      |
+| `requireAuth` on a single route              | Inconsistent 401s; the generated permissions test flags it          | Mount it once, on the router above                                                                       |
+| `requireAuth` on `/v1` with a public route   | The public route answers 401                                        | Mount the public route first, and `requireAuth` on the routers that cover no public route                |
+| A public API route outside `/v1` (`/status`) | An unversioned API; the UI's reserved prefixes miss it              | Move it under `routes/v1/`                                                                               |
+| A route without `requirePermission`          | Any signed-in caller gets through; the route permissions test fails | Add the permission the spec names                                                                        |
+| Moving a folder and hand-fixing imports      | A parent still imports the old (now leaf) router; routes 404        | Re-check every parent `index.ts` import after a move, then run `npm run test:unit` and the route's tests |
 
 Related: `backend` (validation, errors, auth, db, runtime), `outbox` (transactions), `openapi`
 (spec paths for new routes), `test`.

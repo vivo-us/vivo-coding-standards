@@ -14,8 +14,9 @@ secrets and guards outbound requests is in the `backend` skill (5.16).
   no real value.
 - Configuration that needs a secret refers to it **by environment-variable name** (as Tereo's
   provisioning documents do), never by value.
-- Secret scanning and push protection are on in every repository. If push protection blocks a push,
-  remove the secret from the commit; never bypass the block.
+- Secret scanning and push protection are on in every repository (closed source: where the
+  organization has GitHub Advanced Security, 11.3). If push protection blocks a push, remove the
+  secret from the commit; we recommend never bypassing the block.
 - If you find a secret already committed, stop and tell the user: removing it from the code doesn't
   remove it from history.
 
@@ -23,12 +24,12 @@ secrets and guards outbound requests is in the `backend` skill (5.16).
 
 Where a vulnerability goes depends on the repository's visibility:
 
-|               | Open source                                                                    | Closed source                          |
-| ------------- | ------------------------------------------------------------------------------ | -------------------------------------- |
-| Reporters use | Private vulnerability reporting ("Report a vulnerability" on the Security tab) | The repository's maintainers, directly |
-| Tracked in    | A **draft security advisory**                                                  | An issue labelled `bug`                |
-| Fixed in      | The advisory's private fork                                                    | A normal branch and PR                 |
-| Never         | A public issue, branch or PR before the advisory is published                  |                                        |
+|               | Open source                                                                    | Closed source                                     |
+| ------------- | ------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Reporters use | Private vulnerability reporting ("Report a vulnerability" on the Security tab) | The repository's maintainers, directly            |
+| Tracked in    | A **draft security advisory**                                                  | An issue labelled `bug`                           |
+| Fixed in      | The advisory's private fork                                                    | A normal branch and PR (11.3 doesn't restrict it) |
+| Never         | A public issue, branch or PR before the advisory is published                  |                                                   |
 
 - `SECURITY.md` says which applies, lists the supported versions (normally the latest minor of each
   released group), and how fast reports are acknowledged.

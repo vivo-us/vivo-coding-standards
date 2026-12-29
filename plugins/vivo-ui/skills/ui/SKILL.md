@@ -26,7 +26,7 @@ The UI package, its dev port and the API it calls are in `CLAUDE.md`'s _Project 
 ```
 main.tsx                    # Mounts <App />; imports "@kosmeo-ui/react/styles.css" once
 app/
-  provider.tsx              # QueryClientProvider, the Tereo auth provider, ThemeProvider, ToastContainer
+  provider.tsx              # QueryClientProvider, the auth provider (lib/auth/), the theme mode, the realtime provider, ToastContainer
   router.tsx                # The route table; pages lazy-loaded from app/routes/
   routes/                   # One file per page or section: composes features, owns no logic
   layouts/                  # App shell: top bar, section layouts with sidebars
@@ -48,7 +48,10 @@ testing/                    # Test setup, render helpers, mocks; never imported 
 Files served as they are (the favicon) go in `public/`, beside `src/`.
 
 The template's `src/` is laid out this way: `features/projects/` and `features/activity/` are
-features, and `app/routes/ProjectsRoute.tsx` composes them.
+features, and `app/routes/ProjectsRoute.tsx` composes them; `features/auth/` holds the sign-in
+screens (callback, signed out, no access), and `app/AuthGate.tsx` keeps signed-out users on them.
+`lib/auth/` wraps `@tereo-io/react`'s provider, `lib/theme.ts` keeps the light or dark mode, and
+`lib/permissions.ts` reads the caller's permissions.
 
 Feature folders are named for what the user does (`projects`, `audit-log`, `file-storage`),
 kebab-case. Not every feature needs every subfolder.
@@ -86,8 +89,8 @@ Imports flow one way, **shared → features → app** (standards 6.2):
 - `app/` imports a feature **only through its barrel** (`@/features/<feature>`), route files
   included. Pages are lazy-loaded at the route level, so the barrel costs nothing.
 - Features never import from `app/`.
-- Shared code (`components`, `hooks`, `lib`, `types`, `utils`) never imports from `features/` or
-  `app/`.
+- Shared code (`components`, `hooks`, `lib`, `types`, `utils`, `testing`) never imports from
+  `features/` or `app/`.
 
 ESLint enforces these with `no-restricted-paths` (from `eslint-plugin-import-x`, or
 `eslint-plugin-import` where the repo already uses it). A lint error from this rule is a design
@@ -113,14 +116,15 @@ Never copy library source into the app or pin a vendored copy: depend on the pub
 ## Styling
 
 - **No inline `style={{}}`**: give the element a class and write the rule in a stylesheet next to
-  the component. Acceptable only for data-driven values (a user-chosen color fed into a custom
+  the component (or the feature's `styles.css`). Acceptable only for data-driven values (a user-chosen color fed into a custom
   property, a measured size) and library escape hatches.
 - **No hard-coded colors**: every color comes from the library's CSS variables (`--k-*`). Prefer a
   component's `variant` prop (`<Badge variant="danger">`), then a token
   (`var(--k-text-color)`), then `color-mix(in srgb, var(--k-x) 15%, …)` for a tint. A missing token
   is added to the library, under both themes.
-- Themes swap by `data-theme="dark"` on `<html>`; the app's brand values go through the library's
-  `ThemeProvider`, never by redefining the library's variables in app CSS.
+- Themes swap by `data-theme="dark"` on `<html>` (the template's `lib/theme.ts` sets it); if the
+  app has brand values, they go through the library's `ThemeProvider`, never by redefining the
+  library's variables in app CSS.
 - App classes don't use the library's prefix; pick a short app prefix so the two never collide.
 
 ## Sign-in and API Calls
@@ -186,7 +190,7 @@ and `features/activity/hooks/useLiveActivity.ts`, which subscribe through it.
   reserved prefixes, and a check in the UI's build enforces it.
 
 The reserved prefixes are listed where the service serves the UI (`RESERVED_PREFIXES` in
-`src/utils/ui.ts` in the service template), and the UI's build checks them.
+`src/utils/ui.ts` in the service template), and a unit test in the UI (`app/routes.test.tsx` in the template) checks them.
 
 ## Toasts and Icons
 

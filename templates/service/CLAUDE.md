@@ -20,6 +20,10 @@ own Exampleo beside its own Tereo.
 
 <!-- @type2-end -->
 
+Areas: `projects` (`routes/v1/projects/`, `docs/projects.md`), `realtime` (`websocket/`, the realtime
+relay; `docs/realtime.md`), and the platform routes (`health/`, `v1/status/`, `v1/me/`). There are no
+design docs yet: each area's page in `docs/` is its spec.
+
 Read [README.md](README.md) first; its _Current state_ section lists what is done and what is not.
 
 ## Layout
@@ -64,6 +68,9 @@ tests' Postgres, Redis and Tereo), `charts/exampleo`, `scripts/`.
   `read < write < archive < delete < admin`.
 - Mutations run in `withTransaction`: the change, its `project_activity` row, `audit(tx, …)`,
   `emit(tx, …)` and the realtime hint, all on `tx`. No network call inside a transaction.
+- Access: every query on projects carries the caller's organization (`utils/db/projects.ts`), and
+  `getProjectCached` (`utils/projectCache.ts`) decides whether the caller may see a project; a
+  project in another organization is a 404.
 - Errors are thrown as the classes in `utils/errors.ts`; a new code goes in `docs/errors.md`
   (a convention test checks).
 - Raw SQL names the schema: `"exampleo"."projects"`. There is no `public` schema.
@@ -85,9 +92,12 @@ npm run db:migrate:deploy -w exampleo
 npm run dev -w exampleo                                  # http://localhost:4041
 npm run test:unit                                        # nothing needed
 npm run test:int                                         # starts and stops the test stack
+npm run test:stack:up                                    # or keep the test stack up (same host ports as dev: stop one first)
+npx vitest run --project int <path>                      # one int file, in packages/exampleo, stack up
+npm run test:local -w exampleo -- --tags-filter "<expr>" # a tag expression
 npm run dev -w exampleo-ui                               # the UI on http://localhost:4040 # @ui-ignore
 # @type2-start
-npm run test:e2e                                         # the UI in Chromium, whole stack # @ui-ignore
+npm run test:e2e                                         # the UI in Chromium, whole stack on 4043 (Exampleo) and 4044 (Tereo) # @ui-ignore
 # @type2-end
 ```
 

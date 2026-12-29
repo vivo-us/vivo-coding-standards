@@ -51,7 +51,13 @@ The service template generates all of this; follow it and the skill for each sec
   `vivo-standards.json`, `.github/`, `docker/` and `charts/`, so a new package, a version bump or a
   deployment change waits for them. Don't work around this (for example by vendoring a package's
   code instead of adding it).
-- **Name.** The repository is `uba-<name>`.
+- **Name.** The repository is `uba-<name>`; its packages keep the names standards 3.3 gives, so
+  promotion renames only the repository.
+- **CODEOWNERS** names `@vivo-us/developers` for the files above and has no `*` line.
+- **Sign-in** is through the shared production Tereo.
+- **Deployment.** The dev team reviews the application before its first deployment and deploys it.
+  Later versions are released through version plans and the version-bump PR; the only release
+  group is `core`, which versions the image and chart (`releases` skill).
 
 ## `vivo-standards.json` (12.3)
 
@@ -80,8 +86,9 @@ The dev team decides and does the promotion; standards 12.6 lists the steps.
 
 ## DON'T
 
-- Don't build HA deployment settings, publish the SDK, or add an end-to-end suite in a Type I
-  application
+- Don't build the production Helm defaults (a separate worker Deployment, PodDisruptionBudgets,
+  anti-affinity) or state Postgres and Redis availability, publish the SDK, or add an end-to-end
+  suite in a Type I application. Shutdown, health, idempotency and job locking still apply
 - Don't skip anything 12.4 doesn't list because the application is Type I
 - Don't add a credential, or write to another system's data, from a Type I application
 - Don't change `type` yourself; promotion is the dev team's decision

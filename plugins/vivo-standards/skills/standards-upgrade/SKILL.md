@@ -45,8 +45,8 @@ every entry, not just the majors. A patch's Upgrade line is always "None."
    standard is the source of truth, the entry only points at it.
 4. **Check the plugins.** The skills update themselves; enable in `.claude/settings.json` any VIVO
    plugin the repository now needs (standards 9.2).
-5. **Do a major on its own.** A major is new work: give it its own PR, and plan it with the
-   repository's maintainers before starting. Patches and minors can go in one PR.
+5. **Do a major on its own** (recommended). A major is new work: give it its own PR, and plan it
+   with the repository's maintainers before starting. Patches and minors can go in one PR.
 6. **Set `standardsVersion`** in `vivo-standards.json` to the new version.
 7. **Run the checks** (`ci` skill), and say in the PR description which standards version the
    repository now follows and which Upgrade lines were applied or don't apply.
@@ -58,6 +58,8 @@ standards issue (standards README, _A repository that falls short_) and tell the
 
 Every PR that changes a standard, a skill, a shared script or a template carries a version plan
 (the `releases` skill has the mechanics):
+
+An illustration (the version numbers are made up):
 
 ```markdown
 ---

@@ -117,7 +117,7 @@ await invalidateProject(project.id);
    between opening and committing it; the round trip holds row locks and a connection. The
    template's `utils/tereo.ts` throws when a Tereo call is made inside one (`inTransaction()`).
 4. **After the transaction**: side effects with no database write (a cache invalidation) run once
-   it resolves. A failed one logs and never fails the request.
+   it resolves. Recommended: a failed one logs and never fails the request.
 
 ## Realtime Hints (5.14)
 

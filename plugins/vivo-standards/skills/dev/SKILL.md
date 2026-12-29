@@ -24,7 +24,9 @@ npm ci
 
 ## Root Scripts
 
-Every repository has these (standards 4.2, 4.6, 7.1):
+Every repository has these (standards 4.2, 4.6, 7.1); `test:types`, `pack:check` and
+`readme:check` matter where a package is published, and a repository that releases also has
+`version-plan:check`:
 
 | Script                                | Runs                                                                                                |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -71,8 +73,9 @@ needs a version plan (the `releases` skill), and the PR description comes from t
 - Details: the `test` skill.
 
 The exact commands are in `CLAUDE.md`'s _Local development_. A service's integration tests run
-against a test stack (`docker-compose.test.yml`) on ports apart from the dev ones, never the dev
-database (the `service-test` skill).
+against a test stack (`docker-compose.test.yml`) with its own test database, never the dev
+database. By default it takes the same host ports as the dev stack, so stop one before starting
+the other, or move it with the `TEST_*` variables (the `service-test` skill).
 
 ## Starting Development (services)
 

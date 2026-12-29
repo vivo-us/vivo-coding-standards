@@ -43,7 +43,7 @@ app, through the service's public API and provisioning documents.
 - [ ] The model with `@@schema("<schema>")`, `@@map("snake_case_table")`, `@map("snake_case")`
       columns; `id String @id @default(uuid(7)) @db.Uuid`; `organizationId` when
       organization-owned; actor columns (`createdBy`, `updatedBy`) holding Tereo user ids;
-      `createdAt`, `updatedAt`; `archivedAt` for anything retired, never deleted; `@@index` the
+      `createdAt`, `updatedAt`; `archivedAt` for a row others refer to, archived and never deleted (5.6); `@@index` the
       columns lists filter on
 - [ ] `npm run db:migrate -- --name <name>`; append raw SQL only for partitioning, partial/opclass
       indexes and CHECK constraints; on a partitioned table delete only the PK-reset statement
@@ -124,7 +124,8 @@ Follow the `service-test` skill (`tests/routes/v1/projects/`).
 
 Follow the `published-packages` skill.
 
-- [ ] Types and a client method; event types; message types and room helpers for sockets
+- [ ] Types and a client method; event types; message types, room helpers and the socket error
+      codes
 - [ ] Unit tests, and type tests (`*.test-d.ts`) pinning the new public types
 - [ ] README examples for the new method (`npm run readme:check` type-checks and runs them)
 - [ ] `npm run pack:check`: exports and declared dependencies still match the build
@@ -165,7 +166,8 @@ Follow the `docs` skill.
 
 ## Type I
 
-In a Type I application (standards 12.4) the SDK in Step 8 is private: add the types and
-client methods the server and UI share, but no README examples, type tests or version plan for it;
+In a Type I application (standards 12.4) the SDK in Step 8 is private, with no release group:
+add the types and client methods the server and UI share, but no README examples, type tests,
+`pack:check` or version plan for it;
 skip the end-to-end test in Step 9; component tests are recommended. A new outside system the feature calls goes in
 `vivo-standards.json`'s `externalApis`, and the application holds no credential for it (12.5).

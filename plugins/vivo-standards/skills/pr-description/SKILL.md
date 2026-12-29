@@ -71,10 +71,10 @@ endpoint`), one line per change, saying what changed and, where the diff can't s
   rationale prose. Over the limit, cut in this order: detail the diff already shows, the journey
   (intermediate approaches, review rounds), evidence that belongs in a PR comment. Never cut breaking
   changes, upgrade steps or migration notes.
-- **Never hard-wrap.** GitHub renders a PR body with every newline as a line break, so write each
+- **Don't hard-wrap** (guidance). GitHub renders a PR body with every newline as a line break, so write each
   paragraph and each bullet as one line; only blank lines between blocks and the newline before a
   bullet are real.
-- Be specific about what changed — not vague.
+- Guidance: be specific about what changed, not vague.
 - Mention new dependencies, environment variables and permissions, and whether migrations are needed.
 - If commits reference issue numbers, include them (`Closes #123`).
 - The PR reflects only **pushed** commits. If `git status` shows uncommitted changes or the branch is

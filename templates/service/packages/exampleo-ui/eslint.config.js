@@ -37,6 +37,7 @@ const boundaries = [
       "./src/components",
       "./src/hooks",
       "./src/lib",
+      "./src/types",
       "./src/utils",
       "./src/testing",
     ],

@@ -108,12 +108,13 @@ release.
 
 ## Using these standards
 
-- **Starting a repository**: follow every section that applies, and copy the shared skills and
-  workflows from here.
+- **Starting a repository**: generate it from a template (`npm run new-repo`), follow every
+  section that applies, and install the `vivo-*` plugins it enables (9.2).
 - **Changing a standard**: open a PR here, with a version plan. A standard changes here first;
   repositories follow.
 - **Versions**: the standards are released as `<major>.<minor>.<patch>`, each with an entry in
-  [CHANGELOG.md](CHANGELOG.md) whose **Upgrade** line says what a repository must change. A major
+  [CHANGELOG.md](CHANGELOG.md) (and the
+  [GitHub releases](https://github.com/vivo-us/vivo-coding-standards/releases)) whose **Upgrade** line says what a repository must change. A major
   is something new to adopt or replace; a minor changes what repositories already do (a Node.js
   version, a new rule in an existing section); a patch is wording only. The
   [`standards-upgrade`](plugins/vivo-standards/skills/standards-upgrade/SKILL.md) skill has the details and the upgrade

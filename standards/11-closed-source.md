@@ -19,13 +19,13 @@ closed-source repository with `node scripts/new-repo.ts --private …`.
 
 - Private packages are published to **GitHub Packages**, whose npm registry requires the
   organization's scope: `@vivo-us/<name>-sdk`, `@vivo-us/<name>-core` (in place of
-  [3.2](03-naming-and-packages.md#32-npm-scopes)'s `@<name>-io`).
+  [3.2](03-naming-and-packages.md#32-npm-scopes-open-source-only-see-11)'s `@<name>-io`).
 - `publishConfig.registry` is `https://npm.pkg.github.com`. Consumers add
   `@vivo-us:registry=https://npm.pkg.github.com` to their `.npmrc`, with a token that can read
   packages.
 - `publish.yml` publishes with the workflow's `GITHUB_TOKEN` (`packages: write`) and without
   provenance, which npm offers only for public repositories
-  (in place of [7.5](07-releases.md#75-npm-publishing)). The templates' `publish.yml` handles both
+  (in place of [7.5](07-releases.md#75-npm-publishing-open-source-only-see-11)). The templates' `publish.yml` handles both
   cases from the repository's visibility.
 - Images go to `ghcr.io/vivo-us/<name>` as usual; a private repository's images are private, so
   clusters pull them with credentials.
@@ -35,13 +35,13 @@ closed-source repository with `node scripts/new-repo.ts --private …`.
 - Vulnerabilities are reported internally, to the repository's maintainers, and tracked as issues
   labelled `bug` (GitHub offers private vulnerability reporting and security advisories only on
   public repositories). `SECURITY.md` says so (in place of
-  [10.1](10-security.md#101-reporting-vulnerabilities)).
+  [10.1](10-security.md#101-reporting-vulnerabilities-open-source-only-see-11)).
 - Secret scanning, push protection and CodeQL need GitHub Advanced Security on private
   repositories. Where the organization has it, they are turned on as in
-  [10.3](10-security.md#103-code-and-dependency-scanning). Dependabot alerts are free and always on.
+  [10.3](10-security.md#103-code-and-dependency-scanning-open-source-only-see-11). Dependabot alerts are free and always on.
 
 ## 11.4 Repository
 
-- The About box and topics ([2.6](02-repository.md#26-about-box)) are optional.
+- The About box and topics ([2.6](02-repository.md#26-about-box-open-source-only-see-11)) are optional.
 - The README keeps its outline ([2.2](02-repository.md#22-readme-outline)); its License section
   says the code is proprietary.

@@ -25,7 +25,7 @@ CI fails on formatting, import order, lint and type errors; the rest is caught i
 
 - **Zod validates every value that crosses a boundary**: request bodies, params and queries,
   environment variables, files and messages read from outside. Parse at the boundary, then use the
-  inferred type; don't cast.
+  inferred type (recommended: don't cast it).
 - **`import type`** for type-only imports.
 - **No `any`.** Use `unknown` and narrow it, or a real type. Where `any` truly can't be avoided, a
   comment says why.
@@ -65,8 +65,8 @@ commas. Run `npm run format`; don't hand-format.
 
 ## DON'T
 
-- Don't use `any`, or cast with `as` to get past a type error
-- Don't read `process.env` outside the env schema
+- Don't use `any`; and, as a recommendation, don't cast with `as` to get past a type error
+- In a service, don't read `process.env` outside the env schema (standards 5.1)
 - Don't log an error's message instead of the error
 
 Related skills: `comments`, `dev`, `backend`, `ui`.

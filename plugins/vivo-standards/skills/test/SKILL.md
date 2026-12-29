@@ -29,10 +29,10 @@ Filename form: `<base>[.<aspect>][.unit].test.ts`, with `<base>` named for the s
 covers and `.unit` on every test the `unit` project runs: `src/parseDuration.ts` →
 `src/tests/parseDuration.unit.test.ts`.
 
-- One test file per source file. An aspect (`validation`, `errors`, …) splits part of the
+- Normally one test file per source file. An aspect (`validation`, `errors`, …) splits part of the
   behaviour into its own file only when the main file grows too large; a file without one holds
   the main behaviour.
-- `setup/`, `support/` and `fixtures/` under `src/tests/` hold helpers, not tests.
+- By convention, `setup/`, `support/` and `fixtures/` under `src/tests/` hold helpers, not tests.
 - Never name a file after a bug or a ticket; name it for what it covers.
 
 ## Running Tests

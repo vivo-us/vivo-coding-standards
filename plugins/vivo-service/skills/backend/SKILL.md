@@ -66,13 +66,19 @@ packages/<service>/
 - Always Zod, from `schemas.ts`: `validateBody(schema, req)`, `validateParams`, `validateQuery`
   (`utils/validateReq.ts`). They throw `ValidationError`: 400 `invalid_request` with
   `issues: [{ path, message }]`, one per failed field.
-- Request bodies are `z.strictObject` so an unknown field is a 400, not silently dropped.
-- Ids are UUIDv7: param schemas use `z.guid()` (`z.uuid()` refuses ids outside RFC 9562's variants).
+- Request bodies are `z.strictObject` so an unknown field is a 400, not silently dropped (5.3).
+- The template's ids are UUIDv7: param schemas use `z.guid()` (`z.uuid()` refuses ids outside RFC 9562's variants).
 - Query flags parse booleans with `z.enum(["true","false"]).transform(v => v === "true")`, never
   `z.coerce.boolean()` (which reads `"false"` as true).
 
 ## API Conventions (5.15)
 
+- **Standard protocols** (5.15): an endpoint that implements a published protocol (OAuth 2.0 and
+  OpenID Connect, SCIM 2.0 and the like) follows that specification where it differs from this
+  section or 5.13: its error body, status codes, pagination, conditional requests and idempotency.
+  It still returns `X-Request-Id`. Its OpenAPI operation names the RFC, and the convention tests
+  (`errorCodes`, idempotency, pagination) list it as an exception by path, with the RFC as the
+  reason.
 - **Errors**: throw the classes in `utils/errors.ts`, never `res.status(…).json(…)`. The body is
   `{ error, error_description, issues?, request_id }`; `error` is a snake_case code clients branch
   on. Classes: `ValidationError` 400 · `BadRequestError(code, msg)` 400 · `UnauthorizedError` 401 ·
@@ -102,7 +108,11 @@ packages/<service>/
   with `CURSOR_KEYS` / `CURSOR_KEY_ID` and bound to the request path, the sort and the filters
   (every other parameter but `limit` and `includeTotal`); anything else is 400 `invalid_cursor`. Filters use only the
   standard's operators (`equals`, `in`, `contains`, `startsWith`, `endsWith`, `gt`, `gte`, `lt`,
-  `lte`); allow on each field only the operators it needs. A filter that isn't a column of the row
+  `lte`); allow on each field only the operators it needs. `contains`, `startsWith` and `endsWith`
+  ignore case and match `%`, `_` and `\` literally. A field, operator or value of the wrong type the
+  list doesn't allow is 400 `invalid_request`, and so is `includeTotal=true` on a list that doesn't
+  offer it. Limits: a value at most 500 characters, `in` at most 100 values, a filter at most 20
+  clauses. A filter that isn't a column of the row
   (a related row, a derived condition) gives `toWhere`, which turns the parsed condition into its
   `where` (`changedBy` on projects). A new sort field gets an index on
   (scope column, field, `id`). No offsets or page numbers.
@@ -133,9 +143,9 @@ packages/<service>/
   only the levels it uses, named `<service>.<area>.<level>`. These five are the only levels: an
   action that seems to need its own permission (export, private reads) gets the level it belongs
   to, or its own area.
-- The organization comes from the **token**, never a header. Every query on organization-owned rows
+- The organization comes from the **token**, never a header, query parameter or body (5.7). Every query on organization-owned rows
   puts `organizationId` in its `where`; a row from another organization is a 404.
-- Finer access rules (ownership, grants, visibility) live in one place and are called from route
+- Recommended: finer access rules (ownership, grants, visibility) live in one place and are called from route
   middleware or controllers, never re-implemented inline.
 - Permissions, roles, event types and clients are declared in `src/definitions/` and written to
   the provisioning document (`npm run tereo:provisioning`); commit both. Nothing is created over HTTP.
@@ -149,7 +159,8 @@ Where `requireAuth` is mounted is in `src/routes/v1/index.ts`; where finer acces
 - Prisma calls live in `utils/db/<table>.ts`, one file per table (or per closely related table family), gathered into one default export
   by `utils/db/index.ts`: `db.projects.findInOrganization(id, orgId)`. Code outside `utils/db/`
   never calls Prisma.
-- Every write function takes an optional `tx?: Prisma.TransactionClient` (`tx ?? prisma`).
+- The template's pattern: every write function takes an optional `tx?: Prisma.TransactionClient`
+  (`tx ?? prisma`).
 - **Transactions open in controllers**, through `withTransaction(async (tx) => …)` from
   `utils/transaction.ts`; nothing outside `utils/` calls `$transaction`. Audit and events go on
   that `tx` (`outbox` skill).
@@ -168,8 +179,9 @@ Where `requireAuth` is mounted is in `src/routes/v1/index.ts`; where finer acces
 - **Actors**: every mutation records who made it (`createdBy`, `updatedBy`, `userId`, …), a Tereo
   user id: a person, a client's service account, or the service's system user for background work.
   In an app service it is a `@db.Uuid` without a foreign key (users live in Tereo).
-- **Archive, don't delete**: `archivedAt DateTime? @map("archived_at")` + `@@index([archivedAt])`;
-  changes to archived rows are refused (409 `resource_archived`). Users and organizations are
+- **Archive, don't delete** (5.6): a row other rows or audit entries refer to gets
+  `archivedAt DateTime? @map("archived_at")` + `@@index([archivedAt])`, and changes to archived
+  rows are refused (409 `resource_archived`). Users and organizations are
   deactivated or archived, never deleted.
 - Migrations: `npm run db:migrate -- --name <name>` (`prisma migrate dev --create-only`), review
   the SQL, then `npm run db:migrate:deploy`. Append raw SQL only for range partitioning,
@@ -207,7 +219,8 @@ Where `requireAuth` is mounted is in `src/routes/v1/index.ts`; where finer acces
   large to drop at once), and a job creates future
   partitions and drops expired ones (`utils/partitions.ts`, `jobs/projectActivityPartitions.ts`).
 - **Many pods**: jobs claim rows with `FOR UPDATE SKIP LOCKED`; work only one pod may do takes a
-  lock: a Postgres advisory lock (`pg_try_advisory_xact_lock`) or a Redis lock with an expiry.
+  lock: a Postgres advisory lock (`pg_advisory_xact_lock`, or `pg_try_advisory_xact_lock` to skip
+  when another pod holds it) or a Redis lock with an expiry.
   Nothing another pod needs lives in memory or on local disk: files go to object storage or a
   `ReadWriteMany` volume.
 - **Shutdown**: on `SIGTERM`, fail readiness (`utils/lifecycle.ts`), drain sockets and HTTP, let
@@ -235,8 +248,8 @@ For services that push live updates (`templates/service/packages/exampleo/src/we
   (`project:<id>`) is checked against the caller's permissions.
 - **Re-checks**: a socket closes when its token expires and leaves rooms (or disconnects) when
   access is lost. Per-user and per-pod caps are enforced at handshake (`websocket/limits.ts`).
-- The `-sdk` package exports the message names, payload types and room-name helpers, nothing else
-  for sockets (`templates/service/packages/exampleo-sdk/src/realtime.ts`).
+- The `-sdk` package exports the message names, payload types, room-name helpers and the error codes
+  a client can receive (connection refusals, refused subscriptions), nothing else for sockets (`templates/service/packages/exampleo-sdk/src/realtime.ts`).
 
 ## Environment, Logging, Telemetry
 
@@ -253,8 +266,15 @@ For services that push live updates (`templates/service/packages/exampleo/src/we
   `/health/ready`, no Prisma CLI) and `migrate` (the Prisma CLI and migrations, published as
   `ghcr.io/vivo-us/<service>-migrate`). The Helm chart's migration hook and `docker-compose.yml`
   run the `migrate` image.
-- `charts/<service>`: separate `api` and `worker` Deployments, PDBs, probes, and
-  `terminationGracePeriodSeconds` longer than `SHUTDOWN_TIMEOUT_SECONDS`.
+- `charts/<service>`, released at the image's version (section 7) and linted in CI: separate `api`
+  (2 replicas by default) and `worker` Deployments, a PodDisruptionBudget for each, preferred pod
+  anti-affinity, resource requests and limits, liveness and readiness probes,
+  `terminationGracePeriodSeconds` longer than `SHUTDOWN_TIMEOUT_SECONDS`, external Postgres and
+  Redis, and migrations as a Helm hook. Its README states what the service expects of Postgres and
+  Redis in production (5.13).
+- CI builds the image and smoke-tests it (starts it with its database and waits for
+  `/health/ready`). `docker-compose.yml` at the root runs the whole stack from source. The migrate
+  image's bundled licenses are credited in `NOTICE`.
 
 ## Adding a Resource
 
@@ -264,9 +284,10 @@ Follow the `new-feature` skill: declaration → model and migration → `utils/d
 
 ## Type I
 
-A Type I application (standards 12) follows all of this. Only its Helm chart differs: one Deployment
-running `ROLE=all` with one replica, and no worker Deployment, PodDisruptionBudget or anti-affinity
-(12.4). It holds no credential for an outside system: shared data comes from Zeteo, read-only, and an
+A Type I application (standards 12) follows all of this except what 12.4 lists (the
+`application-types` skill has the whole list): its chart runs one Deployment with `ROLE=all` and one
+replica, with no worker Deployment, PodDisruptionBudget or anti-affinity and no stated Postgres or
+Redis availability, and its SDK is private. It holds no credential for an outside system: shared data comes from Zeteo, read-only, and an
 integration that needs credentials is the dev team's (12.5).
 
 ## DO
@@ -283,7 +304,8 @@ integration that needs credentials is the dev team's (12.5).
 
 - Never `res.status(400).json(...)`; throw
 - Never call Tereo or any HTTP API inside a transaction, or send audit/events after commit by HTTP
-- Never put `requireAuth` on individual routes, or a public route outside `/v1`
+- Never put `requireAuth` on individual routes, or a public API route outside `/v1` (`health/` and
+  `well-known/` stay at the root)
 - Never read `process.env` outside `env.ts`; never write raw SQL without the schema prefix
 - Never use `any`: `unknown` and narrow
 - Never fetch a user-supplied URL except through the SSRF guard; never return or log a secret

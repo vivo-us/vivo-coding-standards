@@ -41,7 +41,7 @@ Where VIVO differs from Bulletproof React:
 | `stores/`, with Zustand      | No store library: react-query and React state                                                |
 | Kebab-case file names        | PascalCase component files, camelCase hooks and helpers ([code style](code-style.md#naming)) |
 | No barrel files              | Each feature's `index.ts` is the only way in (6.2); route-level lazy loading keeps it cheap  |
-| MSW to mock the API in tests | Mock at the axios boundary (6.7)                                                             |
+| MSW to mock the API in tests | Stand-ins for `@tereo-io/react` and `socket.io-client` in `src/testing/` (6.7)               |
 | Its suggested libraries      | The stack in 6.3                                                                             |
 
 ## 6.2 Feature boundaries, enforced by ESLint
@@ -53,8 +53,8 @@ Imports flow one way, **shared → features → app**:
   `app/`.
 - `app/` imports a feature only through its barrel (`features/<feature>/index.ts`).
 - Features never import from `app/`.
-- Shared code (`components`, `hooks`, `lib`, `types`, `utils`) never imports from `features/` or
-  `app/`.
+- Shared code (`components`, `hooks`, `lib`, `types`, `utils`, `testing`) never imports from
+  `features/` or `app/`.
 
 Every UI enforces these rules with `no-restricted-paths` in its ESLint config (from
 `eslint-plugin-import-x`, or `eslint-plugin-import` where a repository already uses it). Copy the
@@ -82,7 +82,7 @@ A service's UI is not deployed on its own:
 - It is built into the **service's container image** and served by the service at **`/`**.
 - The service's API stays under **`/v1`**. `/health`, `/.well-known` and similar stay at the root.
 - The service keeps a list of its reserved path prefixes. The UI's routes must stay clear of them,
-  and a check in the UI's build enforces this.
+  and a unit test in the UI enforces this.
 - In development, the UI runs on its own Vite port and calls the service on its port.
 
 ## 6.5 Live updates
@@ -112,7 +112,9 @@ required for a Type I application, [12.4](12-application-types.md#124-what-type-
   jsdom.
 - Test files sit **next to what they test** (`ProjectList.test.tsx`); setup and render helpers live
   in `src/testing/`.
-- Tests find elements by role and accessible name, act through `userEvent`, and mock the network at
-  the axios boundary, never the `@kosmeo-ui/react` or `@tereo-io/react` components.
+- Tests find elements by role and accessible name and act through `userEvent`. They replace only the
+  edge of the network: `@tereo-io/react` (sign-in and the axios instance it provides) and
+  `socket.io-client`, with stand-ins in `src/testing/` whose answers each test sets. They never
+  mock `@kosmeo-ui/react` components.
 
 The [`ui-test`](../plugins/vivo-ui/skills/ui-test/SKILL.md) skill carries the detail of 6.6 and 6.7.

@@ -63,6 +63,9 @@ no group). Tag names are unique across areas; prefix them with the area where tw
 
 ## Conventions
 
+- **Standard protocols** (5.15): an operation that implements a published protocol (OAuth 2.0,
+  OpenID Connect, SCIM 2.0) names the RFC it follows, and keeps that specification's error body,
+  status codes and pagination instead of this repository's.
 - **OpenAPI 3.1.0**, `info.version` the service's released version. `info.license` is
   `Apache-2.0` with its URL; a closed-source service (standards 11) leaves `license` out or names
   the code proprietary.

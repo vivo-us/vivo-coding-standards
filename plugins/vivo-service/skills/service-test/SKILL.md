@@ -59,10 +59,15 @@ The areas, and the path each maps from, are in `src/tests/setup/tags.ts`.
 
 ## Running Tests
 
-The commands are in `CLAUDE.md`'s _Local development_ and the root `package.json`: `npm run
-test:int` (the stack up, the suite, the stack down), `npm run test:stack:up` to keep the stack up,
+The commands are in `CLAUDE.md`'s _Local development_, the root `package.json` and the server
+package's `package.json`: `npm run test:int` (the stack up, the suite, the stack down), `npm run test:stack:up` to keep the stack up,
 `npx vitest run --project int <path>` for one file, and `npm run test:local -- --tags-filter
-"<expr>"` for a tag expression.
+"<expr>"` (in the server package) for a tag expression. The test stack has its own database, but
+by default takes the same host ports as the dev stack: stop one before starting the other, or move
+it with `TEST_DATABASE_URL`, `TEST_REDIS_URL`, `TEST_TEREO_URL` and `TEST_PORT`.
+
+Endpoints that follow a published protocol (standards 5.15) are listed as exceptions, by path,
+in the convention tests they don't follow (`errorCodes`, idempotency, pagination).
 
 During work, run the focused tests (the file, or a tag expression); CI runs the full suite.
 
