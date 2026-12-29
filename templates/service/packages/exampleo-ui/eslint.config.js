@@ -91,7 +91,8 @@ export default tseslint.config(
             },
             {
               group: ["react-router-dom"],
-              message: "Import from react-router (v7).",
+              message:
+                "Import from react-router (v8); react-router-dom stopped at v7.",
             },
           ],
         },

@@ -22,6 +22,8 @@ number and an entry in this changelog.
   layout, server state lives in react-query and the rest in React state (no store library is
   allowed, which is new), and file names, `index.ts` barrels and API mocking follow VIVO's rules.
   `testing/` is shared code under the 6.2 boundaries.
+- **UI libraries and sockets (6.3, 6.5).** Routing is `react-router` v8 (was v7). The one socket
+  per tab is the one to the UI's own service; `@tereo-io/react`'s socket to Tereo doesn't count.
 - **UI checks (6.4, 6.7).** The reserved-prefix check is a unit test in the UI (6.4). Every UI tests
   its components with Vitest and Testing Library, replacing only `@tereo-io/react` and
   `socket.io-client` with stand-ins in `src/testing/` (6.7, new).
@@ -62,7 +64,7 @@ number and an entry in this changelog.
 4. Services: read configuration only through `env.ts` (5.1), make request body schemas
    `z.strictObject` (5.3), archive rather than delete rows others refer to (5.6), and take the
    organization only from the token (5.7).
-5. UIs: add component tests where there are none, with the Tereo and socket stand-ins in
+5. UIs: move to `react-router` v8 (6.3); add component tests where there are none, with the Tereo and socket stand-ins in
    `src/testing/` (6.7); move any state kept in a store library (Redux, Zustand, Jotai) into
    react-query or React state (6.1); add `testing` and `types` to the ESLint boundary zone for shared
    code (6.2). Component files were already PascalCase under the code style; rename any that aren't.

@@ -71,7 +71,7 @@ service template's config,
 | Sign-in                | **`@tereo-io/react`**. No hand-rolled OAuth or token handling                                                                  |
 | Server state           | `@tanstack/react-query`                                                                                                        |
 | HTTP                   | axios                                                                                                                          |
-| Routing                | **`react-router`** (v7). Not `react-router-dom`, which v7 keeps only for compatibility                                         |
+| Routing                | **`react-router`** (v8). Not `react-router-dom`, which stopped at v7                                         |
 | Icons                  | Font Awesome (`@fortawesome/react-fontawesome`)                                                                                |
 | Toasts                 | `react-toastify`                                                                                                               |
 
@@ -87,8 +87,9 @@ A service's UI is not deployed on its own:
 
 ## 6.5 Live updates
 
-- A UI opens **one socket per tab**, through a single hook in `lib/` (for example
-  `lib/realtime.ts`). It takes the access token from `@tereo-io/react` and sends a fresh one when
+- A UI opens **one socket per tab** to its service, through a single hook in `lib/` (for example
+  `lib/realtime.ts`). The socket `@tereo-io/react` opens to Tereo for live permission changes
+  (`live: true`) is Tereo's own and doesn't count against this. It takes the access token from `@tereo-io/react` and sends a fresh one when
   it reconnects.
 - Features subscribe to rooms through that hook, never by opening their own socket.
 - A message invalidates the matching react-query queries. On reconnect, the hook invalidates every

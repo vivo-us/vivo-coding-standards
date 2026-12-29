@@ -1,3 +1,5 @@
+import axios, { type AxiosResponse } from "axios";
+
 export interface UiConfig {
   /** Tereo's base URL as the browser reaches it, without a trailing slash. */
   tereoUrl: string;
@@ -41,9 +43,13 @@ export const parseConfig = (body: unknown): UiConfig => {
  * serves every deploy, each with its own Tereo.
  */
 export const loadConfig = async (): Promise<UiConfig> => {
-  let res: Response;
+  let res: AxiosResponse<unknown>;
   try {
-    res = await fetch(CONFIG_PATH, { headers: { Accept: "application/json" } });
+    // Plain axios: this runs before sign-in, so Tereo's instance isn't there yet.
+    res = await axios.get<unknown>(CONFIG_PATH, {
+      headers: { Accept: "application/json" },
+      validateStatus: () => true,
+    });
   } catch {
     throw new ConfigError("Exampleo could not be reached");
   }
@@ -52,6 +58,8 @@ export const loadConfig = async (): Promise<UiConfig> => {
       "Sign-in is not configured on this Exampleo: set UI_CLIENT_ID to the UI's login client in Tereo"
     );
   }
-  if (!res.ok) throw new ConfigError(`${CONFIG_PATH} answered ${res.status}`);
-  return parseConfig(await res.json().catch(() => null));
+  if (res.status < 200 || res.status >= 300) {
+    throw new ConfigError(`${CONFIG_PATH} answered ${res.status}`);
+  }
+  return parseConfig(res.data);
 };

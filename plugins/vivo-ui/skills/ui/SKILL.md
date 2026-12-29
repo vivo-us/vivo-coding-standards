@@ -164,8 +164,9 @@ and its error helpers), `lib/queryClient.ts`, and `features/projects/api/` (`key
 
 ## Live Updates (6.5)
 
-- **One socket per tab**, opened by a single hook in `lib/realtime.ts`. It connects to `/ws` with
-  `transports: ["websocket"]`, sends the access token from `@tereo-io/react` in the handshake's
+- **One socket per tab** to the service, opened by a single hook in `lib/realtime.ts` (the socket
+  `@tereo-io/react` opens to Tereo with `live: true` is Tereo's and doesn't count). It connects to
+  `/ws` with `transports: ["websocket"]`, sends the access token from `@tereo-io/react` in the handshake's
   `auth`, and sends a fresh one when it reconnects.
 - Features subscribe to rooms (`project:<id>`) **through that hook**, never by opening a socket.
 - A message is a hint (`{ type: "project.changed", id }`): it invalidates the matching react-query
@@ -181,7 +182,7 @@ and `features/activity/hooks/useLiveActivity.ts`, which subscribe through it.
 
 ## Routing and Serving (6.4)
 
-- `react-router` (v7): import from `react-router`, **not** `react-router-dom`.
+- `react-router` (v8): import from `react-router`, **not** `react-router-dom`, which stopped at v7.
 - Routes are declared in `app/router.tsx`; pages live in `app/routes/` and are lazy-loaded.
 - Links inside the app use the router's `Link`/`NavLink` (passed as `as={NavLink}` to library
   components); a plain `href` is a full page load.
