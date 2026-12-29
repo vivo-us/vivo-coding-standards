@@ -21,7 +21,8 @@ number and an entry in this changelog.
   where it differs, so it needs no outside reading: `types/`, `assets/` and `public/` join the
   layout, server state lives in react-query and the rest in React state (no store library is
   allowed, which is new), and file names, `index.ts` barrels and API mocking follow VIVO's rules.
-  `testing/` is shared code under the 6.2 boundaries.
+  `testing/` is shared code under the 6.2 boundaries, which ESLint enforces with
+  `eslint-plugin-import-x` only (`eslint-plugin-import` is no longer allowed).
 - **UI libraries and sockets (6.3, 6.5).** Routing is `react-router` v8 (was v7). The one socket
   per tab is the one to the UI's own service; `@tereo-io/react`'s socket to Tereo doesn't count.
 - **UI checks (6.4, 6.7).** The reserved-prefix check is a unit test in the UI (6.4). Every UI tests
@@ -67,5 +68,6 @@ number and an entry in this changelog.
 5. UIs: move to `react-router` v8 (6.3); add component tests where there are none, with the Tereo and socket stand-ins in
    `src/testing/` (6.7); move any state kept in a store library (Redux, Zustand, Jotai) into
    react-query or React state (6.1); add `testing` and `types` to the ESLint boundary zone for shared
-   code (6.2). Component files were already PascalCase under the code style; rename any that aren't.
+   code, and take `no-restricted-paths` from `eslint-plugin-import-x`, replacing
+   `eslint-plugin-import` and its `import/` rule prefix (6.2). Component files were already PascalCase under the code style; rename any that aren't.
 6. Run the type check as `npm run check` in CI (8.1).

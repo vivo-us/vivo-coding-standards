@@ -56,8 +56,8 @@ Imports flow one way, **shared → features → app**:
 - Shared code (`components`, `hooks`, `lib`, `types`, `utils`, `testing`) never imports from
   `features/` or `app/`.
 
-Every UI enforces these rules with `no-restricted-paths` in its ESLint config (from
-`eslint-plugin-import-x`, or `eslint-plugin-import` where a repository already uses it). Copy the
+Every UI enforces these rules with `no-restricted-paths` in its ESLint config, from
+`eslint-plugin-import-x` (not `eslint-plugin-import`). Copy the
 service template's config,
 [`templates/service/packages/exampleo-ui/eslint.config.js`](https://github.com/vivo-us/vivo-coding-standards/blob/master/templates/service/packages/exampleo-ui/eslint.config.js).
 

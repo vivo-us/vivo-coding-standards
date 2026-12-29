@@ -13,7 +13,8 @@ A Type I application's repository is named `uba-<name>` ([12.5](12-application-t
 
 - Each product publishes under **its own npm scope**, not a shared VIVO scope.
 - New products use **`@<name>-io`** (`@tereo-io/sdk`, `@zeteo-io/sdk`).
-- Existing scopes that don't follow the pattern (`@kosmeo-ui`, `@dianemo`) are not renamed.
+- Products published before this pattern keep their scopes (`@kosmeo-ui`, `@dianemo`): renaming a
+  published scope breaks every consumer.
 - The repository always lives in `vivo-us`, whatever the scope.
 
 ## 3.3 Packages in a service repository

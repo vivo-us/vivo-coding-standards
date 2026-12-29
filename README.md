@@ -130,8 +130,8 @@ release.
 ## Current state
 
 - Sections 1–12 written, versioned with Nx version plans ([CHANGELOG.md](CHANGELOG.md)).
-- Templates: `library` complete (open and closed source); `service` server, SDK, chart and CI
-  complete, UI and end-to-end tests in progress.
+- Templates: `library` complete (open and closed source); `service` complete (server, SDK, UI,
+  end-to-end tests, chart and CI).
 - Shared skills: `licensing`, `repository`, `pr-description`, `comments`, `code-style`, `security`,
   `dev`, `test`, `ci`, `releases`, `published-packages`, `routes`, `backend`, `openapi`, `outbox`,
   `new-feature`, `docs`, `service-test`, `ui`, `ui-test`, `standards-upgrade` and `application-types`, each covering one section and pointing at the templates as its worked

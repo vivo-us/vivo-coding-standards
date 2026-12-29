@@ -93,8 +93,8 @@ Imports flow one way, **shared → features → app** (standards 6.2):
 - Shared code (`components`, `hooks`, `lib`, `types`, `utils`, `testing`) never imports from
   `features/` or `app/`.
 
-ESLint enforces these with `no-restricted-paths` (from `eslint-plugin-import-x`, or
-`eslint-plugin-import` where the repo already uses it). A lint error from this rule is a design
+ESLint enforces these with `no-restricted-paths` from `eslint-plugin-import-x` (not
+`eslint-plugin-import`). A lint error from this rule is a design
 signal: move the code, don't add an exception.
 
 Copy the template's `eslint.config.js`: its `no-restricted-paths` zones are these rules.
