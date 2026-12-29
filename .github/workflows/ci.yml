@@ -29,5 +29,5 @@ jobs:
       - name: Check the templates' shared files
         run: npm run shared:check
 
-      - name: Check the plugins' version and changelog
+      - name: Check the plugins carry the version, changelog and standards
         run: npm run plugins:check

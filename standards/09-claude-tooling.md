@@ -62,6 +62,23 @@ latest released version automatically.
   (`Front end: Section 6.`), so an agent can tell which rules it carries. `new-feature` is the one
   exception: a checklist across sections 5, 6 and 7 that points to the skill for each step.
 
+### Auditor agents
+
+Each plugin also has an agent that audits a repository, or the changes on a branch, against the
+sections it covers and reports what falls short without changing anything:
+
+| Agent                              | Sections     |
+| ---------------------------------- | ------------ |
+| `vivo-standards:standards-auditor` | 1–4 and 7–11 |
+| `vivo-service:service-auditor`     | 5 and 12     |
+| `vivo-ui:ui-auditor`               | 6            |
+
+Each plugin carries a copy of its sections and of the changelog at its version, so the auditors
+need nothing from outside the repository. They skip the changes released after the repository's
+`standardsVersion`, and list what they couldn't check from the files (GitHub settings, secrets).
+Ask Claude to audit against the standards; it runs the enabled auditors in parallel and merges their
+reports.
+
 A repository may add skills of its own in `.claude/skills/`, with names that don't collide with the
 shared ones. A change to a shared skill is made here, and reaches every repository with the next
 release.

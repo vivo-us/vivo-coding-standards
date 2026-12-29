@@ -8,3 +8,4 @@
 **/prisma/migrations/
 **/openapi/bundled-openapi.yaml
 **/charts/*/templates/
+**/plugins/*/standards/

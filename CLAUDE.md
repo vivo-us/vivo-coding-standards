@@ -17,6 +17,7 @@ is done.
 | `standards/NN-<topic>.md`  | One section of the standards each, numbered as in the README                                                 |
 | `standards/code-style.md`  | The full code-style reference that section 4 points to                                                       |
 | `plugins/<plugin>/skills/` | The shared skills, as the `vivo-standards`, `vivo-service` and `vivo-ui` Claude Code plugins (standards 9.2) |
+| `plugins/<plugin>/agents/` | Each plugin's auditor agent; `plugins/<plugin>/standards/` is its generated copy of its sections             |
 | `.claude-plugin/`          | The `vivo` plugin marketplace                                                                                |
 | `shared/scripts/`          | Canonical copies of the scripts every repository carries (standards 4.7)                                     |
 | `templates/<kind>/`        | Runnable template repositories; `scripts/new-repo.ts` generates from them                                    |
@@ -35,6 +36,8 @@ is done.
 - Every PR that changes a standard, skill, shared script or template carries a version plan
   (`npm run version-plan`). The [`standards-upgrade`](plugins/vivo-standards/skills/standards-upgrade/SKILL.md) skill says
   which bump and how to write its **Upgrade** line.
+- After changing a standard, run `npm run plugins:write` to refresh the plugins' copies in
+  `plugins/*/standards/`; never edit those copies. CI fails when they are out of step.
 - Markdown is formatted with Prettier (`npx prettier@3 --check .`).
 - Change a shared script in `shared/`, never in a template, then run
   `node scripts/shared-files.ts --write`.

@@ -38,7 +38,10 @@ number and an entry in this changelog.
   three Claude Code plugins from this repository's `vivo` marketplace (`vivo-standards`,
   `vivo-service`, `vivo-ui`), enabled in each repository's `.claude/settings.json` and updated with
   every release; their version is the standards version. A session hook lists the changes released
-  since the repository's `standardsVersion`, which don't apply to it until it upgrades. 9.1 now
+  since the repository's `standardsVersion`, which don't apply to it until it upgrades. Each plugin
+  also has an auditor agent for its sections (`standards-auditor`, `service-auditor`,
+  `ui-auditor`), which reports what a repository or branch falls short of without changing it, and
+  carries a copy of its sections and the changelog. 9.1 now
   requires `CLAUDE.md`'s _Local development_ to give the ports the commands use.
 - **One skill per section.** Each skill covers one section and its description starts with it
   (`Front end: Section 6.`). New skills: `licensing`, `repository`, `code-style`,

@@ -90,7 +90,7 @@ jobs:
             npx nx release --skip-publish --first-release
           fi
 
-      # The plugins carry the standards version and vivo-standards a copy of the changelog.
+      # The plugins carry the standards version and copies of the changelog and their sections, with links at the new tag.
       - name: Bring the plugins to the new version
         if: steps.check-plans.outputs.has_plans == 'true'
         run: node scripts/plugins.ts --write
@@ -107,7 +107,7 @@ jobs:
         run: |
           rm -f .nx/version-plans/*.md
           git add package.json CHANGELOG.md package-lock.json .nx/version-plans/ \
-            plugins/*/.claude-plugin/plugin.json plugins/vivo-standards/CHANGELOG.md
+            plugins/*/.claude-plugin/plugin.json plugins/*/CHANGELOG.md plugins/*/standards
 
           if git diff --staged --quiet; then
             echo "No version changes to commit."
