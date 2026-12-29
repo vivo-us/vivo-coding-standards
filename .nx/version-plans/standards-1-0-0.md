@@ -7,6 +7,8 @@ number and an entry in this changelog.
 
 - **Node.js 26.15.1 (4.4).** Services pin `engines.node` to `^26.15.1` and every repository's
   `.nvmrc` is `26.15.1`, for CVE-2026-143945 in the `JSON.parse` of Node.js 26 up to 26.15.0.
+  From now on, a Node.js security release that fixes the pinned version is taken straight away,
+  in its own PR, without waiting for a standards upgrade (4.4).
 - **Required files (2.1).** Every repository also has `vivo-standards.json` (12.3) and
   `.claude/settings.json` (9.2).
 - **Tests for every package (4.8, new).** Vitest, `src/tests/` mirroring `src/`, file names and

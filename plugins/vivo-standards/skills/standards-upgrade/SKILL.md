@@ -21,6 +21,8 @@ changelog entries released since. Those changes don't apply to the repository ye
 - Where a skill describes one of them, keep to what the repository does now, and don't adopt the
   change in passing.
 - Everything else in the skills applies as written.
+- One exception: a Node.js security release (standards 4.4) is taken straight away, whatever the
+  repository's `standardsVersion`.
 - Adopting the changes is an upgrade, below, done when the user asks for it.
 
 ## What Each Bump Means
@@ -85,7 +87,7 @@ anything the new version breaks.
 
 - Don't upgrade across a major as a side effect of other work
 - Don't apply a rule from a release newer than the repository's `standardsVersion` outside an
-  upgrade
+  upgrade, except a Node.js security release (4.4)
 - Don't release a change without a version plan, or with an Upgrade line that says less than the
   change requires
 

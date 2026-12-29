@@ -51,6 +51,11 @@ Libraries declare a minimum so they don't force their consumers onto one Node ma
 when Node's release schedule does: services to a new LTS major once it enters active LTS, and
 libraries' minimum once the oldest LTS reaches end-of-life.
 
+When a Node.js security release fixes a vulnerability in the pinned version, the pins move to that
+release: in this table and the templates, as a minor version of the standards, and in each
+repository (services' `engines.node`, `.nvmrc`, Docker base images) in a PR of its own as soon as
+possible. A repository doesn't wait for a standards upgrade to take a security release.
+
 ## 4.5 Comments
 
 Every repository has the [`comments`](../plugins/vivo-standards/skills/comments/SKILL.md) skill. In short: a comment

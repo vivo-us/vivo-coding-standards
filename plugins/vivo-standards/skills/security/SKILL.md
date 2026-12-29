@@ -44,6 +44,12 @@ Where a vulnerability goes depends on the repository's visibility:
   Security; they are on wherever the organization has it.
 - Automated version-update PRs (Dependabot version updates, Renovate) are not required.
 
+## Node.js Security Releases (4.4)
+
+When a Node.js security release fixes a vulnerability in the version the repository pins, move to
+that release in a PR of its own as soon as possible: services' `engines.node`, `.nvmrc` and the
+Docker base images. Don't wait for the standards to release it or for a standards upgrade.
+
 ## Data (10.4)
 
 Every mutation records its actor, and users and organizations are archived, never deleted
