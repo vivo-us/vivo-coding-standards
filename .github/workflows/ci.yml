@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [master]
+  # Started by create-version-pr.yml on release/version-bump, whose PR is
+  # opened by the workflow token and so triggers no workflows on its own.
+  workflow_dispatch:
 
 jobs:
   checks:

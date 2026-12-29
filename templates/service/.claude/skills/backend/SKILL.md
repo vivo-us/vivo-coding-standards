@@ -1,6 +1,6 @@
 ---
 name: backend
-description: Backend patterns for this service — one Express/Prisma/Postgres service on Tereo. Use when creating or changing routes, controllers, Zod validation, error handling, db functions, Prisma models or migrations, permissions or event types, transactions, env vars, logging, outbound HTTP, Redis, caches, jobs, websockets, health and shutdown, or the Docker image.
+description: "Back end: Section 5. Backend patterns for this service — one Express/Prisma/Postgres service on Tereo. Use when creating or changing routes, controllers, Zod validation, error handling, db functions, Prisma models or migrations, permissions or event types, transactions, env vars, logging, outbound HTTP, Redis, caches, jobs, websockets, health and shutdown, or the Docker image."
 paths:
   - packages/exampleo/src/**
   - packages/exampleo/prisma/**
@@ -49,7 +49,7 @@ packages/exampleo/
     │   ├── transaction.ts  outbox.ts  tereo.ts  realtime.ts   # `outbox` skill
     │   ├── redis.ts  httpServer.ts  health.ts  lifecycle.ts
     │   └── cursor.ts  etag.ts  encryption.ts  ssrfGuard.ts  boundedCache.ts  cacheBroadcast.ts  partitions.ts
-    └── tests/                  # Mirrors src/ (`test` skill)
+    └── tests/                  # Mirrors src/ (`service-test` skill)
 ```
 
 ## Entry Files and `ROLE` (5.1)
@@ -259,7 +259,14 @@ For services that push live updates (`templates/service/packages/exampleo/src/we
 
 Follow the `new-feature` skill: declaration → model and migration → `utils/db/<table>.ts` → routes
 (`routes` skill) → transaction with audit, event and realtime hint (`outbox` skill) → OpenAPI
-(`openapi` skill) → tests (`test` skill) → docs (`docs` skill).
+(`openapi` skill) → tests (`service-test` skill) → docs (`docs` skill).
+
+## Type I
+
+A Type I application (standards 12) follows all of this. Only its Helm chart differs: one Deployment
+running `ROLE=all` with one replica, and no worker Deployment, PodDisruptionBudget or anti-affinity
+(12.4). It holds no credential for an outside system: shared data comes from Zeteo, read-only, and an
+integration that needs credentials is the dev team's (12.5).
 
 ## DO
 
@@ -281,7 +288,7 @@ Follow the `new-feature` skill: declaration → model and migration → `utils/d
 - Never fetch a user-supplied URL except through the SSRF guard; never return or log a secret
 - Never keep state another pod needs in memory; never leave a cache unbounded
 
-Related skills: `routes`, `outbox`, `openapi`, `test`, `docs`, `new-feature`.
+Related skills: `routes`, `outbox`, `openapi`, `service-test`, `docs`, `new-feature`, `code-style`.
 
 Per-area notes: `packages/exampleo/docs/projects.md`, `realtime.md`, `ui.md`; and the repo's
 `CLAUDE.md`.

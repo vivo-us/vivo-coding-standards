@@ -1,6 +1,6 @@
 ---
 name: openapi
-description: Create and update this service's multi-file OpenAPI 3.1.0 spec — one spec for the whole service, split by API area, linted and bundled. Use when adding endpoints, modifying request/response shapes or permissions, adding webhook event definitions, or speccing an area that has none yet.
+description: "Back end: Section 5. Create and update this service's multi-file OpenAPI 3.1.0 spec — one spec for the whole service, split by API area, linted and bundled. Use when adding endpoints, modifying request/response shapes or permissions, adding webhook event definitions, or speccing an area that has none yet."
 paths:
   - packages/<service>/openapi/**
   - packages/<service>/src/routes/**

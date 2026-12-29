@@ -1,6 +1,6 @@
 ---
 name: routes
-description: Route layout standards for this service's Express routers (src/routes). Use when adding, moving, renaming or reviewing a route, router, controller, route schema or route-local middleware; when deciding where a new endpoint's files go, where requireAuth is mounted or what order to register routes in; or when routeLayout.unit.test.ts fails.
+description: "Back end: Section 5. Route layout standards for this service's Express routers (src/routes). Use when adding, moving, renaming or reviewing a route, router, controller, route schema or route-local middleware; when deciding where a new endpoint's files go, where requireAuth is mounted or what order to register routes in; or when routeLayout.unit.test.ts fails."
 paths:
   - packages/<service>/src/routes/**
 ---

@@ -1,57 +1,48 @@
 ---
 name: test
-description: Testing patterns for exampleo — the Vitest suite (unit and type-test projects), where each test goes, and published-package checks. Use when writing tests, deciding where a test goes, running the suite, or debugging test failures.
+description: "Tooling: Section 4. Testing for exampleo — Vitest, where each test goes and how it is named, the unit project, running tests and how tests are written. Use when writing tests, deciding where a test goes, running the suite, or debugging test failures."
 paths:
   - packages/core/src/tests/**
   - vitest.config.ts
 ---
 
-# Testing Patterns
+# Testing
 
-Tests use **Vitest**. `src/tests/` mirrors `src/` in each package, so a source path tells you which
-test covers it and a test's path tells you what it covers (standards 5.11, 4.6).
+Tests use **Vitest** (standards 4.8). `src/tests/` mirrors `src/` in each Node package, so a source
+path tells you which test covers it and a test's path tells you what it covers.
 
 `@exampleo-io/core` (`packages/core`) is the one package; its tests are in
-`packages/core/src/tests/`, all `unit` and `types`.
+`packages/core/src/tests/`: `unit`, and `types` (the `published-packages` skill).
 
 ## Projects
 
-| Project | Files            | Needs                                                 |
-| ------- | ---------------- | ----------------------------------------------------- |
-| `unit`  | `*.unit.test.ts` | Nothing: no server, database, Redis, Tereo or network |
-| `types` | `*.test-d.ts`    | (published packages) Vitest's typecheck; nothing runs |
+| Project | Files                     | Needs                                                 | Rules                |
+| ------- | ------------------------- | ----------------------------------------------------- | -------------------- |
+| `unit`  | `*.unit.test.ts`          | Nothing: no server, database, Redis, Tereo or network | This skill           |
+| `int`   | other `*.test.ts`         | (services) a real server, Postgres, Redis and Tereo   | `service-test`       |
+| `types` | `*.test-d.ts`             | (published packages) Vitest's typecheck; nothing runs | `published-packages` |
+| —       | `*.test.tsx` next to code | (UIs) jsdom                                           | `ui-test`            |
 
 ## Where Does My Test Go?
 
-Filename form: `<base>[.<aspect>][.<method>][.unit].test.ts`, `<base>` named for the source file or
-router folder. A library's tests are all `.unit`: `src/parseDuration.ts` →
+Filename form: `<base>[.<aspect>][.unit].test.ts`, with `<base>` named for the source file the test
+covers and `.unit` on every test the `unit` project runs: `src/parseDuration.ts` →
 `src/tests/parseDuration.unit.test.ts`.
 
-Aspects are `validation`, `permissions`, `races`, `audit`, `limits`, `errors`; a file without one
-holds the main behaviour. Split by aspect only when the main file nears the cap. A test that
-exercises one route belongs to that route even if it sets up state through others. `setup/`,
-`support/` (`support/pure/` for helpers a `.unit` file may import) and `fixtures/` are not tests.
+- One test file per source file. An aspect (`validation`, `errors`, …) splits part of the
+  behaviour into its own file only when the main file grows too large; a file without one holds
+  the main behaviour.
+- `setup/`, `support/` and `fixtures/` under `src/tests/` hold helpers, not tests.
+- Never name a file after a bug or a ticket; name it for what it covers.
 
 ## Running Tests
 
 ```sh
 npm run test:unit                                                    # unit project; nothing needed
-npm run test:types                                                   # type tests
 npx vitest run packages/core/src/tests/parseDuration.unit.test.ts    # one file
 ```
 
-During work, run the focused tests (the file, or a tag expression); CI runs the full suite.
-
-## Published Packages
-
-For each package published to npm (standards 4.6):
-
-- **Type tests** (`src/tests/*.test-d.ts`, the `types` project) pin the public types with
-  `expectTypeOf`, so a change that widens one to `any` fails.
-- **README examples** are code: `npm run readme:check` type-checks every ` ```ts ` block against
-  the built package and runs it.
-- **Package contents**: `npm run pack:check` checks what `npm pack` would ship (no tests), the
-  `exports` map, and that declared dependencies match what the build imports.
+During work, run the focused tests (the file you changed); CI runs the full suite.
 
 ## Writing Tests
 
@@ -62,22 +53,30 @@ For each package published to npm (standards 4.6):
 - No snapshots for values a reader can't check by eye.
 - Name a test for the behaviour: `it("returns 404 for a project in another organization")`.
 
+```typescript
+import { parseDuration } from "../index.js";
+import { describe, expect, it } from "vitest";
+
+describe("parseDuration", () => {
+  it.each([
+    ["1h30m", 5_400_000],
+    ["45s", 45_000],
+  ])("parses %s", (input, ms) => {
+    expect(parseDuration(input)).toBe(ms);
+  });
+});
+```
+
 ## DO
 
-- Put validation in `.validation.unit` tables against the route's exported Zod schema, with one 400
-  case in the route's `int` file proving the schema is wired in
-- Test through HTTP against the running server for anything a route does
-- Test route-specific authorization (`.permissions`) and 404 for unknown **and unreadable** ids
-- Assert the outbox rows for new mutations
-- Use unique names and fresh UUIDs: the database persists across runs
-- Add type tests and README examples with every new public API of a published package
+- Put each test where `src/tests/` mirrors its source file
+- Add a test with every behaviour change
+- Use `.js` on relative imports in Node packages, and sort imports like source files
 
 ## DON'T
 
-- Don't mock the database, Redis, Tereo or auth: `int` hits the real ones
-- Don't import `utils/db/`, `utils/redis.ts`, the entry points, `setup/` or non-pure `support/` in
-  a `.unit` file
-- Don't name a file after a bug or ticket, or invent an aspect
-- Don't assume a clean database, or rely on another file's state or an idle worker
-- Don't point tests at the dev database or run them while the dev server holds the port
-- Don't forget `.js` on relative imports in Node packages; sort imports like source files
+- Don't test private helpers that have no rules of their own
+- Don't use snapshots for values a reader can't check
+- Don't put anything that needs a network, database or server in a `.unit` file
+
+Related skills: `service-test`, `published-packages`, `ui-test`, `dev`.

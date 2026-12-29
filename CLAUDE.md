@@ -5,8 +5,9 @@ Guidance for Claude Code when working in this repository.
 ## Project overview
 
 The standards every open-source repository in vivo-us follows, as Markdown in `standards/`, and the
-canonical copies of the Claude Code skills those repositories carry, in `skills/`. There is no code,
-no package and no release. Read [README.md](README.md) first; its _Current state_ section lists what
+canonical copies of the Claude Code skills those repositories carry, in `skills/`. There is no package to
+publish; the standards themselves are versioned (Nx version plans, `CHANGELOG.md`, a `v<version>`
+tag and GitHub release per version). Read [README.md](README.md) first; its _Current state_ section lists what
 is done.
 
 ## Layout
@@ -30,6 +31,9 @@ is done.
 - Section numbers and headings are linked from issues in other repositories. Don't renumber or
   rename them without updating the links.
 - When a standard changes, the skills in `skills/` that depend on it change in the same PR.
+- Every PR that changes a standard, skill, shared script or template carries a version plan
+  (`npm run version-plan`). The [`standards-upgrade`](skills/standards-upgrade/SKILL.md) skill says
+  which bump and how to write its **Upgrade** line.
 - Markdown is formatted with Prettier (`npx prettier@3 --check .`).
 - Change a shared script in `shared/`, never in a template, then run
   `node scripts/shared-files.ts --write`.

@@ -1,6 +1,6 @@
 ---
 name: comments
-description: How to write code comments in this repo. Use whenever writing or editing comments in any code — apply automatically, not just when invoked. Comments are local clarifications of non-obvious code, never process narratives, doc-block summaries, or records of changes made.
+description: "Tooling: Section 4. How to write code comments in this repo. Use whenever writing or editing comments in any code — apply automatically, not just when invoked. Comments are local clarifications of non-obvious code, never process narratives, doc-block summaries, or records of changes made."
 ---
 
 # Comments

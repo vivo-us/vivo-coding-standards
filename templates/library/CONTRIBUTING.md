@@ -3,7 +3,7 @@
 ## Setup
 
 ```sh
-fnm use   # or nvm use: Node 26, from .nvmrc
+fnm use   # or nvm use: Node 26.15.1, from .nvmrc
 npm ci
 ```
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Creates a new repository from one of the templates in templates/.
 //
-//   node scripts/new-repo.ts --kind service --name foreo [--no-ui] [--private] [--out ../foreo]
+//   node scripts/new-repo.ts --kind service --name foreo [--type 1] [--no-ui] [--private] [--out ../foreo]
 //   node scripts/new-repo.ts --kind library --name foreo [--private]
 //
 // Every "exampleo" / "Exampleo" / "EXAMPLEO" in file contents and paths becomes the new name.
@@ -13,6 +13,10 @@
 // too. Whole files and JSON keys removed by --no-ui are listed in template.json under `noUi`.
 // --private also applies standards section 11: a proprietary LICENSE and SECURITY.md,
 // "UNLICENSED" packages under the @vivo-us scope, published to GitHub Packages.
+// --type 1 generates a Type I application (standards section 12): closed source, in a repository
+// named uba-<name>, running as one pod, with its SDK kept as a private workspace package and the
+// Type I CODEOWNERS. Code only one type has is marked `type1` or `type2`, like `ui` and `oss`, and
+// the rest of the changes are listed in template.json under `type1`.
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import path from "node:path";
@@ -38,6 +42,18 @@ interface TemplateManifest {
     // Per JSON file: dotted paths to delete; a numeric segment is an array index.
     jsonDelete?: Record<string, string[]>;
   };
+  type1?: {
+    // Files and directories to delete; one --no-ui already removed is skipped.
+    deleteFiles?: string[];
+    // Per JSON file: dotted paths to delete.
+    jsonDelete?: Record<string, string[]>;
+    // Per JSON file: dotted array paths and the values to take out of them.
+    jsonRemove?: Record<string, Record<string, string[]>>;
+    // Per JSON file: dotted paths and the values to set.
+    jsonSet?: Record<string, Record<string, unknown>>;
+    // Per file: exact text to replace, each found exactly once.
+    replaceText?: Record<string, [string, string][]>;
+  };
 }
 
 function fail(message: string): never {
@@ -50,6 +66,7 @@ const { values } = parseArgs({
     kind: { type: "string" },
     name: { type: "string" },
     out: { type: "string" },
+    type: { type: "string", default: "2" },
     "no-ui": { type: "boolean", default: false },
     private: { type: "boolean", default: false },
     "skip-lockfile": { type: "boolean", default: false },
@@ -60,7 +77,9 @@ const { values } = parseArgs({
 const kind = values.kind ?? fail("--kind is required (service or library)");
 const name = values.name ?? fail("--name is required");
 const noUi = values["no-ui"];
-const isPrivate = values.private;
+const type1 = values.type === "1";
+// A Type I application is built for VIVO alone, so it is always closed source (standards 12.1).
+const isPrivate = values.private || type1;
 
 const templateDir = path.join(ROOT, "templates", kind);
 if (!fs.existsSync(templateDir)) {
@@ -74,8 +93,14 @@ if (!/^[a-z][a-z0-9-]*$/.test(name)) {
 }
 if (name.includes(TOKEN)) fail(`--name may not contain "${TOKEN}"`);
 if (noUi && kind !== "service") fail("--no-ui applies only to --kind service");
+if (values.type !== "1" && values.type !== "2") fail("--type must be 1 or 2");
+if (type1 && kind !== "service")
+  fail("--type 1 applies only to --kind service");
+if (name.startsWith("uba-")) fail("--name is the product name, without uba-");
 
-const outDir = path.resolve(values.out ?? name);
+// A Type I application's repository is uba-<name>; its packages and images keep <name>.
+const repoName = type1 ? `uba-${name}` : name;
+const outDir = path.resolve(values.out ?? repoName);
 if (fs.existsSync(outDir) && fs.readdirSync(outDir).length > 0) {
   fail(`${outDir} exists and is not empty`);
 }
@@ -87,6 +112,11 @@ const pascal = name
 // GitHub Packages only serves npm packages under the organization's scope, so a private
 // repository's `@exampleo-io/sdk` becomes `@vivo-us/exampleo-sdk` before the name is replaced.
 const replacements: [RegExp, string][] = [
+  ...(type1
+    ? ([
+        [/github\.com\/vivo-us\/exampleo\b/g, `github.com/vivo-us/${repoName}`],
+      ] as [RegExp, string][])
+    : []),
   ...(isPrivate
     ? ([
         [/@exampleo-io\//g, "@vivo-us/exampleo-"],
@@ -126,12 +156,17 @@ function copy(from: string, to: string) {
   fs.chmodSync(to, stat.mode);
 }
 
-const BLOCK_MARKER = /^\s*(?:\/\/|#|<!--)\s*@(ui|oss)-(start|end)\b.*$/;
-const LINE_MARKER = /\s*(?:\/\/|#|<!--)\s*@(ui|oss)-ignore\b(?:\s*-->)?\s*$/;
+const FEATURES = "ui|oss|type1|type2";
+const BLOCK_MARKER = new RegExp(
+  `^\\s*(?:\\/\\/|#|<!--)\\s*@(${FEATURES})-(start|end)\\b.*$`
+);
+const LINE_MARKER = new RegExp(
+  `\\s*(?:\\/\\/|#|<!--)\\s*@(${FEATURES})-ignore\\b(?:\\s*-->)?\\s*$`
+);
 
 function stripMarkers(file: string, keep: Record<string, boolean>) {
   const text = fs.readFileSync(file, "utf8");
-  if (!/@(ui|oss)-/.test(text)) return;
+  if (!new RegExp(`@(${FEATURES})-`).test(text)) return;
   const out: string[] = [];
   const open: string[] = [];
   for (const line of text.split("\n")) {
@@ -222,6 +257,19 @@ function deleteJsonPaths(file: string, paths: string[]) {
   fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 
+function editJson(file: string, edit: (data: Record<string, any>) => void) {
+  const data = JSON.parse(fs.readFileSync(file, "utf8"));
+  edit(data);
+  fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+function nodeAt(data: Record<string, any>, keys: string[], file: string) {
+  return keys.reduce((node, key) => {
+    if (node?.[key] === undefined) fail(`${file}: no ${keys.join(".")}`);
+    return node[key];
+  }, data);
+}
+
 copy(templateDir, outDir);
 
 const manifestPath = path.join(templateDir, "template.json");
@@ -229,7 +277,14 @@ const manifest: TemplateManifest = fs.existsSync(manifestPath)
   ? JSON.parse(rename(fs.readFileSync(manifestPath, "utf8")))
   : {};
 
-walk(outDir, (file) => stripMarkers(file, { ui: !noUi, oss: !isPrivate }));
+walk(outDir, (file) =>
+  stripMarkers(file, {
+    ui: !noUi,
+    oss: !isPrivate,
+    type1,
+    type2: !type1,
+  })
+);
 if (isPrivate) {
   walk(outDir, (file) => {
     if (!file.includes(`${path.sep}node_modules${path.sep}`)) makePrivate(file);
@@ -252,6 +307,63 @@ if (noUi) {
   for (const [relative, paths] of Object.entries(noUiSpec.jsonDelete ?? {})) {
     deleteJsonPaths(path.join(outDir, relative), paths);
   }
+}
+
+if (type1) {
+  const spec = manifest.type1 ?? {};
+  for (const relative of spec.deleteFiles ?? []) {
+    const target = path.join(outDir, relative);
+    if (fs.existsSync(target)) fs.rmSync(target, { recursive: true });
+    else if (!noUi) fail(`${relative} does not exist (update template.json)`);
+  }
+  for (const [relative, paths] of Object.entries(spec.jsonDelete ?? {})) {
+    deleteJsonPaths(path.join(outDir, relative), paths);
+  }
+  for (const [relative, arrays] of Object.entries(spec.jsonRemove ?? {})) {
+    const file = path.join(outDir, relative);
+    editJson(file, (data) => {
+      for (const [dotted, remove] of Object.entries(arrays)) {
+        const keys = dotted.split(".");
+        const last = keys.pop()!;
+        const parent = keys.length ? nodeAt(data, keys, file) : data;
+        parent[last] = (parent[last] as string[]).filter(
+          (value) => !remove.includes(value)
+        );
+      }
+    });
+  }
+  for (const [relative, sets] of Object.entries(spec.jsonSet ?? {})) {
+    const file = path.join(outDir, relative);
+    editJson(file, (data) => {
+      for (const [dotted, value] of Object.entries(sets)) {
+        const keys = dotted.split(".");
+        const last = keys.pop()!;
+        (keys.length ? nodeAt(data, keys, file) : data)[last] = value;
+      }
+    });
+  }
+  for (const [relative, pairs] of Object.entries(spec.replaceText ?? {})) {
+    const file = path.join(outDir, relative);
+    let text = fs.readFileSync(file, "utf8");
+    for (const [from, to] of pairs) {
+      if (text.split(from).length !== 2)
+        fail(`${relative}: "${from}" is not there exactly once`);
+      text = text.replace(from, to);
+    }
+    fs.writeFileSync(file, text);
+  }
+}
+
+// The project file records the version of the standards the repository was generated from
+// (standards 12.3); before the standards' first release the template's own value stands.
+const projectFile = path.join(outDir, "vivo-standards.json");
+const standardsVersion = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "package.json"), "utf8")
+).version as string;
+if (fs.existsSync(projectFile) && standardsVersion !== "0.0.0") {
+  editJson(projectFile, (data) => {
+    data.standardsVersion = standardsVersion;
+  });
 }
 
 // Removing the UI workspace or renaming packages leaves the lockfile out of date, and `npm ci`
@@ -331,11 +443,15 @@ if (isPrivate) {
     fail(`open-source terms are still in: ${open.join(", ")}`);
 }
 
-const variant = [noUi && "no UI", isPrivate && "closed source"].filter(Boolean);
+const variant = [
+  type1 && "Type I",
+  noUi && "no UI",
+  isPrivate && "closed source",
+].filter(Boolean);
 console.log(`Created ${path.relative(process.cwd(), outDir) || "."} from templates/${kind}${variant.length ? ` (${variant.join(", ")})` : ""}.
 
 Next:
   cd ${path.relative(process.cwd(), outDir) || "."}
   git init -b master && git add -A && git commit -m "Initial commit from vivo-coding-standards"
   npm ci
-  Fill in README.md's opening paragraph and Current state.${isPrivate ? "\n  Make the GitHub repository private before the first push." : ""}`);
+  Fill in README.md's opening paragraph and Current state.${isPrivate ? `\n  Create the GitHub repository vivo-us/${repoName} as private before the first push.` : ""}`);

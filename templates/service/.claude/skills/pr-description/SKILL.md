@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: Generate a PR description from the repo's pull request template, check the PR title, and apply both to the current branch's GitHub PR
+description: "Repository: Section 2. Generate a PR description from the repo's pull request template, check the PR title, and apply both to the current branch's GitHub PR"
 disable-model-invocation: true
 argument-hint: "[additional context]"
 ---

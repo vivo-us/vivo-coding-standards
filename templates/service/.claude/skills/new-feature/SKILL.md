@@ -1,6 +1,6 @@
 ---
 name: new-feature
-description: End-to-end checklist for adding a feature to this service — declaration, schema, routes, transaction with audit, events and realtime hints, OpenAPI, tests, SDK, UI, docs and version plan
+description: "Checklist: Sections 5, 6 and 7. End-to-end checklist for adding a feature to this service — declaration, schema, routes, transaction with audit, events and realtime hints, OpenAPI, tests, SDK, UI, docs and version plan. Each step points to the skill for its section"
 disable-model-invocation: true
 argument-hint: "<feature-name> [area]"
 ---
@@ -11,7 +11,8 @@ End-to-end guide for adding **$ARGUMENTS** to the service.
 
 The service is one package, `packages/exampleo`, with one Postgres database and a schema per area.
 Paths below are relative to `packages/exampleo` unless they start with `packages/`. Commands are in
-the `dev` skill; patterns in `backend`, `routes`, `outbox`, `openapi`, `test`, `docs` and `ui`.
+the `dev` skill; patterns in `backend`, `routes`, `outbox`, `openapi`, `service-test`, `published-packages`, `docs`, `ui` and
+`ui-test`; releases in `releases`.
 
 Worked example: the projects area of the service template in the
 [VIVO coding standards](https://github.com/vivo-us/vivo-coding-standards) repository
@@ -105,7 +106,7 @@ Follow the `outbox` skill (`routes/v1/projects/controllers.ts`'s `createProject`
 
 ## Step 7: Tests (`src/tests/`)
 
-Follow the `test` skill (`tests/routes/v1/projects/`).
+Follow the `service-test` skill (`tests/routes/v1/projects/`).
 
 - [ ] `tests/routes/<URL path>/<folder>.test.ts`, plus `.validation.unit` and `.permissions` files;
       `// @module-tag` lines first; 800 lines at most per file
@@ -120,6 +121,8 @@ Follow the `test` skill (`tests/routes/v1/projects/`).
 - [ ] A job's test calls its exported function directly
 
 ## Step 8: SDK (`packages/exampleo-sdk/`), if consumers need it
+
+Follow the `published-packages` skill.
 
 - [ ] Types and a client method; event types; message types and room helpers for sockets
 - [ ] Unit tests, and type tests (`*.test-d.ts`) pinning the new public types
@@ -137,7 +140,8 @@ Follow the `ui` skill.
 - [ ] Gated on the permission the API requires; the API's 403 still handled
 - [ ] Live updates through the one socket hook in `lib/realtime.ts`, invalidating the feature's
       queries
-- [ ] A Playwright test in `packages/exampleo-e2e` for the feature's main flow
+- [ ] Component tests next to the new components, and a Playwright spec in
+      `packages/exampleo-e2e` for the feature's main flow (`ui-test` skill)
 
 ## Step 10: Documentation
 
@@ -156,4 +160,12 @@ Follow the `docs` skill.
 - [ ] `npm run test:unit` plus the feature's own `int` files (the full suite runs in CI)
 - [ ] `npm run openapi:check` if the spec changed
 - [ ] `npm run version-plan` for every released package the feature changed; breaking = `major`
+      (`releases` skill)
 - [ ] Open the PR and fill it with the `pr-description` skill
+
+## Type I
+
+In a Type I application (standards 12.4) the SDK in Step 8 is private: add the types and
+client methods the server and UI share, but no README examples, type tests or version plan for it;
+skip the end-to-end test in Step 9; component tests are recommended. A new outside system the feature calls goes in
+`vivo-standards.json`'s `externalApis`, and the application holds no credential for it (12.5).

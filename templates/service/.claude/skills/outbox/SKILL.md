@@ -1,6 +1,6 @@
 ---
 name: outbox
-description: Transactions, audit entries, webhook events and realtime hints in an app service — withTransaction in utils/transaction.ts, @tereo-io/sdk's outbox (audit(tx, …) / emit(tx, …)) written in the mutation's own transaction, the core_outbox table and its reaper, the realtime outbox, and adding an event type. Use when writing a mutation that must be audited, emit a webhook event or push a live update; adding or changing an event type; touching the transaction helper; or wiring the Tereo outbox.
+description: "Back end: Section 5. Transactions, audit entries, webhook events and realtime hints in an app service — withTransaction in utils/transaction.ts, @tereo-io/sdk's outbox (audit(tx, …) / emit(tx, …)) written in the mutation's own transaction, the core_outbox table and its reaper, the realtime outbox, and adding an event type. Use when writing a mutation that must be audited, emit a webhook event or push a live update; adding or changing an event type; touching the transaction helper; or wiring the Tereo outbox."
 paths:
   - packages/exampleo/src/routes/**
   - packages/exampleo/src/jobs/**

@@ -1,6 +1,6 @@
 ---
 name: ui
-description: Patterns for this repo's React UI — Bulletproof React layout (app, features, shared code) with strict, lint-enforced feature boundaries, the @/ import alias, @kosmeo-ui/react components and theming, sign-in through @tereo-io/react, react-router, @tanstack/react-query with axios, react-toastify, Font Awesome, one socket hook for live updates, Vite, and Playwright end-to-end tests. Use when creating or editing pages, features, components, hooks, routes, styles, API calls or live updates in the UI.
+description: "Front end: Section 6. Patterns for this repo's React UI — Bulletproof React layout (app, features, shared code) with strict, lint-enforced feature boundaries, the @/ import alias, @kosmeo-ui/react components and theming, sign-in through @tereo-io/react, react-router, @tanstack/react-query with axios, react-toastify, Font Awesome, one socket hook for live updates, and Vite. Use when creating or editing pages, features, components, hooks, routes, styles, API calls or live updates in the UI."
 paths:
   - packages/<ui>/src/**
 ---
@@ -176,17 +176,7 @@ and `features/activity/hooks/useLiveActivity.ts`, which subscribe through it.
 
 ## Tests
 
-- **Unit and component tests**: Vitest + Testing Library in jsdom, next to what they test
-  (`ProjectList.test.tsx`); setup and render helpers in `src/testing/`. Query by role and
-  accessible name, act with `userEvent`, mock the network at the axios boundary, never the library
-  components.
-- **End-to-end** (6.6): `packages/<service>-e2e`, Playwright driving the real UI in a browser
-  against the real stack (the service, Postgres, Redis and the released Tereo image). It covers
-  sign-in and each feature's main flow; CI runs it on every PR that touches the service or its UI.
-
-In the template: `src/testing/` (`render.tsx`, `fixtures.ts`) and a component test such as
-`features/projects/components/ProjectsList.test.tsx`; end to end, `exampleo-e2e/playwright.config.ts`
-and `exampleo-e2e/src/tests/projects.spec.ts`.
+Component tests (6.7) and the end-to-end suite (6.6) follow the `ui-test` skill.
 
 ## DO
 
@@ -209,4 +199,4 @@ and `exampleo-e2e/src/tests/projects.spec.ts`.
 - Never open a socket outside `lib/realtime.ts`
 - Never call the API with a bare `fetch` or a fresh `axios.create()` outside `lib/`
 
-Related skills: `comments`, `test`, `dev`.
+Related skills: `ui-test`, `code-style`, `comments`, `dev`.

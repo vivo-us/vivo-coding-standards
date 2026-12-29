@@ -2,7 +2,7 @@
 
 Applies to: **service repositories**. The
 [`routes`](../skills/routes/SKILL.md), [`backend`](../skills/backend/SKILL.md),
-[`openapi`](../skills/openapi/SKILL.md), [`outbox`](../skills/outbox/SKILL.md) and
+[`openapi`](../skills/openapi/SKILL.md), [`outbox`](../skills/outbox/SKILL.md), [`docs`](../skills/docs/SKILL.md) and
 [`new-feature`](../skills/new-feature/SKILL.md) skills carry the detail.
 
 ## 5.1 Entry files and `ROLE`
@@ -140,10 +140,10 @@ open through `withTransaction`.
 
 ## 5.11 Tests
 
-- **Vitest**, with two projects: `unit` (no server, no database) and `int` (one real server against
-  real Postgres and Redis).
-- `src/tests/` mirrors `src/`. Test files are named `<base>[.<aspect>][.unit].test.ts`. Rules that
-  apply across the codebase live in `tests/conventions/` as unit tests.
+Services follow [4.8](04-tooling.md#48-tests), and add:
+
+- A second Vitest project, **`int`**: one real server against real Postgres and Redis.
+- Rules that apply across the codebase live in `tests/conventions/` as unit tests.
 - **Tags.** Every test file starts with `@module-tag` lines naming its area and kind, so a subset
   runs with `npm run test:local -- --tags-filter "<expression>"`.
 - **800-line cap.** A test file over 800 lines is split by aspect, or listed with its reason and a
@@ -154,6 +154,8 @@ open through `withTransaction`.
   test-only provisioning document declares one client per access level (none, read, write,
   archive, …), each with a role, and tests get real tokens for them with the client-credentials
   grant. Each client acts as its own service-account user.
+
+The [`service-test`](../skills/service-test/SKILL.md) skill carries the detail.
 
 ## 5.12 Deployment
 
@@ -174,7 +176,9 @@ open through `withTransaction`.
 
 ## 5.13 High availability
 
-Every service runs as several pods at once in production. These rules keep that safe.
+Every service runs as several pods at once in production. These rules keep that safe. A Type I
+application runs as one pod; it follows every rule here except _Helm chart defaults for production_
+and _Databases_ ([12.4](12-application-types.md#124-what-type-i-doesnt-require)).
 
 - **Graceful shutdown.** On `SIGTERM` a pod fails readiness first, stops accepting connections,
   drains HTTP requests and websockets, lets in-flight jobs finish, closes Postgres and Redis, and

@@ -85,6 +85,7 @@ jobs:
       - name: Docker smoke test
         run: npm run docker:smoke
 
+      # @type2-start
       # @ui-start
       # The UI in Chromium against the whole stack: Exampleo built from
       # source, its Postgres and Redis, and the released Tereo.
@@ -104,3 +105,4 @@ jobs:
             packages/exampleo-e2e/test-results/
           retention-days: 14
       # @ui-end
+      # @type2-end

@@ -1,6 +1,7 @@
 # 6. Front-end
 
-Applies to: **every React UI**, both a service's UI and a library's demo app. The [`ui`](../skills/ui/SKILL.md) skill carries the detail.
+Applies to: **every React UI**, both a service's UI and a library's demo app. The [`ui`](../skills/ui/SKILL.md) skill carries the detail, and [`ui-test`](../skills/ui-test/SKILL.md) the
+tests.
 
 ## 6.1 Bulletproof React layout
 
@@ -75,4 +76,19 @@ A service's UI is not deployed on its own:
 A service with a UI has an end-to-end suite in its own package (`packages/<name>-e2e`), using
 Playwright to drive the real UI in a browser against the real stack: the service, its database and
 Redis, and the released Tereo image. It covers sign-in and the main flow of each feature. CI runs it
-on every PR that touches the service or its UI.
+on every PR that touches the service or its UI. A Type I application doesn't require one
+([12.4](12-application-types.md#124-what-type-i-doesnt-require)).
+
+## 6.7 Component tests
+
+Every UI tests its components, following [4.8](04-tooling.md#48-tests) (recommended rather than
+required for a Type I application, [12.4](12-application-types.md#124-what-type-i-doesnt-require)):
+
+- **Vitest with Testing Library** (`@testing-library/react`, `@testing-library/user-event`) in
+  jsdom.
+- Test files sit **next to what they test** (`ProjectList.test.tsx`); setup and render helpers live
+  in `src/testing/`.
+- Tests find elements by role and accessible name, act through `userEvent`, and mock the network at
+  the axios boundary, never the `@kosmeo-ui/react` or `@tereo-io/react` components.
+
+The [`ui-test`](../skills/ui-test/SKILL.md) skill carries the detail of 6.6 and 6.7.

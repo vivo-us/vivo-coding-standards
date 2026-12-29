@@ -1,0 +1,10 @@
+{
+  "type": "II",
+  "standardsVersion": "1.0.0",
+  "externalApis": [
+    {
+      "name": "Tereo",
+      "purpose": "Sign-in, permissions, audit entries, webhook events and files"
+    }
+  ]
+}

@@ -35,7 +35,7 @@ npm ci
 npm run build && npm run test:unit
 ```
 
-The `dev` skill lists every command and the pre-PR checks.
+The `dev` skill lists every command; the `ci` skill lists the pre-PR checks.
 
 ## What not to do
 

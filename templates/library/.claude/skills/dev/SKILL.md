@@ -1,6 +1,6 @@
 ---
 name: dev
-description: exampleo dev command reference. Use when installing, building, running tests, or running the pre-PR checks (format, import order, lint, types, licenses, package contents, version plan).
+description: "Tooling: Section 4. exampleo dev command reference. Use when installing, building, or running tests. The pre-PR checks are in the `ci` skill."
 ---
 
 # exampleo Dev Commands
@@ -15,11 +15,11 @@ from; "root" is the repository root.
 ## Setup
 
 ```sh
-fnm use            # or nvm use; reads .nvmrc (Node 26 for development)
+fnm use            # or nvm use; reads .nvmrc (Node 26.15.1 for development)
 npm ci
 ```
 
-`engines.node` is pinned to the LTS major for a service (`26.x.x`) and a minimum for a library
+`engines.node` is pinned to the LTS major for a service (`^26.15.1`) and a minimum for a library
 (`>=22`); a library's code uses no API newer than that minimum.
 
 ## Root Scripts
@@ -58,23 +58,9 @@ The unit and type tests run from the root `vitest.config.ts`, not as Nx targets.
 
 ## Before Creating a PR
 
-CI runs each of these as its own step and fails on any (standards 8):
-
-```sh
-npm run format:check && npm run sort-imports:check && npm run lint && npm run check \
-  && npm run license:check && npm run build && npm run test:unit && npm run test:types \
-  && npm run pack:check && npm run readme:check
-```
-
-`npm run format` and `npm run sort-imports` fix what their checks report. Run the focused tests for
-what you changed; CI runs the full suite.
-
-A change to a released package needs a version plan: `npm run version-plan`, then commit the file in
-`.nx/version-plans/`. A breaking change is `major`, also before 1.0. The PR description comes from
-the `pr-description` skill.
-
-Each published package needs one: here, `@exampleo-io/core` for a change to `packages/core/src`
-outside `src/tests/`.
+Run the checks CI runs, in its order: the `ci` skill lists them. A change to a released package
+needs a version plan (the `releases` skill), and the PR description comes from the
+`pr-description` skill.
 
 ## Running Tests
 
@@ -99,8 +85,8 @@ npx vitest                                                           # watch mod
 
 ## DO
 
-- Run the CI checks before pushing
-- Add a version plan for every changed released package
+- Run the CI checks before pushing (`ci` skill)
+- Add a version plan for every changed released package (`releases` skill)
 
 ## DON'T
 

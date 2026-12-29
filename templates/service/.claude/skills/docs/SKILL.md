@@ -1,6 +1,6 @@
 ---
 name: docs
-description: How this service's documentation is written and kept current — the per-area pages in packages/exampleo/docs/<area>.md, configuration.md (every environment variable) and errors.md (every error code), plus the README, CLAUDE.md, OpenAPI spec and SDK README they sit beside. Use when a change affects routes, behaviour, permissions, event types, env vars, error codes, jobs, the data model, the local stack or the repo's layout, so the docs change in the same PR.
+description: "Back end: Section 5. How this service's documentation is written and kept current — the per-area pages in packages/exampleo/docs/<area>.md, configuration.md (every environment variable) and errors.md (every error code), plus the README, CLAUDE.md, OpenAPI spec and SDK README they sit beside. Use when a change affects routes, behaviour, permissions, event types, env vars, error codes, jobs, the data model, the local stack or the repo's layout, so the docs change in the same PR."
 paths:
   - packages/exampleo/src/routes/**
   - packages/exampleo/src/definitions/**

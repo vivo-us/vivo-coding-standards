@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Exampleo dev command reference. Use when installing, building, starting the project locally, managing the Docker stack, running tests, running Prisma (generate, migrations), or running the pre-PR checks (format, import order, lint, types, licenses, package contents, version plan).
+description: "Tooling: Section 4. Exampleo dev command reference. Use when installing, building, starting the project locally, managing the Docker stack, running tests, or running Prisma (generate, migrations). The pre-PR checks are in the `ci` skill."
 ---
 
 # Exampleo Dev Commands
@@ -22,11 +22,11 @@ from; "root" is the repository root.
 ## Setup
 
 ```sh
-fnm use            # or nvm use; reads .nvmrc (Node 26 for development)
+fnm use            # or nvm use; reads .nvmrc (Node 26.15.1 for development)
 npm ci
 ```
 
-`engines.node` is pinned to the LTS major for a service (`26.x.x`) and a minimum for a library
+`engines.node` is pinned to the LTS major for a service (`^26.15.1`) and a minimum for a library
 (`>=22`); a library's code uses no API newer than that minimum.
 
 ## Root Scripts
@@ -86,27 +86,9 @@ Run with `npx nx run <project>:<target>`, or across projects with `npx nx run-ma
 
 ## Before Creating a PR
 
-CI runs each of these as its own step and fails on any (standards 8):
-
-```sh
-npm run format:check && npm run sort-imports:check && npm run lint && npm run check \
-  && npm run license:check && npm run build && npm run test:unit && npm run test:types \
-  && npm run pack:check && npm run readme:check
-```
-
-CI runs `npm run prisma:generate` first, `npm run test:int` after `test:types`, and after
-`readme:check`: `npm run openapi:check`, `npm run helm:lint` and `npm run docker:smoke`.
-Then `npm run e2e:browsers` and `npm run test:e2e`. <!-- @ui-ignore -->
-
-`npm run format` and `npm run sort-imports` fix what their checks report. Run the focused tests for
-what you changed; CI runs the full suite.
-
-A change to a released package needs a version plan: `npm run version-plan`, then commit the file in
-`.nx/version-plans/`. A breaking change is `major`, also before 1.0. The PR description comes from
-the `pr-description` skill.
-
-A plan is needed for a change to `exampleo` (the `core` group, which versions the image and
-chart) or to `@exampleo-io/sdk`. `exampleo-ui` is in the `core` group too. <!-- @ui-ignore -->
+Run the checks CI runs, in its order: the `ci` skill lists them. A change to a released package
+needs a version plan (the `releases` skill), and the PR description comes from the
+`pr-description` skill.
 
 ## Running Tests
 
@@ -225,8 +207,8 @@ command be rerun with the variable set, as Prisma's message describes.
 
 ## DO
 
-- Run the CI checks before pushing
-- Add a version plan for every changed released package
+- Run the CI checks before pushing (`ci` skill)
+- Add a version plan for every changed released package (`releases` skill)
 - (services) Run Prisma and vitest from the service package; generate migrations with
   `--create-only` and review the SQL before applying
 

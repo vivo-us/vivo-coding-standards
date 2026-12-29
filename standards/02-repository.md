@@ -1,6 +1,8 @@
 # 2. Repository files and GitHub settings
 
-Applies to: **every repository**, except where a rule is marked open source only.
+Applies to: **every repository**, except where a rule is marked open source only. The
+[`repository`](../skills/repository/SKILL.md) and [`pr-description`](../skills/pr-description/SKILL.md)
+skills carry the detail.
 
 ## 2.1 Required files
 
@@ -11,6 +13,7 @@ Applies to: **every repository**, except where a rule is marked open source only
 | `CONTRIBUTING.md`                  | Setup, the checks to run before a PR, branch naming, version plans, and the contribution-license line from 1.4 |
 | `SECURITY.md`                      | [Section 10](10-security.md)                                                                                   |
 | `CLAUDE.md`                        | [Section 9](09-claude-tooling.md)                                                                              |
+| `vivo-standards.json`              | The repository's type and standards version ([12.3](12-application-types.md#123-the-project-file))             |
 | `.nvmrc`                           | The Node major version used for development ([Section 4](04-tooling.md))                                       |
 | `.editorconfig`                    | 2-space indent, LF, UTF-8, trim trailing whitespace, final newline                                             |
 | `.github/CODEOWNERS`               | 2.5                                                                                                            |
@@ -40,7 +43,8 @@ section it belongs to, or move it to `docs/`.
 
 - The default branch is `master`.
 - One branch ruleset on `master`: no direct pushes, no force pushes, a pull request with passing
-  CI and code-owner approval (2.5) required to merge.
+  CI and code-owner approval (2.5) required to merge. A Type I application needs a code owner's
+  approval only for the files [12.5](12-application-types.md#125-type-i-rules) lists.
 - **Squash merge only.** Turn merge commits and rebase merging off in the repository settings, and
   set the squash commit message to the PR's title and description, so each commit on `master` is
   titled as in 2.4.
@@ -75,7 +79,8 @@ section it belongs to, or move it to `docs/`.
 ## 2.5 CODEOWNERS
 
 `.github/CODEOWNERS` names the repository's maintainers for `*`. The branch ruleset requires a code
-owner's approval to merge.
+owner's approval to merge. A Type I application's CODEOWNERS is described in
+[12.5](12-application-types.md#125-type-i-rules).
 
 ## 2.6 About box _(open source only; see [11](11-closed-source.md))_
 

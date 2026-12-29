@@ -2,7 +2,7 @@
 
 ## Setup
 
-Node 26 (`.nvmrc`) and Docker. `npm install`, then follow the README's _Getting started_.
+Node 26.15.1 (`.nvmrc`) and Docker. `npm install`, then follow the README's _Getting started_.
 
 ## Before a pull request
 
