@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "defaultBase": "master",
+  "release": {
+    "projects": ["vivo-coding-standards"],
+    "versionPlans": {
+      "ignorePatternsForPlanCheck": [
+        ".github/**",
+        "CLAUDE.md",
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        "package-lock.json",
+        "templates/*/package-lock.json"
+      ]
+    },
+    "version": {
+      "currentVersionResolver": "disk",
+      "adjustSemverBumpsForZeroMajorVersion": false,
+      "versionActionsOptions": {
+        "skipLockFileUpdate": true
+      }
+    },
+    "changelog": {
+      "projectChangelogs": {
+        "file": "{workspaceRoot}/CHANGELOG.md",
+        "createRelease": false,
+        "renderOptions": {
+          "authors": false,
+          "commitReferences": false,
+          "versionTitleDate": true
+        }
+      },
+      "workspaceChangelog": false
+    },
+    "git": {
+      "commit": false,
+      "tag": false
+    },
+    "releaseTag": {
+      "pattern": "v{version}"
+    }
+  }
+}

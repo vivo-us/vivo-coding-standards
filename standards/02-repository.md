@@ -1,6 +1,8 @@
 # 2. Repository files and GitHub settings
 
-Applies to: **every repository**, except where a rule is marked open source only.
+Applies to: **every repository**, except where a rule is marked open source only. The
+[`repository`](../plugins/vivo-standards/skills/repository/SKILL.md) and [`pr-description`](../plugins/vivo-standards/skills/pr-description/SKILL.md)
+skills carry the detail.
 
 ## 2.1 Required files
 
@@ -11,6 +13,8 @@ Applies to: **every repository**, except where a rule is marked open source only
 | `CONTRIBUTING.md`                  | Setup, the checks to run before a PR, branch naming, version plans, and the contribution-license line from 1.4 |
 | `SECURITY.md`                      | [Section 10](10-security.md)                                                                                   |
 | `CLAUDE.md`                        | [Section 9](09-claude-tooling.md)                                                                              |
+| `vivo-standards.json`              | The repository's type and standards version ([12.3](12-application-types.md#123-the-project-file))             |
+| `.claude/settings.json`            | The VIVO plugins this repository enables ([9.2](09-claude-tooling.md#92-skills))                               |
 | `.nvmrc`                           | The Node major version used for development ([Section 4](04-tooling.md))                                       |
 | `.editorconfig`                    | 2-space indent, LF, UTF-8, trim trailing whitespace, final newline                                             |
 | `.github/CODEOWNERS`               | 2.5                                                                                                            |
@@ -40,7 +44,8 @@ section it belongs to, or move it to `docs/`.
 
 - The default branch is `master`.
 - One branch ruleset on `master`: no direct pushes, no force pushes, a pull request with passing
-  CI and code-owner approval (2.5) required to merge.
+  CI and code-owner approval (2.5) required to merge. A Type I application needs a code owner's
+  approval only for the files [12.5](12-application-types.md#125-type-i-rules) lists.
 - **Squash merge only.** Turn merge commits and rebase merging off in the repository settings, and
   set the squash commit message to the PR's title and description, so each commit on `master` is
   titled as in 2.4.
@@ -65,17 +70,28 @@ section it belongs to, or move it to `docs/`.
 - Every repository has `.github/pull_request_template.md` with these sections: **Description**,
   **Changes Made**, **Version Plan** (with the repo's own list of packages that need one),
   **Testing**, **Additional Notes**.
-- PR descriptions are written with the [`pr-description`](../skills/pr-description/SKILL.md)
+- PR descriptions are written with the [`pr-description`](../plugins/vivo-standards/skills/pr-description/SKILL.md)
   skill and kept under 5,000 characters. Sections the template marks **REQUIRED** are always
   filled in; an **OPTIONAL** section with nothing to say is removed.
+- **PR size.** Once any package in the repository is at 1.0.0 or later, a PR changes at most
+  **5,000 lines**, and is kept under **2,000** where possible. While every package is below 1.0.0,
+  the product isn't in production and a PR may be any size.
+  - Lines are additions plus deletions, without generated files: `package-lock.json`, Prisma
+    migrations, `openapi/bundled-openapi.yaml`, `CHANGELOG.md`, test snapshots and, in this
+    repository, `plugins/*/standards/`.
+  - A maintainer may open a PR over 5,000 lines by labelling it `large-pr` and saying in its
+    description why it can't be split.
+  - An AI agent doesn't open or grow a PR past 5,000 lines without the explicit approval of the
+    developer it works for; it proposes how to split the work instead.
 - `.github/workflows/labels.yml` (copy it from this repository) fails a PR whose branch name or
-  title breaks these rules, and labels it `feature`, `bugfix`, `hotfix` or `chore` from the branch
-  prefix.
+  title breaks these rules, or that is over 5,000 lines without the `large-pr` label, and warns on
+  one over 2,000. It labels the PR `feature`, `bugfix`, `hotfix` or `chore` from the branch prefix.
 
 ## 2.5 CODEOWNERS
 
 `.github/CODEOWNERS` names the repository's maintainers for `*`. The branch ruleset requires a code
-owner's approval to merge.
+owner's approval to merge. A Type I application's CODEOWNERS is described in
+[12.5](12-application-types.md#125-type-i-rules).
 
 ## 2.6 About box _(open source only; see [11](11-closed-source.md))_
 

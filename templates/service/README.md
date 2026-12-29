@@ -15,13 +15,17 @@ events. Each app deploys its own Exampleo beside its own Tereo.
 <!-- @ui-start -->
 
 The UI, `exampleo-ui` (`packages/exampleo-ui`), is not published: the server's image carries its
-build and serves it at `/`. Its end-to-end tests are `exampleo-e2e` (`packages/exampleo-e2e`).
+build and serves it at `/`.
+<!-- @type2-start -->
+
+Its end-to-end tests are `exampleo-e2e` (`packages/exampleo-e2e`).
+<!-- @type2-end -->
 
 <!-- @ui-end -->
 
 ## Getting started
 
-The whole stack from source, with no `.env` needed (Node 26 and Docker):
+The whole stack from source, with no `.env` needed (Node 26.15.1 and Docker):
 
 ```sh
 npm install
@@ -50,12 +54,14 @@ npm run dev -w exampleo-ui       # the UI on http://localhost:4040, calling the 
 
 Tests: `npm run test:unit` needs nothing; `npm run test:int` starts Postgres, Redis and a released
 Tereo (`docker-compose.test.yml`), runs the integration suite against them, and stops them.
+<!-- @type2-start -->
 <!-- @ui-start -->
 
 `npm run test:e2e` builds the stack from source (`packages/exampleo-e2e/docker-compose.yml`),
 drives the UI in Chromium through sign-in and every feature, and stops it; `npm run e2e:browsers`
 installs Chromium first. `KEEP_E2E_STACK=1` keeps the stack for `npm run e2e -w exampleo-e2e`.
 <!-- @ui-end -->
+<!-- @type2-end -->
 
 ### CI steps (`ci:steps`)
 
@@ -76,8 +82,13 @@ CI runs `npm ci`, then these root scripts in order; `template.json` lists the sa
 13. `openapi:check`
 14. `helm:lint`
 15. `docker:smoke`
+
+<!-- @type2-start -->
+
 16. `e2e:browsers` <!-- @ui-ignore -->
 17. `test:e2e` <!-- @ui-ignore -->
+
+<!-- @type2-end -->
 
 ## Deploy
 
@@ -114,7 +125,7 @@ CI runs `npm ci`, then these root scripts in order; `template.json` lists the sa
   in Chromium against the whole stack. <!-- @ui-ignore -->
 - Jobs: realtime relay, homepage checks, idempotency-key cleanup, activity partitions, outbox
   retention.
-- Not yet: a second organization in the test stack (cross-organization isolation is not tested
+- Not covered: a second organization in the test stack (cross-organization isolation is not tested
   against a real second tenant), and per-user socket caps across pods (they are per pod).
 
 ## License

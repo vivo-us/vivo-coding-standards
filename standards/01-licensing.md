@@ -1,7 +1,8 @@
 # 1. Licensing
 
 Applies to: **every repository**. 1.1, 1.2 and 1.4 are for open-source repositories; a
-closed-source repository follows [section 11](11-closed-source.md) instead.
+closed-source repository follows [section 11](11-closed-source.md) instead. The
+[`licensing`](../plugins/vivo-standards/skills/licensing/SKILL.md) skill carries the detail.
 
 ## 1.1 Apache-2.0 everywhere _(open source only; see [11](11-closed-source.md))_
 

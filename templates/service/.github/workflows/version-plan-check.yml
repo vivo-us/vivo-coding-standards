@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  check-version-plan:
+  version-plan-check:
     if: github.head_ref != 'release/version-bump' && github.ref_name != 'release/version-bump'
     runs-on: ubuntu-latest
 

@@ -30,8 +30,9 @@ around the API under `/v1`. Routes are in `src/routes/ui/`, helpers in `src/util
   changes) at Tereo; `upgrade-insecure-requests` is added when Tereo is on https.
 
 - **`GET /v1/me`**, any signed-in caller: who the token is and Exampleo's permissions they hold,
-  the hierarchy applied. `@tereo-io/react` loads it as the user after sign-in and again when Tereo
-  says the person's permissions changed, so it asks Tereo about the token afresh.
+  the hierarchy applied. `@tereo-io/react` loads it as the user after sign-in and whenever Tereo
+  reports a change to the person's permissions; each load asks Tereo
+  about the token afresh.
 
 ## Sign-in
 
@@ -47,7 +48,7 @@ in a provisioning document of its own (the redirect URIs name the deploy's origi
 - Exampleo and Tereo on the same site, since Tereo's refresh cookie is `SameSite`.
 
 A person sees the UI once they hold any `exampleo.projects.*` permission; the UI hides what they
-may not do, and the API still checks every call.
+may not do, and the API checks every call.
 
 ## Live updates
 

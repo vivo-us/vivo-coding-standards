@@ -1,21 +1,21 @@
 # 5. Back-end services
 
 Applies to: **service repositories**. The
-[`routes`](../skills/routes/SKILL.md), [`backend`](../skills/backend/SKILL.md),
-[`openapi`](../skills/openapi/SKILL.md), [`outbox`](../skills/outbox/SKILL.md) and
-[`new-feature`](../skills/new-feature/SKILL.md) skills carry the detail.
+[`routes`](../plugins/vivo-service/skills/routes/SKILL.md), [`backend`](../plugins/vivo-service/skills/backend/SKILL.md),
+[`openapi`](../plugins/vivo-service/skills/openapi/SKILL.md), [`outbox`](../plugins/vivo-service/skills/outbox/SKILL.md), [`docs`](../plugins/vivo-service/skills/docs/SKILL.md) and
+[`new-feature`](../plugins/vivo-service/skills/new-feature/SKILL.md) skills carry the detail.
 
 ## 5.1 Entry files and `ROLE`
 
 The server package's `src/` has these files at the top:
 
-| File         | Holds                                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preload.ts` | Loads `.env`. **The first import of every entry point** (server, CLI, seed, tests), because the logger reads its configuration when it loads |
-| `env.ts`     | The one Zod schema for every environment variable. Invalid configuration stops the process at start with a clear error                       |
-| `app.ts`     | Builds the Express app (middleware and routes) without listening, so tests can build it too                                                  |
-| `worker.ts`  | Background work: queues, outbox processing, scheduled jobs                                                                                   |
-| `index.ts`   | The entry point. Reads `ROLE` and starts the API, the worker, or both                                                                        |
+| File         | Holds                                                                                                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preload.ts` | Loads `.env`. **The first import of every entry point** (server, CLI, seed, tests), because the logger reads its configuration when it loads                                                                                                                      |
+| `env.ts`     | The one Zod schema for every environment variable. Invalid configuration stops the process at start with a clear error. Nothing else in `src/` reads `process.env`, except `telemetry/`, which loads with `node --import` before `preload.ts` and `env.ts` (5.12) |
+| `app.ts`     | Builds the Express app (middleware and routes) without listening, so tests can build it too                                                                                                                                                                       |
+| `worker.ts`  | Background work: queues, outbox processing, scheduled jobs                                                                                                                                                                                                        |
+| `index.ts`   | The entry point. Reads `ROLE` and starts the API, the worker, or both                                                                                                                                                                                             |
 
 `ROLE` is `all` (default), `api` or `worker`:
 
@@ -24,8 +24,7 @@ The server package's `src/` has these files at the top:
 - `worker`: background work only. Answers `/health/live` and `/health/ready` on a separate port
   (`WORKER_HEALTH_PORT`).
 
-One image runs all three ways. A service with no background work yet still has `worker.ts` and
-`ROLE`.
+One image runs all three ways. Even a service with no background work has `worker.ts` and `ROLE`.
 
 ## 5.2 Route layout
 
@@ -44,11 +43,11 @@ One image runs all three ways. A service with no background work yet still has `
 
 ## 5.3 Shared utilities
 
-| File                   | Rule                                                                                                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `utils/errors.ts`      | Error classes (`NotFoundError`, `ForbiddenError`, …). Handlers throw them. **Never** `res.status(…).json(…)` directly                                                                |
-| `utils/validateReq.ts` | `validateBody`, `validateParams`, `validateQuery`, each taking a Zod schema from `schemas.ts`                                                                                        |
-| `utils/logger.ts`      | Pino, JSON. Object first: `logger.info({ meta }, "msg")`. Errors go under `err`: `logger.error({ err }, "msg")`. `request_id` during a request; `trace_id` and `span_id` when traced |
+| File                   | Rule                                                                                                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `utils/errors.ts`      | Error classes (`NotFoundError`, `ForbiddenError`, …). Handlers throw them. **Never** `res.status(…).json(…)` directly                                                                           |
+| `utils/validateReq.ts` | `validateBody`, `validateParams`, `validateQuery`, each taking a Zod schema from `schemas.ts`. Body schemas are strict (`z.strictObject`), so an unknown field is a `400`, not silently dropped |
+| `utils/logger.ts`      | Pino, JSON. Object first: `logger.info({ meta }, "msg")`. Errors go under `err`: `logger.error({ err }, "msg")`. `request_id` during a request; `trace_id` and `span_id` when traced            |
 
 ## 5.4 Database
 
@@ -83,11 +82,15 @@ One image runs all three ways. A service with no background work yet still has `
   itself). In app services, whose users live in Tereo, it holds the Tereo user ID without a foreign
   key.
 - **Users and organizations are deactivated or archived, never deleted.**
+- **A row that other rows or audit entries refer to is archived, not deleted**: an `archivedAt`
+  column records it, and a change to an archived row is refused (`409 resource_archived`).
 
 ## 5.7 Auth through Tereo
 
 - Services never build their own sign-in, tokens or permission model.
 - They use **`@tereo-io/sdk`** (`createCoreClient`) and verify Tereo tokens.
+- **The caller's organization comes from the verified token**, never from a header, a query
+  parameter or the body. A row in another organization is answered as `404`.
 - Permissions, system roles, buckets, event types and clients are declared in **provisioning
   documents**, not created over HTTP.
 - **Where `requireAuth` goes.** Public routes are versioned like the rest (`/v1/status`, not
@@ -118,14 +121,14 @@ inside a transaction. Event types are declared in the provisioning document.
 directly.
 
 Tereo itself is the one exception: it owns the outbox, so it writes audit entries and events with
-its own `logAuditTx(tx, …)` / `emitTx(tx, …)` rather than through the SDK. Its transactions still
+its own `logAuditTx(tx, …)` / `emitTx(tx, …)` rather than through the SDK. Its transactions also
 open through `withTransaction`.
 
 ## 5.9 Outbound HTTP
 
 - All outbound HTTP to **third-party APIs** goes through **`@dianemo/core`**, for rate limiting
-  and retries. Protocol clients (OIDC, SMTP) and webhook delivery don't, but still go through the
-  SSRF guard (5.16).
+  and retries. Protocol clients (OIDC, SMTP) and webhook delivery don't, but they go through the
+  SSRF guard (5.16) too.
 - Integrations with a vendor's API are written as plugins in **dianemo-plugins**, one package per
   vendor, never inside a service.
 
@@ -140,10 +143,10 @@ open through `withTransaction`.
 
 ## 5.11 Tests
 
-- **Vitest**, with two projects: `unit` (no server, no database) and `int` (one real server against
-  real Postgres and Redis).
-- `src/tests/` mirrors `src/`. Test files are named `<base>[.<aspect>][.unit].test.ts`. Rules that
-  apply across the codebase live in `tests/conventions/` as unit tests.
+Services follow [4.8](04-tooling.md#48-tests), and add:
+
+- A second Vitest project, **`int`**: one real server against real Postgres and Redis.
+- Rules that apply across the codebase live in `tests/conventions/` as unit tests.
 - **Tags.** Every test file starts with `@module-tag` lines naming its area and kind, so a subset
   runs with `npm run test:local -- --tags-filter "<expression>"`.
 - **800-line cap.** A test file over 800 lines is split by aspect, or listed with its reason and a
@@ -154,6 +157,8 @@ open through `withTransaction`.
   test-only provisioning document declares one client per access level (none, read, write,
   archive, …), each with a role, and tests get real tokens for them with the client-credentials
   grant. Each client acts as its own service-account user.
+
+The [`service-test`](../plugins/vivo-service/skills/service-test/SKILL.md) skill carries the detail.
 
 ## 5.12 Deployment
 
@@ -174,7 +179,9 @@ open through `withTransaction`.
 
 ## 5.13 High availability
 
-Every service runs as several pods at once in production. These rules keep that safe.
+Every service runs as several pods at once in production. These rules keep that safe. A Type I
+application runs as one pod; it follows every rule here except _Helm chart defaults for production_
+and _Databases_ ([12.4](12-application-types.md#124-what-type-i-doesnt-require)).
 
 - **Graceful shutdown.** On `SIGTERM` a pod fails readiness first, stops accepting connections,
   drains HTTP requests and websockets, lets in-flight jobs finish, closes Postgres and Redis, and
@@ -244,7 +251,7 @@ For services that push live updates to browsers.
   Connect (RFC 6749, 6750, 7009, 7662, 8414; OpenID Connect Core and Discovery), SCIM 2.0
   (RFC 7643, 7644) and the like — follows that specification wherever it differs from this section
   or from 5.13: request and response shapes, the error body, status codes, pagination, conditional
-  requests and headers. It still returns `X-Request-Id` and logs `request_id`; only what the
+  requests and headers. It returns `X-Request-Id` and logs `request_id` as well; only what the
   specification leaves open follows this standard. The OpenAPI names the RFC each such operation
   follows, and the convention tests that check these rules (`errorCodes`, idempotency, pagination)
   list the operations as exceptions by path, with the RFC as the reason.
@@ -338,4 +345,4 @@ For services that push live updates to browsers.
   code is organized.
 - `docs/configuration.md` lists every environment variable with its default and meaning.
 - `docs/errors.md` lists the error codes (5.15).
-- The [`docs`](../skills/docs/SKILL.md) skill says how these pages are written.
+- The [`docs`](../plugins/vivo-service/skills/docs/SKILL.md) skill says how these pages are written.

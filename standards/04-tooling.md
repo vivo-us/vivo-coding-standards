@@ -1,7 +1,9 @@
 # 4. Tooling and code style
 
 Applies to: **every repository**. The full reference for formatting, naming, error handling,
-imports and CSS is [code-style.md](code-style.md); this section lists the requirements.
+imports and CSS is [code-style.md](code-style.md); this section lists the requirements. The
+[`code-style`](../plugins/vivo-standards/skills/code-style/SKILL.md), [`comments`](../plugins/vivo-standards/skills/comments/SKILL.md) and
+[`dev`](../plugins/vivo-standards/skills/dev/SKILL.md) skills carry the detail.
 
 ## 4.1 Monorepo, TypeScript, ESM
 
@@ -40,18 +42,23 @@ root scripts:
 
 ## 4.4 Node version
 
-| Repository kind          | `engines.node`                                       | `.nvmrc`                                |
-| ------------------------ | ---------------------------------------------------- | --------------------------------------- |
-| Services (images we run) | Pinned to the current LTS major: `"26.x.x"`          | `26`                                    |
-| Published libraries      | A minimum: `">=22"` (the oldest LTS still supported) | `26` (the version used for development) |
+| Repository kind          | `engines.node`                                       | `.nvmrc`                                     |
+| ------------------------ | ---------------------------------------------------- | -------------------------------------------- |
+| Services (images we run) | Pinned to the current LTS major: `"^26.15.1"`        | `26.15.1`                                    |
+| Published libraries      | A minimum: `">=22"` (the oldest LTS still supported) | `26.15.1` (the version used for development) |
 
 Libraries declare a minimum so they don't force their consumers onto one Node major. Both move
 when Node's release schedule does: services to a new LTS major once it enters active LTS, and
 libraries' minimum once the oldest LTS reaches end-of-life.
 
+When a Node.js security release fixes a vulnerability in the pinned version, the pins move to that
+release: in this table and the templates, as a minor version of the standards, and in each
+repository (services' `engines.node`, `.nvmrc`, Docker base images) in a PR of its own as soon as
+possible. A repository doesn't wait for a standards upgrade to take a security release.
+
 ## 4.5 Comments
 
-Every repository carries the [`comments`](../skills/comments/SKILL.md) skill. In short: a comment
+Every repository has the [`comments`](../plugins/vivo-standards/skills/comments/SKILL.md) skill. In short: a comment
 explains why the code at that spot is the way it is. No narration of the process, no doc blocks
 that just restate the code, no change history.
 
@@ -118,3 +125,29 @@ import extensions (4.1); a service's `dev` script runs its source with `tsx`, wh
 
 This repository's CI checks that the templates' copies are identical (`node
 scripts/shared-files.ts --check`).
+
+## 4.8 Tests
+
+Applies to every package with code. Services add 5.11; UIs add 6.6 and 6.7.
+
+- **Vitest** runs every test. The `unit` project holds the tests that need nothing outside the
+  process: no server, database, Redis or network.
+- **Where tests live.** In Node packages (servers, SDKs, libraries) `src/tests/` mirrors `src/`, so
+  a source path tells you which test covers it and a test's path tells you what it covers. UI
+  component tests sit next to what they test (6.7).
+- **Names.** `<base>[.<aspect>][.unit].test.ts`, with `<base>` named for the source file the test
+  covers, and `.unit` on every test the `unit` project runs. An aspect splits a part of the
+  behaviour into its own file when the main file grows; services list theirs (5.11). A file is
+  never named for a bug or a ticket.
+- **How tests are written.**
+  - Through the public API (a library's entry point, a service's HTTP routes), not private helpers,
+    unless a helper has rules of its own worth pinning down.
+  - Table-driven with `it.each`, one case per behaviour.
+  - Asserting the error class and its fields, or the error code, not only that something threw.
+  - No snapshots of values a reader can't check by eye.
+  - Each test named for the behaviour it checks:
+    `it("returns 404 for a project in another organization")`.
+- Published packages add type tests and README examples (4.6).
+
+The [`test`](../plugins/vivo-standards/skills/test/SKILL.md) and [`published-packages`](../plugins/vivo-standards/skills/published-packages/SKILL.md)
+skills carry the detail.

@@ -1,0 +1,2 @@
+# The templates are separate workspaces with their own nx.json; this repository versions only itself.
+templates/

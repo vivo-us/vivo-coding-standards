@@ -1,1 +1,12 @@
+# @type2-start
 * @vivo-us/exampleo-maintainers
+# @type2-end
+# @type1-start
+# A Type I application (standards 12.5): a PR merges once CI passes, except when
+# it changes one of these, which the dev team approves.
+**/package.json @vivo-us/developers
+/vivo-standards.json @vivo-us/developers
+/.github/ @vivo-us/developers
+/docker/ @vivo-us/developers
+/charts/ @vivo-us/developers
+# @type1-end

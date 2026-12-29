@@ -52,7 +52,7 @@ is missing here.
 - **412** answers an `If-Match` that names no current version: re-read the project (its `ETag`)
   and retry.
 - **409 `idempotency_key_*`**: a key reused with a different request, or a retry that arrived while
-  the first request still runs.
+  the first request is running.
 - **503 `query_timeout`** is a statement that ran past `DB_STATEMENT_TIMEOUT_MS`; it carries
   `Retry-After`.
 - **503 `temporarily_unavailable`** means Postgres or Redis didn't answer (unreachable, or a Redis

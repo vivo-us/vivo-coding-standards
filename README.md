@@ -11,24 +11,25 @@ Every rule applies to every repository unless it is marked _open source only_; [
 
 ## Standards
 
-| #   | Section                                                                                                                                       | Applies to                           |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| 1   | [Licensing](standards/01-licensing.md): Apache-2.0, NOTICE, third-party licenses, contributions                                               | All (1.1, 1.2, 1.4 open source only) |
-| 2   | [Repository files and GitHub settings](standards/02-repository.md): required files, README outline, merging, CODEOWNERS                       | All                                  |
-| 3   | [Naming and packages](standards/03-naming-and-packages.md): product names, npm scopes, a service's packages                                   | All                                  |
-| 4   | [Tooling and code style](standards/04-tooling.md): Nx, TypeScript, Prettier, lint, Node versions ([full code style](standards/code-style.md)) | All                                  |
-| 5   | [Back-end services](standards/05-backend.md): entry files, routes, database, Tereo auth, outbox, deployment, high availability, websockets    | Services                             |
-| 6   | [Front-end](standards/06-frontend.md): Bulletproof React, kosmeo-ui, Tereo sign-in, live updates                                              | UIs                                  |
-| 7   | [Releases](standards/07-releases.md): version plans, release groups, npm trusted publishing                                                   | Published packages and images        |
-| 8   | [CI](standards/08-ci.md): the required jobs                                                                                                   | All                                  |
-| 9   | [Claude and agent tooling](standards/09-claude-tooling.md): CLAUDE.md, shared skills                                                          | All                                  |
-| 10  | [Security](standards/10-security.md): reporting, secrets, scanning                                                                            | All                                  |
-| 11  | [Closed-source repositories](standards/11-closed-source.md): license, private packages, internal security reporting                           | Closed source                        |
+| #   | Section                                                                                                                                              | Applies to                           |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 1   | [Licensing](standards/01-licensing.md): Apache-2.0, NOTICE, third-party licenses, contributions                                                      | All (1.1, 1.2, 1.4 open source only) |
+| 2   | [Repository files and GitHub settings](standards/02-repository.md): required files, README outline, PR size, CODEOWNERS                              | All                                  |
+| 3   | [Naming and packages](standards/03-naming-and-packages.md): product names, npm scopes, a service's packages                                          | All                                  |
+| 4   | [Tooling and code style](standards/04-tooling.md): Nx, TypeScript, Prettier, lint, Node versions, tests ([full code style](standards/code-style.md)) | All                                  |
+| 5   | [Back-end services](standards/05-backend.md): entry files, routes, database, Tereo auth, outbox, deployment, high availability, websockets           | Services                             |
+| 6   | [Front-end](standards/06-frontend.md): Bulletproof React, kosmeo-ui, Tereo sign-in, live updates, UI tests                                           | UIs                                  |
+| 7   | [Releases](standards/07-releases.md): version plans, release groups, npm trusted publishing                                                          | Published packages and images        |
+| 8   | [CI](standards/08-ci.md): the required jobs                                                                                                          | All                                  |
+| 9   | [Claude and agent tooling](standards/09-claude-tooling.md): CLAUDE.md, shared skills                                                                 | All                                  |
+| 10  | [Security](standards/10-security.md): reporting, secrets, scanning                                                                                   | All                                  |
+| 11  | [Closed-source repositories](standards/11-closed-source.md): license, private packages, internal security reporting                                  | Closed source                        |
+| 12  | [Application types](standards/12-application-types.md): Type I (user-built) and Type II applications, `vivo-standards.json`, promotion               | Services                             |
 
 ## Templates
 
 Complete, runnable repositories that follow every standard here, for a made-up product called
-`exampleo`. Start a new repository from one instead of copying from existing products.
+`exampleo`. Start a new repository from one.
 
 | Template                                 | What it is                                                                          |
 | ---------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -52,51 +53,58 @@ Shared scripts the templates carry live once, in [`shared/scripts/`](shared/scri
 
 ## Skills
 
-The canonical Claude Code skills for VIVO's repositories, in [`skills/`](skills/). Every repo
-carries the skills that apply to it under `.claude/skills/<name>/`, copied from here and adapted
-only where the copy marks a project-specific part. Keeping the rest identical means a diff between
-a repo's copy and this folder shows real drift, not rewording.
+The Claude Code skills for VIVO's repositories, published as three plugins from this repository's
+marketplace, `vivo` ([`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)):
+`vivo-standards` for every repository, `vivo-service` for services and `vivo-ui` for repositories
+with a UI (standards 9.2). Repositories don't copy them: they enable the plugins in
+`.claude/settings.json`, and everyone gets the latest release.
 
-| Skill                                              | What it covers                                                                                     | Applies to |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------- |
-| [`comments`](skills/comments/SKILL.md)             | How to write (and clean up) code comments                                                          | All        |
-| [`pr-description`](skills/pr-description/SKILL.md) | Fills the repo's PR template from the branch and applies it to the PR                              | All        |
-| [`dev`](skills/dev/SKILL.md)                       | Command reference: local stack, tests, Prisma, pre-PR checks (**template**)                        | All        |
-| [`test`](skills/test/SKILL.md)                     | Where tests go, how they run, real users and tokens (**template**)                                 | All        |
-| [`routes`](skills/routes/SKILL.md)                 | Express route layout: folders mirror the URL, file roles, `:param` folders, registration order     | Services   |
-| [`backend`](skills/backend/SKILL.md)               | Service patterns: validation, errors, auth, db layer, Prisma, migrations, env, logging             | Services   |
-| [`openapi`](skills/openapi/SKILL.md)               | The multi-file OpenAPI 3.1 spec, linted and bundled                                                | Services   |
-| [`outbox`](skills/outbox/SKILL.md)                 | Audit entries and webhook events through Tereo's outbox, in the mutation's transaction             | Services   |
-| [`new-feature`](skills/new-feature/SKILL.md)       | End-to-end checklist for a feature, declaration to version plan                                    | Services   |
-| [`docs`](skills/docs/SKILL.md)                     | How a service's docs are written and kept current: per-area pages, `configuration.md`, `errors.md` | Services   |
-| [`ui`](skills/ui/SKILL.md)                         | Bulletproof React layout, feature boundaries, `@kosmeo-ui/react`, `@tereo-io/react` sign-in        | UIs        |
+**Installing**, once per machine, for every repository:
 
-A repo may add skills of its own; give them names that don't collide with the ones above.
-
-### Adopting a skill
-
-1. Copy the folder into the repo: `skills/<name>/` → `.claude/skills/<name>/`.
-2. Fill in the placeholders:
-   - `<service>`, `<schema>`, `<ui>`, `<package>`, `<project>`, `<port>` and the like — in the
-     frontmatter (`description`, `paths`) as well as the body. `paths` globs with a placeholder match
-     nothing until filled.
-   - Every `<!-- project: … -->` comment: replace the comment with the repo's content, or delete it
-     when it doesn't apply.
-   - `dev` and `test` are templates: their header comment says what to fill and what may be dropped;
-     delete that comment once done.
-3. Keep everything else word for word. If a rule here is wrong for your repo, change it **here** (a PR
-   to this repo) rather than in the copy, or record the exception in a `<!-- project: … -->` block with
-   its reason.
-4. Re-sync when `skills/` changes: diff the repo's copy against it and take every change outside the
-   project blocks.
-
-Checking a repo for drift:
-
-```sh
-diff -r <standards>/skills/routes <repo>/.claude/skills/routes
+```text
+/plugin marketplace add vivo-us/vivo-coding-standards
+/plugin install vivo-standards@vivo
+/plugin install vivo-service@vivo
+/plugin install vivo-ui@vivo
 ```
 
-Everything the diff shows should be inside a project block or a filled placeholder.
+Turn on auto-update for `vivo` under `/plugin` → Marketplaces if you added it by hand; a repository's
+`.claude/settings.json` turns it on for you. A CodeHQ machine has all three installed.
+
+| Skill                                                                             | What it covers                                                                                         | Applies to |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------- |
+| [`licensing`](plugins/vivo-standards/skills/licensing/SKILL.md)                   | Section 1: dependency licenses, exceptions, `NOTICE`, copied-in code                                   | All        |
+| [`repository`](plugins/vivo-standards/skills/repository/SKILL.md)                 | Section 2: required files, README outline and Current state, branch names, CODEOWNERS                  | All        |
+| [`pr-description`](plugins/vivo-standards/skills/pr-description/SKILL.md)         | Section 2: fills the repo's PR template from the branch and applies it to the PR                       | All        |
+| [`comments`](plugins/vivo-standards/skills/comments/SKILL.md)                     | Section 4: how to write (and clean up) code comments                                                   | All        |
+| [`code-style`](plugins/vivo-standards/skills/code-style/SKILL.md)                 | Section 4: ESM and imports, Zod at boundaries, no `any`, naming, error handling                        | All        |
+| [`dev`](plugins/vivo-standards/skills/dev/SKILL.md)                               | Section 4: command reference: local stack, tests, Prisma                                               | All        |
+| [`releases`](plugins/vivo-standards/skills/releases/SKILL.md)                     | Section 7: version plans, bumps, release groups, publishing, released artifacts only                   | Publishing |
+| [`ci`](plugins/vivo-standards/skills/ci/SKILL.md)                                 | Section 8: the CI steps, running them before a PR, the other workflows                                 | All        |
+| [`security`](plugins/vivo-standards/skills/security/SKILL.md)                     | Section 10: secrets, reporting and fixing vulnerabilities, scanning                                    | All        |
+| [`standards-upgrade`](plugins/vivo-standards/skills/standards-upgrade/SKILL.md)   | Section 9: what makes a version major, minor or patch, and upgrading a repository                      | All        |
+| [`application-types`](plugins/vivo-service/skills/application-types/SKILL.md)     | Section 12: Type I or Type II, what Type I skips, credentials, merging, promotion                      | Services   |
+| [`test`](plugins/vivo-standards/skills/test/SKILL.md)                             | Section 4: Vitest, where tests go, how they're named and written                                       | All        |
+| [`published-packages`](plugins/vivo-standards/skills/published-packages/SKILL.md) | Section 4: exports, dependency fields, type tests, README examples, pack check                         | Publishing |
+| [`service-test`](plugins/vivo-service/skills/service-test/SKILL.md)               | Section 5: the `int` project, tags and the cap, real Tereo tokens, side effects                        | Services   |
+| [`routes`](plugins/vivo-service/skills/routes/SKILL.md)                           | Express route layout: folders mirror the URL, file roles, `:param` folders, registration order         | Services   |
+| [`backend`](plugins/vivo-service/skills/backend/SKILL.md)                         | Service patterns: validation, errors, auth, db layer, Prisma, migrations, env, logging                 | Services   |
+| [`openapi`](plugins/vivo-service/skills/openapi/SKILL.md)                         | The multi-file OpenAPI 3.1 spec, linted and bundled                                                    | Services   |
+| [`outbox`](plugins/vivo-service/skills/outbox/SKILL.md)                           | Audit entries and webhook events through Tereo's outbox, in the mutation's transaction                 | Services   |
+| [`new-feature`](plugins/vivo-service/skills/new-feature/SKILL.md)                 | End-to-end checklist for a feature, declaration to version plan                                        | Services   |
+| [`docs`](plugins/vivo-service/skills/docs/SKILL.md)                               | How a service's docs are written and kept current: per-area pages, `configuration.md`, `errors.md`     | Services   |
+| [`ui`](plugins/vivo-ui/skills/ui/SKILL.md)                                        | Section 6: Bulletproof React layout, feature boundaries, `@kosmeo-ui/react`, `@tereo-io/react` sign-in | UIs        |
+| [`ui-test`](plugins/vivo-ui/skills/ui-test/SKILL.md)                              | Section 6: component tests and the Playwright end-to-end suite                                         | UIs        |
+
+Each plugin also has an auditor agent for its sections: `standards-auditor`, `service-auditor` and
+`ui-auditor`. Ask Claude to audit a repository or a branch against the standards and it runs the
+enabled ones in parallel; they report and don't change anything (standards 9.2). Each plugin
+carries a copy of its sections of the standards, in `plugins/<plugin>/standards/`, generated by
+`npm run plugins:write`.
+
+A repository may add skills of its own in `.claude/skills/`; give them names that don't collide with
+the ones above. A change to a shared skill is made here and reaches every repository with the next
+release.
 
 ### Conventions in the skill files
 
@@ -106,20 +114,30 @@ Everything the diff shows should be inside a project block or a filled placehold
 
 ## Using these standards
 
-- **Starting a repository**: follow every section that applies, and copy the shared skills and
-  workflows from here.
-- **Changing a standard**: open a PR here. A standard changes here first; repositories follow.
+- **Starting a repository**: generate it from a template (`npm run new-repo`), follow every
+  section that applies, and install the `vivo-*` plugins it enables (9.2).
+- **Changing a standard**: open a PR here, with a version plan. A standard changes here first;
+  repositories follow.
+- **Versions**: the standards are released as `<major>.<minor>.<patch>`, each with an entry in
+  [CHANGELOG.md](CHANGELOG.md) (and the
+  [GitHub releases](https://github.com/vivo-us/vivo-coding-standards/releases)) whose **Upgrade** line says what a repository must change. A major
+  is something new to adopt or replace; a minor changes what repositories already do (a Node.js
+  version, a new rule in an existing section); a patch is wording only. The
+  [`standards-upgrade`](plugins/vivo-standards/skills/standards-upgrade/SKILL.md) skill has the details and the upgrade
+  steps.
 - **A repository that falls short**: each existing repository has an issue listing its gaps.
 
 ## Current state
 
-- Sections 1–11 written.
-- Templates: `library` complete (open and closed source); `service` server, SDK, chart and CI
-  complete, UI and end-to-end tests in progress.
-- Shared skills: `comments`, `pr-description`, `dev` and `test` (templates), `routes`, `backend`,
-  `openapi`, `outbox`, `new-feature`, `docs`, `ui`, each pointing at the templates as its worked
-  example.
-- Not yet: a check that compares a repository's skills with the copies here.
+- Sections 1–12 written, versioned with Nx version plans ([CHANGELOG.md](CHANGELOG.md)).
+- Templates: `library` complete (open and closed source); `service` complete (server, SDK, UI,
+  end-to-end tests, chart and CI).
+- Shared skills: `licensing`, `repository`, `pr-description`, `comments`, `code-style`, `security`,
+  `dev`, `test`, `ci`, `releases`, `published-packages`, `routes`, `backend`, `openapi`, `outbox`,
+  `new-feature`, `docs`, `service-test`, `ui`, `ui-test`, `standards-upgrade` and `application-types`, each covering one section and pointing at the templates as its worked
+  example, published as the `vivo-standards`, `vivo-service` and `vivo-ui` plugins, each with an auditor
+  agent and a copy of its sections.
+- `new-repo.ts --kind service --type 1` generates a Type I application; Template CI builds one.
 - Every existing repository has open gaps, tracked in an issue in that repository.
 
 ## License

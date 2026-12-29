@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [ui, no-ui, private]
+        variant: [ui, no-ui, private, type1]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -56,9 +56,11 @@ jobs:
           node scripts/new-repo.ts --kind service --name testeo --out "$RUNNER_TEMP/testeo"
           ${{ matrix.variant == 'no-ui' && '--no-ui' || '' }}
           ${{ matrix.variant == 'private' && '--private' || '' }}
+          ${{ matrix.variant == 'type1' && '--type 1' || '' }}
 
       - name: Run the generated repo's CI steps
         working-directory: ${{ runner.temp }}/testeo
         run: >
           node "$GITHUB_WORKSPACE/scripts/run-template-ci.ts" service
           ${{ matrix.variant == 'no-ui' && '--no-ui' || '' }}
+          ${{ matrix.variant == 'type1' && '--type1' || '' }}

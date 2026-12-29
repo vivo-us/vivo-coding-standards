@@ -2,6 +2,9 @@
 {{- $roles := list
   (dict "component" "api" "replicas" .Values.api.replicaCount "port" 4041 "resources" .Values.api.resources)
   (dict "component" "worker" "replicas" .Values.worker.replicaCount "port" 4042 "resources" .Values.worker.resources) }}
+{{- if .Values.singlePod }}
+{{- $roles = list (dict "component" "all" "replicas" 1 "port" 4041 "resources" .Values.api.resources) }}
+{{- end }}
 {{- range $roles }}
 ---
 apiVersion: apps/v1
@@ -72,7 +75,7 @@ spec:
               port: http
             periodSeconds: 5
             timeoutSeconds: 3
-          {{- if and (eq .component "api") (gt (int $.Values.api.preStopSleepSeconds) 0) }}
+          {{- if and (ne .component "worker") (gt (int $.Values.api.preStopSleepSeconds) 0) }}
           lifecycle:
             preStop:
               exec:
@@ -89,10 +92,11 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
+      {{- if $.Values.affinity }}
       affinity:
-        {{- if $.Values.affinity }}
         {{- toYaml $.Values.affinity | nindent 8 }}
-        {{- else }}
+      {{- else if not $.Values.singlePod }}
+      affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
@@ -101,7 +105,7 @@ spec:
                 labelSelector:
                   matchLabels:
                     {{- include "exampleo.selectorLabels" (dict "root" $ "component" .component) | nindent 20 }}
-        {{- end }}
+      {{- end }}
       {{- with $.Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -110,6 +114,7 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- if not $.Values.singlePod }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -123,4 +128,5 @@ spec:
   selector:
     matchLabels:
       {{- include "exampleo.selectorLabels" (dict "root" $ "component" .component) | nindent 6 }}
+{{- end }}
 {{- end }}

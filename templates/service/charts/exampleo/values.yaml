@@ -59,6 +59,11 @@ extraEnvFrom: []
 # preStop sleep comes out of it too.
 terminationGracePeriodSeconds: 40
 
+# One pod running ROLE=all, with api's resources, and no worker Deployment,
+# PodDisruptionBudgets or anti-affinity: a Type I application (standards
+# 12.4). Promoting it to Type II sets this to false.
+singlePod: false
+
 api:
   replicaCount: 2
   # Seconds an API pod keeps serving after it is told to stop, so the ingress

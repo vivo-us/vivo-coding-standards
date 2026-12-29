@@ -1,5 +1,5 @@
 {
-  "$comment": "Read by scripts/new-repo.ts and this repository's CI. Not copied into generated repos. ciSteps are the npm scripts .github/workflows/ci.yml runs, in order, after npm ci. noUiSkipSteps are left out for a repository generated with --no-ui.",
+  "$comment": "Read by scripts/new-repo.ts and this repository's CI. Not copied into generated repos. ciSteps are the npm scripts .github/workflows/ci.yml runs, in order, after npm ci. noUiSkipSteps are left out for a repository generated with --no-ui. type1 lists what --type 1 changes beyond the type1/type2 markers, and type1SkipSteps the CI steps it leaves out.",
   "ciSteps": [
     "prisma:generate",
     "format:check",
@@ -27,7 +27,6 @@
       "packages/exampleo/src/tests/utils/ui.unit.test.ts",
       "packages/exampleo/src/tests/fixtures/ui-dist",
       "packages/exampleo/docs/ui.md",
-      ".claude/skills/ui",
       "packages/exampleo-ui",
       "packages/exampleo-e2e",
       "scripts/ci/test-e2e.ts"
@@ -39,8 +38,34 @@
         "scripts.e2e:browsers",
         "scripts.test:e2e"
       ],
-      "nx.json": ["release.groups.core.projects.1"]
+      "nx.json": ["release.groups.core.projects.1"],
+      ".claude/settings.json": ["enabledPlugins.vivo-ui@vivo"]
     }
   },
-  "noUiSkipSteps": ["e2e:browsers", "test:e2e"]
+  "noUiSkipSteps": ["e2e:browsers", "test:e2e"],
+  "type1": {
+    "deleteFiles": ["packages/exampleo-e2e", "scripts/ci/test-e2e.ts"],
+    "jsonDelete": {
+      "package.json": ["scripts.e2e:browsers", "scripts.test:e2e"],
+      "nx.json": ["release.groups.sdk"],
+      "packages/exampleo-sdk/package.json": ["publishConfig"]
+    },
+    "jsonRemove": {
+      "package.json": {
+        "workspaces": ["packages/exampleo-e2e"]
+      }
+    },
+    "jsonSet": {
+      "packages/exampleo-sdk/package.json": {
+        "private": true
+      },
+      "vivo-standards.json": {
+        "type": "I"
+      }
+    },
+    "replaceText": {
+      "charts/exampleo/values.yaml": [["singlePod: false", "singlePod: true"]]
+    }
+  },
+  "type1SkipSteps": ["e2e:browsers", "test:e2e"]
 }

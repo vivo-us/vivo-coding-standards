@@ -27,7 +27,7 @@ const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(url, {
   `unauthorized` (no token, or one Tereo does not accept), `organization_required`,
   `too_many_connections` (over `SOCKET_MAX_PER_USER` on this pod), `server_full` (over
   `SOCKET_MAX_PER_POD`), `shutting_down` (the pod is draining; reconnect) or `server_error`.
-- The socket closes when its token expires, and when a re-check finds Tereo no longer accepts it
+- The socket closes when its token expires, and when a re-check finds Tereo does not accept it
   (every `SOCKET_RECHECK_INTERVAL_MS`). Reconnect with a fresh token.
 
 ## Rooms

@@ -13,7 +13,7 @@
     "packages/exampleo-e2e"
   ],
   "engines": {
-    "node": "26.x.x"
+    "node": "^26.15.1"
   },
   "prettier": {
     "trailingComma": "es5",
@@ -58,6 +58,9 @@
     "vitest": "^5.0.4"
   },
   "overrides": {
-    "effect": "^3.22.1"
+    "effect": "^3.22.1",
+    "minimatch": "^11.0.10",
+    "mysql2": "^3.25.0",
+    "ws": "^8.23.0"
   }
 }

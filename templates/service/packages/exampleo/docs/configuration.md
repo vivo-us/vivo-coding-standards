@@ -13,9 +13,9 @@ package is read for local runs (`src/preload.ts`).
 | `TEREO_URL`           | Tereo's base URL, as this service reaches it                                                                                             |
 | `TEREO_CLIENT_SECRET` | This service's secret; Tereo has the same value under the name `tereo-provisioning.json`'s `secretFrom` gives (`EXAMPLEO_CLIENT_SECRET`) |
 | `REQUEST_HANDLER_KEY` | 32+ characters; encrypts the tokens the SDK's request handler keeps in Redis                                                             |
-| `ENCRYPTION_KEYS`     | `<id>:<32 bytes, base64>`, comma-separated: every key that may still open a sealed value                                                 |
+| `ENCRYPTION_KEYS`     | `<id>:<32 bytes, base64>`, comma-separated: every key that sealed a value still stored                                                   |
 | `ENCRYPTION_KEY_ID`   | The id in `ENCRYPTION_KEYS` that seals new values                                                                                        |
-| `CURSOR_KEYS`         | `<id>:<32 bytes, base64>`, comma-separated: every key that may still verify a list cursor                                                |
+| `CURSOR_KEYS`         | `<id>:<32 bytes, base64>`, comma-separated: every key that signed a cursor still in use                                                  |
 | `CURSOR_KEY_ID`       | The id in `CURSOR_KEYS` that signs new list cursors                                                                                      |
 
 To rotate the encryption key, add the new key to `ENCRYPTION_KEYS`, deploy, point

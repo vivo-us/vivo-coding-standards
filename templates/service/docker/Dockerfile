@@ -14,7 +14,7 @@
 # Helm chart's pre-upgrade Job).
 
 # @ui-start
-FROM node:26-alpine AS ui
+FROM node:26.15.1-alpine AS ui
 
 WORKDIR /app
 
@@ -31,7 +31,7 @@ COPY packages/exampleo-ui ./packages/exampleo-ui
 RUN npm run build -w exampleo-ui
 # @ui-end
 
-FROM node:26-alpine AS build
+FROM node:26.15.1-alpine AS build
 
 WORKDIR /app
 
@@ -55,7 +55,7 @@ COPY packages/exampleo/tsconfig.json packages/exampleo/tsconfig.build.json ./pac
 COPY packages/exampleo/src ./packages/exampleo/src
 RUN npx tsc -p packages/exampleo/tsconfig.build.json
 
-FROM node:26-alpine AS migrate
+FROM node:26.15.1-alpine AS migrate
 
 WORKDIR /app
 
@@ -85,7 +85,7 @@ ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 
 CMD ["npx", "--no-install", "prisma", "migrate", "deploy"]
 
-FROM node:26-alpine AS runtime
+FROM node:26.15.1-alpine AS runtime
 
 WORKDIR /app
 

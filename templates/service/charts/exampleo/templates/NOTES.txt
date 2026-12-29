@@ -1,4 +1,8 @@
+{{- if .Values.singlePod }}
+Exampleo {{ .Chart.AppVersion }}: one pod running the API and the worker.
+{{- else }}
 Exampleo {{ .Chart.AppVersion }}: {{ .Values.api.replicaCount }} API and {{ .Values.worker.replicaCount }} worker pods.
+{{- end }}
 
 The API is the Service {{ include "exampleo.fullname" . }} on port {{ .Values.service.port }}.
 Give Tereo the provisioning document packages/exampleo/tereo-provisioning.json of this release,

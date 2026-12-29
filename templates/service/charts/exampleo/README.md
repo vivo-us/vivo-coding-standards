@@ -36,6 +36,14 @@ helm install exampleo oci://ghcr.io/vivo-us/charts/exampleo --version <version> 
 
 ## Production defaults
 
+<!-- @type1-start -->
+
+This is a Type I application (standards 12.4): `singlePod: true` runs one Deployment with
+`ROLE=all` and one replica, without the worker Deployment, PodDisruptionBudgets or anti-affinity
+below. Setting it to `false` gives the defaults below, as promotion to Type II does.
+
+<!-- @type1-end -->
+
 - `api.replicaCount: 2` and `worker.replicaCount: 2`, each with a PodDisruptionBudget
   (`minAvailable: 1`) and a preferred anti-affinity spreading its pods over nodes.
 - Requests and limits on both; liveness on `/health/live`, readiness on `/health/ready`, which
